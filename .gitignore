@@ -18,6 +18,7 @@ web/foodking/public/storage
 
 # Flutter apps
 app/*/build/
+app/*/android/build/
 app/*/.dart_tool/
 app/*/android/.gradle/
 app/*/android/.kotlin/
