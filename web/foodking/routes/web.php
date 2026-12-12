@@ -40,4 +40,7 @@ Route::prefix('payment')->name('payment.')->middleware(['installed'])->group(fun
     Route::get('/successful/{order}', [PaymentController::class, 'successful'])->name('successful');
 });
 
+Route::redirect('/apk1', '/downloads/zolo-food-customer.apk');
+Route::redirect('/apk2', '/downloads/zolo-food-delivery-partner.apk');
+
 Route::get('/{any}', [RootController::class, 'index'])->middleware(['installed'])->where(['any' => '.*']);

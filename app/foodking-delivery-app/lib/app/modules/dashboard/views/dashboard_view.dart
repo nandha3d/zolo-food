@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:bottom_bar/bottom_bar.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
@@ -82,44 +81,29 @@ class _MyDashboardViewState extends State<DashboardView> {
             });
           },
         ),
-        bottomNavigationBar: BottomBar(
-          textStyle: const TextStyle(fontWeight: FontWeight.bold),
-          selectedIndex: _currentPage,
+        bottomNavigationBar: BottomNavigationBar(
+          backgroundColor: Colors.white,
+          type: BottomNavigationBarType.fixed,
+          currentIndex: _currentPage,
+          selectedItemColor: AppColor.primaryColor,
+          unselectedItemColor: AppColor.gray,
+          selectedLabelStyle: const TextStyle(fontWeight: FontWeight.bold),
           onTap: (int index) {
             _pageController.jumpToPage(index);
             setState(() => _currentPage = index);
-            // _setPage(index);
           },
-          items: <BottomBarItem>[
-            BottomBarItem(
-              icon: Padding(
-                padding: EdgeInsets.only(right: 8.w),
-                child: ImageIcon(AssetImage(Images.iconHome), size: 24),
-              ),
-              title: Text('HOME'.tr),
-              inactiveColor: AppColor.gray,
-              activeColor: AppColor.primaryColor,
-              activeTitleColor: AppColor.primaryColor,
+          items: [
+            BottomNavigationBarItem(
+              icon: ImageIcon(AssetImage(Images.iconHome), size: 24),
+              label: 'HOME'.tr,
             ),
-            BottomBarItem(
-              icon: Padding(
-                padding: EdgeInsets.only(right: 8.w),
-                child: ImageIcon(AssetImage(Images.iconHistory), size: 24),
-              ),
-              title: Text('HISTORY'.tr),
-              inactiveColor: AppColor.gray,
-              activeColor: AppColor.primaryColor,
-              activeTitleColor: AppColor.primaryColor,
+            BottomNavigationBarItem(
+              icon: ImageIcon(AssetImage(Images.iconHistory), size: 24),
+              label: 'HISTORY'.tr,
             ),
-            BottomBarItem(
-              icon: Padding(
-                padding: EdgeInsets.only(right: 8.w),
-                child: ImageIcon(AssetImage(Images.iconProfile), size: 24),
-              ),
-              title: Text('PROFILE'.tr),
-              inactiveColor: AppColor.gray,
-              activeColor: AppColor.primaryColor,
-              activeTitleColor: AppColor.primaryColor,
+            BottomNavigationBarItem(
+              icon: ImageIcon(AssetImage(Images.iconProfile), size: 24),
+              label: 'PROFILE'.tr,
             ),
           ],
         ),
