@@ -1,0 +1,204 @@
+<?php
+
+namespace App\Http\Controllers\Admin;
+
+use App\Models\MealSubscription;
+use App\Models\SubscriptionDailyDelivery;
+use App\Services\MealSubscriptionService;
+use Carbon\Carbon;
+use Exception;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Routing\Controllers\HasMiddleware;
+use Illuminate\Routing\Controllers\Middleware;
+
+class MealSubscriptionController extends AdminController implements HasMiddleware
+{
+    public function __construct(private readonly MealSubscriptionService $service)
+    {
+        parent::__construct();
+    }
+
+    public static function middleware(): array
+    {
+        return [
+            new Middleware('permission:meal-subscriptions'),
+        ];
+    }
+
+    public function summary(): JsonResponse
+    {
+        return response()->json([
+            'status' => true,
+            'data'   => $this->service->dashboardSummary(),
+        ]);
+    }
+
+    public function index(Request $request): JsonResponse
+    {
+        $query = MealSubscription::with(['user', 'healthProfile', 'skipRequests'])
+            ->orderByDesc('id');
+
+        if ($status = $request->query('status')) {
+            $query->where('status', $status);
+        }
+        if ($payStatus = $request->query('payment_status')) {
+            $query->where('payment_status', $payStatus);
+        }
+        if ($request->boolean('is_trial')) {
+            $query->where('is_trial', true);
+        }
+        if ($search = trim((string) $request->query('search', ''))) {
+            $query->whereHas('user', function ($q) use ($search) {
+                $q->where('name', 'like', "%{$search}%")
+                    ->orWhere('phone', 'like', "%{$search}%")
+                    ->orWhere('email', 'like', "%{$search}%");
+            });
+        }
+
+        return response()->json([
+            'status' => true,
+            'data'   => $query->get(),
+        ]);
+    }
+
+    public function show(MealSubscription $mealSubscription): JsonResponse
+    {
+        return response()->json([
+            'status' => true,
+            'data'   => $mealSubscription->load(['user', 'healthProfile', 'dailyDeliveries', 'skipRequests']),
+        ]);
+    }
+
+    public function store(Request $request): JsonResponse
+    {
+        try {
+            $source = (string) $request->input('source', 'admin_manual');
+            $sub = $this->service->ingestLead($request->all(), $source);
+            return response()->json(['status' => true, 'data' => $sub], 201);
+        } catch (Exception $e) {
+            return response()->json(['status' => false, 'message' => $e->getMessage()], 422);
+        }
+    }
+
+    public function updateOverrides(Request $request, MealSubscription $mealSubscription): JsonResponse
+    {
+        try {
+            $updated = $this->service->updateLeadOverrides($mealSubscription, $request->all());
+            return response()->json([
+                'status'  => true,
+                'message' => 'Subscription overrides updated.',
+                'data'    => $updated,
+            ]);
+        } catch (Exception $e) {
+            return response()->json(['status' => false, 'message' => $e->getMessage()], 422);
+        }
+    }
+
+    public function verifyActivate(Request $request, MealSubscription $mealSubscription): JsonResponse
+    {
+        try {
+            $sub = $this->service->activateSubscription($mealSubscription, $request->user()?->id, [
+                'payment_method'    => $request->input('payment_method', $mealSubscription->payment_method),
+                'payment_reference' => $request->input('payment_reference'),
+                'utr_reference'     => $request->input('utr_reference', $mealSubscription->utr_reference),
+                'amount_paid'       => $request->input('amount_paid', $mealSubscription->total_amount),
+            ]);
+            return response()->json([
+                'status'  => true,
+                'message' => 'Subscription verified and activated.',
+                'data'    => $sub,
+            ]);
+        } catch (Exception $e) {
+            return response()->json(['status' => false, 'message' => $e->getMessage()], 422);
+        }
+    }
+
+    public function togglePause(Request $request, MealSubscription $mealSubscription): JsonResponse
+    {
+        $pause = $request->boolean('pause', $mealSubscription->status !== 'paused');
+        $sub = $this->service->togglePause($mealSubscription, $pause);
+        return response()->json([
+            'status'  => true,
+            'message' => $pause ? 'Subscription paused.' : 'Subscription resumed.',
+            'data'    => $sub,
+        ]);
+    }
+
+    public function skipMeal(Request $request, MealSubscription $mealSubscription): JsonResponse
+    {
+        try {
+            $result = $this->service->requestSkip(
+                $mealSubscription,
+                (string) $request->input('skip_date', Carbon::tomorrow(MealSubscriptionService::TZ)->toDateString()),
+                (string) $request->input('meal_slot', 'Lunch'),
+                $request->input('reason'),
+                true
+            );
+            return response()->json([
+                'status'  => true,
+                'message' => 'Meal skipped and plan extended.',
+                'data'    => $result['subscription'],
+            ]);
+        } catch (Exception $e) {
+            return response()->json(['status' => false, 'message' => $e->getMessage()], 422);
+        }
+    }
+
+    public function kitchenSheet(Request $request): JsonResponse
+    {
+        $date = (string) $request->query('date', Carbon::now(MealSubscriptionService::TZ)->toDateString());
+        $slot = $request->query('meal_slot');
+        return response()->json([
+            'status' => true,
+            'data'   => $this->service->kitchenPrepSheet($date, $slot),
+        ]);
+    }
+
+    public function updateDeliveryStatus(Request $request, SubscriptionDailyDelivery $delivery): JsonResponse
+    {
+        $request->validate([
+            'status'    => 'required|in:scheduled,skipped,paused,kitchen_prep,packed,out_for_delivery,delivered,cancelled',
+            'driver_id' => 'nullable|integer|exists:users,id',
+        ]);
+
+        $updated = $this->service->updateDeliveryStatus(
+            $delivery,
+            (string) $request->input('status'),
+            $request->filled('driver_id') ? (int) $request->input('driver_id') : null
+        );
+
+        return response()->json([
+            'status'  => true,
+            'message' => 'Delivery status updated.',
+            'data'    => $updated,
+        ]);
+    }
+
+    public function settings(): JsonResponse
+    {
+        return response()->json([
+            'status' => true,
+            'data'   => $this->service->getSettings(),
+        ]);
+    }
+
+    public function updateSettings(Request $request): JsonResponse
+    {
+        $qrFile = $request->file('upi_qr_image');
+        $updated = $this->service->updateSettings($request->all(), $qrFile, $request->user()?->id);
+        return response()->json([
+            'status'  => true,
+            'message' => 'Subscription settings updated.',
+            'data'    => $updated,
+        ]);
+    }
+
+    public function rotatingMenu(): JsonResponse
+    {
+        return response()->json([
+            'status' => true,
+            'data'   => $this->service->rotatingMenu(),
+        ]);
+    }
+}

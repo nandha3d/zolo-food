@@ -1,0 +1,744 @@
+<?php
+
+namespace App\Services;
+
+use App\Enums\Ask;
+use App\Enums\Status;
+use App\Models\Address;
+use App\Models\Branch;
+use App\Models\CustomerHealthProfile;
+use App\Models\MealSkipRequest;
+use App\Models\MealSubscription;
+use App\Models\RotatingMenuSchedule;
+use App\Models\SubscriptionDailyDelivery;
+use App\Models\SubscriptionSetting;
+use App\Models\User;
+use Carbon\Carbon;
+use Exception;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
+use Spatie\Permission\Models\Role;
+
+class MealSubscriptionService
+{
+    public const TZ = 'Asia/Kolkata';
+
+    public function getSettings(): SubscriptionSetting
+    {
+        $setting = SubscriptionSetting::first();
+        if ($setting) {
+            return $setting;
+        }
+
+        $branch = Branch::orderBy('id')->first();
+        return SubscriptionSetting::create([
+            'branch_id'              => $branch?->id,
+            'lunch_cutoff_time'      => '09:30:00',
+            'dinner_cutoff_time'     => '16:00:00',
+            'lunch_delivery_window'  => '12:00 PM - 2:00 PM',
+            'dinner_delivery_window' => '7:00 PM - 9:00 PM',
+            'default_trial_days'     => 4,
+            'default_trial_meals'    => 4,
+            'default_trial_price'    => 1000.00,
+            'delivery_days_mask'     => '1,2,3,4,5,6',
+            'upi_id'                 => 'fitpanther@upi',
+        ]);
+    }
+
+    public function updateSettings(array $data, ?UploadedFile $qrFile = null, ?int $userId = null): SubscriptionSetting
+    {
+        $setting = $this->getSettings();
+
+        $fillable = array_intersect_key($data, array_flip([
+            'branch_id',
+            'lunch_cutoff_time',
+            'dinner_cutoff_time',
+            'lunch_delivery_window',
+            'dinner_delivery_window',
+            'default_trial_days',
+            'default_trial_meals',
+            'default_trial_price',
+            'delivery_days_mask',
+            'upi_id',
+            'webhook_secret',
+        ]));
+
+        if ($qrFile) {
+            $path = Storage::disk('public')->putFile('subscription_qr', $qrFile);
+            $fillable['upi_qr_image_path'] = $path;
+        }
+
+        if ($userId) {
+            $fillable['updated_by'] = $userId;
+        }
+
+        $setting->update($fillable);
+        return $setting->fresh();
+    }
+
+    /**
+     * Normalize and ingest a customer onboarding payload from either the
+     * Google Form webhook (14 fields) or the Zolo Food Customer Portal.
+     */
+    public function ingestLead(array $payload, string $source = 'customer_portal', ?User $authUser = null): MealSubscription
+    {
+        return DB::transaction(function () use ($payload, $source, $authUser) {
+            $settings = $this->getSettings();
+            $gFormId = $this->pick($payload, ['google_form_response_id', 'response_id', 'responseId']);
+
+            if ($gFormId) {
+                $existing = MealSubscription::where('google_form_response_id', $gFormId)->first();
+                if ($existing) {
+                    return $existing->load(['user', 'healthProfile', 'dailyDeliveries', 'skipRequests']);
+                }
+            }
+
+            $name = trim((string) $this->pick($payload, ['Name', 'name', 'full_name'], $authUser?->name ?? 'FitPanther Guest'));
+            $rawPhone = (string) $this->pick($payload, ['Phone Number', 'phone', 'phone_number'], $authUser?->phone ?? '');
+            $phone = $this->normalizePhone($rawPhone);
+            $email = trim((string) $this->pick($payload, ['Email', 'email', 'email_address'], $authUser?->email ?? ''));
+
+            if ($authUser) {
+                $user = $authUser;
+                if ($phone && empty($user->phone)) {
+                    $user->update(['phone' => $phone, 'country_code' => '+91']);
+                }
+            } else {
+                $user = null;
+                if ($phone !== '') {
+                    $user = User::where('phone', $phone)->first();
+                }
+                if (!$user && $email !== '') {
+                    $user = User::where('email', $email)->first();
+                }
+                if (!$user) {
+                    $usernameBase = Str::slug($name ?: 'customer', '') ?: 'customer';
+                    $user = User::create([
+                        'name'              => $name,
+                        'email'             => $email ?: ($usernameBase . '_' . Str::lower(Str::random(5)) . '@fitpanther.local'),
+                        'phone'             => $phone ?: ('9' . random_int(100000000, 999999999)),
+                        'username'          => $usernameBase . '_' . Str::lower(Str::random(4)),
+                        'country_code'      => '+91',
+                        'password'          => Hash::make('123456'),
+                        'branch_id'         => $settings->branch_id ?? 1,
+                        'status'            => Status::ACTIVE,
+                        'is_guest'          => Ask::NO,
+                        'email_verified_at' => now(),
+                    ]);
+                    $customerRole = Role::where('name', 'Customer')->first();
+                    if ($customerRole) {
+                        $user->assignRole($customerRole);
+                    }
+                }
+            }
+
+            $age = (int) $this->pick($payload, ['Age', 'age'], 28);
+            $gender = (string) $this->pick($payload, ['GENDER', 'Gender', 'gender'], 'PREFER NOT TO SAY');
+            $fitnessGoal = (string) $this->pick($payload, ['Fitness Goal', 'fitness_goal', 'goal'], 'Eating Healthy');
+            $hwRaw = (string) $this->pick($payload, ['Height & Weight', 'height_weight_raw', 'height_weight'], '');
+            [$heightCm, $weightKg] = $this->parseHeightWeight($hwRaw);
+
+            $allergiesKey = 'Any Allergies & Foods to Avoid Please list any food allergies or foods you want to avoid (e.g., nuts, milk, gluten, seafood, eggs, spicy foods):';
+            $allergies = (string) $this->pick($payload, [
+                $allergiesKey,
+                'Any Allergies & Foods to Avoid',
+                'allergies_avoid',
+                'allergies',
+            ], 'None');
+
+            $medical = (string) $this->pick($payload, ['Medical Conditions', 'medical_conditions'], 'Nothing');
+            if (is_array($medical)) {
+                $medical = implode(', ', $medical);
+            }
+
+            CustomerHealthProfile::updateOrCreate(
+                ['user_id' => $user->id],
+                [
+                    'age'                => $age ?: null,
+                    'gender'             => Str::limit($gender, 40, ''),
+                    'fitness_goal'       => Str::limit($fitnessGoal, 120, ''),
+                    'height_weight_raw'  => Str::limit($hwRaw, 120, ''),
+                    'height_cm'          => $heightCm,
+                    'weight_kg'          => $weightKg,
+                    'allergies_avoid'    => $allergies,
+                    'medical_conditions' => Str::limit($medical, 190, ''),
+                ]
+            );
+
+            $addressText = trim((string) $this->pick($payload, ['Delivery Address:', 'Delivery Address', 'delivery_address', 'address'], 'Erode, Tamil Nadu'));
+            $lat = (string) $this->pick($payload, ['latitude'], '11.3410');
+            $lng = (string) $this->pick($payload, ['longitude'], '77.7172');
+            if ($addressText !== '') {
+                Address::updateOrCreate(
+                    ['user_id' => $user->id, 'label' => 'FitPanther Delivery'],
+                    [
+                        'address'   => Str::limit($addressText, 188, ''),
+                        'latitude'  => $lat,
+                        'longitude' => $lng,
+                    ]
+                );
+            }
+
+            $mealPreference = (string) $this->pick($payload, ['Meal Preference', 'meal_preference'], 'Non-Veg');
+            $mealPlanRaw = (string) $this->pick($payload, ['Meal Plan', 'meals_per_day', 'meal_plan'], '1 Meal/Day');
+            $mealsPerDay = (str_contains($mealPlanRaw, '2')) ? 2 : 1;
+
+            $durationRaw = (string) $this->pick($payload, ['Duration', 'duration_days', 'duration'], '7 Days');
+            $durationDays = $this->parseDurationDays($durationRaw, $settings->default_trial_days);
+
+            $mealTypeRaw = (string) $this->pick($payload, ['Meal Type', 'meal_slot', 'meal_type'], $mealsPerDay === 2 ? 'Lunch & Dinner' : 'Lunch');
+            $mealSlot = $this->normalizeMealSlot($mealTypeRaw, $mealsPerDay);
+            if ($mealSlot === 'Lunch & Dinner') {
+                $mealsPerDay = 2;
+            }
+
+            $isTrialInput = $this->pick($payload, ['is_trial']);
+            $planCodeInput = (string) $this->pick($payload, ['plan_code'], '');
+            $isTrial = filter_var($isTrialInput, FILTER_VALIDATE_BOOLEAN)
+                || $planCodeInput === 'trial'
+                || $durationDays <= (int) $settings->default_trial_days;
+
+            $planCode = $planCodeInput ?: match (true) {
+                $isTrial             => 'trial',
+                $durationDays <= 7   => 'weekly_7d',
+                $durationDays <= 14  => 'biweekly_14d',
+                default              => 'monthly_30d',
+            };
+
+            $totalMeals = $isTrial && !$this->pick($payload, ['Duration', 'duration_days'])
+                ? (int) $settings->default_trial_meals
+                : ($durationDays * $mealsPerDay);
+
+            $pricePerMeal = $this->defaultRateForPlan($durationDays, $isTrial, $settings);
+            $totalAmount = round($totalMeals * $pricePerMeal, 2);
+
+            $startDateRaw = (string) $this->pick($payload, ['Starting Date', 'start_date'], Carbon::tomorrow(self::TZ)->toDateString());
+            try {
+                $startDate = Carbon::parse($startDateRaw, self::TZ)->toDateString();
+            } catch (Exception) {
+                $startDate = Carbon::tomorrow(self::TZ)->toDateString();
+            }
+
+            $paymentMethod = (string) $this->pick($payload, ['payment_method'], 'upi_qr');
+            $planTier = (!in_array(strtolower(trim($allergies)), ['', 'none', 'nil', 'no', 'na'], true)
+                || !in_array(strtolower(trim($medical)), ['', 'nothing', 'none'], true))
+                ? 'Custom'
+                : 'Standard';
+
+            $subscription = MealSubscription::create([
+                'user_id'                 => $user->id,
+                'branch_id'               => (int) $this->pick($payload, ['branch_id'], $settings->branch_id ?? 1),
+                'source'                  => $source,
+                'google_form_response_id' => $gFormId ?: null,
+                'is_trial'                => $isTrial,
+                'plan_code'               => $planCode,
+                'plan_tier'               => $planTier,
+                'meal_preference'         => $mealPreference,
+                'meals_per_day'           => $mealsPerDay,
+                'duration_days'           => $durationDays,
+                'meal_slot'               => $mealSlot,
+                'total_meals'             => $totalMeals,
+                'meals_consumed'          => 0,
+                'meals_remaining'         => $totalMeals,
+                'payment_method'          => $paymentMethod,
+                'total_amount'            => $totalAmount,
+                'amount_paid'             => 0,
+                'payment_status'          => 'pending',
+                'delivery_address'        => $addressText,
+                'latitude'                => $lat,
+                'longitude'               => $lng,
+                'start_date'              => $startDate,
+                'end_date'                => Carbon::parse($startDate)->addDays($durationDays - 1)->toDateString(),
+                'status'                  => 'lead',
+            ]);
+
+            if (!empty($payload['utr_reference'])) {
+                $subscription->update([
+                    'utr_reference'  => (string) $payload['utr_reference'],
+                    'payment_status' => 'verification_pending',
+                ]);
+            }
+
+            if ($paymentMethod === 'gateway' && !empty($payload['payment_reference'])) {
+                $this->activateSubscription($subscription, null, [
+                    'payment_method'    => 'gateway',
+                    'payment_reference' => (string) $payload['payment_reference'],
+                    'amount_paid'       => $totalAmount,
+                ]);
+            }
+
+            return $subscription->fresh(['user', 'healthProfile', 'dailyDeliveries', 'skipRequests']);
+        });
+    }
+
+    public function activateSubscription(MealSubscription $sub, ?int $verifierId = null, array $paymentMeta = []): MealSubscription
+    {
+        return DB::transaction(function () use ($sub, $verifierId, $paymentMeta) {
+            $amountPaid = isset($paymentMeta['amount_paid']) ? (float) $paymentMeta['amount_paid'] : (float) $sub->total_amount;
+            $sub->update([
+                'payment_method'    => $paymentMeta['payment_method'] ?? $sub->payment_method,
+                'payment_reference' => $paymentMeta['payment_reference'] ?? $sub->payment_reference,
+                'utr_reference'     => $paymentMeta['utr_reference'] ?? $sub->utr_reference,
+                'amount_paid'       => $amountPaid,
+                'payment_status'    => 'paid',
+                'verified_by'       => $verifierId,
+                'verified_at'       => now(),
+                'status'            => 'active',
+            ]);
+
+            if ($sub->dailyDeliveries()->count() === 0) {
+                $this->generateDailySchedule($sub->fresh());
+            }
+
+            return $sub->fresh(['user', 'healthProfile', 'dailyDeliveries', 'skipRequests']);
+        });
+    }
+
+    public function submitPaymentProof(
+        MealSubscription $sub,
+        string $method,
+        ?string $utr = null,
+        ?UploadedFile $proofFile = null,
+        ?string $gatewayRef = null
+    ): MealSubscription {
+        if ($method === 'gateway') {
+            $ref = $gatewayRef ?: ('GW-' . strtoupper(Str::random(10)));
+            return $this->activateSubscription($sub, null, [
+                'payment_method'    => 'gateway',
+                'payment_reference' => $ref,
+                'amount_paid'       => $sub->total_amount,
+            ]);
+        }
+
+        $updates = [
+            'payment_method' => 'upi_qr',
+            'utr_reference'  => $utr ?: $sub->utr_reference,
+            'payment_status' => 'verification_pending',
+        ];
+        if ($proofFile) {
+            $updates['payment_proof_path'] = Storage::disk('public')->putFile('subscription_proofs', $proofFile);
+        }
+
+        $sub->update($updates);
+        return $sub->fresh(['user', 'healthProfile', 'dailyDeliveries', 'skipRequests']);
+    }
+
+    public function generateDailySchedule(MealSubscription $sub): void
+    {
+        $settings = $this->getSettings();
+        $allowedDays = array_filter(array_map('intval', explode(',', $settings->delivery_days_mask ?: '1,2,3,4,5,6')));
+        if (empty($allowedDays)) {
+            $allowedDays = [1, 2, 3, 4, 5, 6];
+        }
+
+        $sub->dailyDeliveries()->where('status', 'scheduled')->delete();
+        $existingActiveOrDone = $sub->dailyDeliveries()->whereIn('status', ['kitchen_prep', 'packed', 'out_for_delivery', 'delivered'])->count();
+        $slotsNeeded = max(0, (int) $sub->total_meals - $existingActiveOrDone);
+
+        if ($slotsNeeded === 0) {
+            return;
+        }
+
+        $slotsPerDay = $this->slotsForMealSlot($sub->meal_slot);
+        $hasAllergy = $sub->hasAllergyOrMedicalFlag();
+        $cursor = Carbon::parse($sub->start_date, self::TZ);
+        $lastDate = $sub->dailyDeliveries()->max('delivery_date');
+        if ($lastDate && Carbon::parse($lastDate)->gte($cursor)) {
+            $cursor = Carbon::parse($lastDate, self::TZ)->addDay();
+        }
+
+        $created = 0;
+        $endDate = $cursor->copy();
+        $safety = 0;
+
+        while ($created < $slotsNeeded && $safety < 365) {
+            $safety++;
+            $isoDay = (int) $cursor->dayOfWeekIso; // 1=Mon..7=Sun
+            if (in_array($isoDay, $allowedDays, true)) {
+                foreach ($slotsPerDay as $slot) {
+                    if ($created >= $slotsNeeded) {
+                        break;
+                    }
+                    $exists = SubscriptionDailyDelivery::where([
+                        'subscription_id' => $sub->id,
+                        'delivery_date'   => $cursor->toDateString(),
+                        'meal_slot'       => $slot,
+                    ])->exists();
+
+                    if (!$exists) {
+                        SubscriptionDailyDelivery::create([
+                            'subscription_id'  => $sub->id,
+                            'user_id'          => $sub->user_id,
+                            'delivery_date'    => $cursor->toDateString(),
+                            'meal_slot'        => $slot,
+                            'delivery_address' => $sub->delivery_address,
+                            'latitude'         => $sub->latitude,
+                            'longitude'        => $sub->longitude,
+                            'status'           => $sub->status === 'paused' ? 'paused' : 'scheduled',
+                            'allergy_flag'     => $hasAllergy,
+                        ]);
+                        $created++;
+                        $endDate = $cursor->copy();
+                    }
+                }
+            }
+            $cursor->addDay();
+        }
+
+        $sub->update(['end_date' => $endDate->toDateString()]);
+    }
+
+    /**
+     * Skip/cancel a specific meal slot on a given date respecting admin-configurable
+     * Lunch & Dinner cutoffs, preserving remaining meal count and extending end_date.
+     *
+     * @throws Exception
+     */
+    public function requestSkip(
+        MealSubscription $sub,
+        string $date,
+        string $slot,
+        ?string $reason = null,
+        bool $bypassCutoff = false
+    ): array {
+        if (!in_array($sub->status, ['active', 'paused'], true)) {
+            throw new Exception('Only active subscriptions can skip meals.', 422);
+        }
+
+        $settings = $this->getSettings();
+        $now = Carbon::now(self::TZ);
+        $skipDate = Carbon::parse($date, self::TZ)->startOfDay();
+
+        if ($skipDate->lt($now->copy()->startOfDay())) {
+            throw new Exception('Cannot skip a meal in the past.', 422);
+        }
+
+        $requestedSlots = $slot === 'Both' ? ['Lunch', 'Dinner'] : [$slot];
+
+        if (!$bypassCutoff && $skipDate->isToday()) {
+            foreach ($requestedSlots as $s) {
+                $cutoffStr = $s === 'Lunch'
+                    ? $sub->effectiveLunchCutoff($settings)
+                    : $sub->effectiveDinnerCutoff($settings);
+
+                $cutoffAt = Carbon::parse($skipDate->toDateString() . ' ' . $cutoffStr, self::TZ);
+                if ($now->gte($cutoffAt)) {
+                    throw new Exception(
+                        sprintf('%s cutoff (%s) has passed for today.', $s, $cutoffAt->format('h:i A')),
+                        422
+                    );
+                }
+            }
+        }
+
+        return DB::transaction(function () use ($sub, $skipDate, $requestedSlots, $reason, $settings) {
+            $skippedCount = 0;
+            foreach ($requestedSlots as $s) {
+                $delivery = SubscriptionDailyDelivery::where([
+                    'subscription_id' => $sub->id,
+                    'delivery_date'   => $skipDate->toDateString(),
+                    'meal_slot'       => $s,
+                ])->first();
+
+                if ($delivery && in_array($delivery->status, ['scheduled', 'paused'], true)) {
+                    $delivery->update(['status' => 'skipped']);
+                    MealSkipRequest::create([
+                        'subscription_id'    => $sub->id,
+                        'user_id'            => $sub->user_id,
+                        'skip_date'          => $skipDate->toDateString(),
+                        'meal_slot'          => $s,
+                        'reason'             => $reason,
+                        'requested_at'       => now(),
+                        'approved_by_cutoff' => true,
+                    ]);
+                    $skippedCount++;
+                }
+            }
+
+            if ($skippedCount === 0) {
+                throw new Exception('No scheduled meal found for that date and slot.', 422);
+            }
+
+            // Extend end_date by appending replacement delivery slots
+            $allowedDays = array_filter(array_map('intval', explode(',', $settings->delivery_days_mask ?: '1,2,3,4,5,6')));
+            if (empty($allowedDays)) {
+                $allowedDays = [1, 2, 3, 4, 5, 6];
+            }
+
+            $allSlots = $this->slotsForMealSlot($sub->meal_slot);
+            $lastDate = $sub->dailyDeliveries()->max('delivery_date') ?: $sub->end_date?->toDateString() ?: $skipDate->toDateString();
+            $cursor = Carbon::parse($lastDate, self::TZ);
+            $added = 0;
+            $newEnd = $cursor->copy();
+            $safety = 0;
+
+            while ($added < $skippedCount && $safety < 120) {
+                $safety++;
+                if (in_array((int) $cursor->dayOfWeekIso, $allowedDays, true)) {
+                    foreach ($allSlots as $s) {
+                        if ($added >= $skippedCount) {
+                            break;
+                        }
+                        $exists = SubscriptionDailyDelivery::where([
+                            'subscription_id' => $sub->id,
+                            'delivery_date'   => $cursor->toDateString(),
+                            'meal_slot'       => $s,
+                        ])->exists();
+
+                        if (!$exists) {
+                            SubscriptionDailyDelivery::create([
+                                'subscription_id'  => $sub->id,
+                                'user_id'          => $sub->user_id,
+                                'delivery_date'    => $cursor->toDateString(),
+                                'meal_slot'        => $s,
+                                'delivery_address' => $sub->delivery_address,
+                                'latitude'         => $sub->latitude,
+                                'longitude'        => $sub->longitude,
+                                'status'           => $sub->status === 'paused' ? 'paused' : 'scheduled',
+                                'allergy_flag'     => $sub->hasAllergyOrMedicalFlag(),
+                            ]);
+                            $added++;
+                            $newEnd = $cursor->copy();
+                        }
+                    }
+                }
+                $cursor->addDay();
+            }
+
+            $sub->update(['end_date' => $newEnd->toDateString()]);
+
+            return [
+                'skipped_count' => $skippedCount,
+                'subscription'  => $sub->fresh(['user', 'healthProfile', 'dailyDeliveries', 'skipRequests']),
+            ];
+        });
+    }
+
+    public function togglePause(MealSubscription $sub, bool $pause): MealSubscription
+    {
+        return DB::transaction(function () use ($sub, $pause) {
+            if ($pause) {
+                $sub->update(['status' => 'paused']);
+                $sub->dailyDeliveries()->where('status', 'scheduled')->update(['status' => 'paused']);
+            } else {
+                $sub->update(['status' => 'active']);
+                $sub->dailyDeliveries()->where('status', 'paused')->update(['status' => 'scheduled']);
+            }
+            return $sub->fresh(['user', 'healthProfile', 'dailyDeliveries', 'skipRequests']);
+        });
+    }
+
+    public function updateLeadOverrides(MealSubscription $sub, array $overrides): MealSubscription
+    {
+        return DB::transaction(function () use ($sub, $overrides) {
+            $allowed = array_intersect_key($overrides, array_flip([
+                'is_trial',
+                'plan_code',
+                'plan_tier',
+                'meal_preference',
+                'meals_per_day',
+                'duration_days',
+                'meal_slot',
+                'start_date',
+                'custom_lunch_cutoff',
+                'custom_dinner_cutoff',
+                'custom_delivery_window',
+                'custom_duration_days',
+                'custom_total_meals',
+                'custom_price_per_meal',
+                'delivery_address',
+            ]));
+
+            if (isset($allowed['custom_duration_days']) && $allowed['custom_duration_days'] > 0) {
+                $allowed['duration_days'] = (int) $allowed['custom_duration_days'];
+            }
+
+            $sub->fill($allowed);
+
+            $effectiveMeals = $sub->custom_total_meals
+                ?: ($sub->duration_days * $sub->meals_per_day);
+            $sub->total_meals = $effectiveMeals;
+            $sub->meals_remaining = max(0, $effectiveMeals - (int) $sub->meals_consumed);
+
+            if ($sub->custom_price_per_meal !== null) {
+                $sub->total_amount = round($effectiveMeals * (float) $sub->custom_price_per_meal, 2);
+            }
+
+            $sub->save();
+
+            if (in_array($sub->status, ['active', 'paused'], true)) {
+                $this->generateDailySchedule($sub->fresh());
+            }
+
+            return $sub->fresh(['user', 'healthProfile', 'dailyDeliveries', 'skipRequests']);
+        });
+    }
+
+    public function kitchenPrepSheet(string $date, ?string $slot = null): array
+    {
+        $query = SubscriptionDailyDelivery::with(['user', 'subscription.healthProfile', 'driver'])
+            ->whereDate('delivery_date', $date);
+
+        if ($slot && in_array($slot, ['Lunch', 'Dinner'], true)) {
+            $query->where('meal_slot', $slot);
+        }
+
+        $deliveries = $query->orderBy('meal_slot')->orderBy('id')->get();
+        $activeDeliveries = $deliveries->whereNotIn('status', ['skipped', 'paused', 'cancelled']);
+
+        return [
+            'date'   => $date,
+            'counts' => [
+                'total_scheduled' => $activeDeliveries->count(),
+                'lunch_count'     => $activeDeliveries->where('meal_slot', 'Lunch')->count(),
+                'dinner_count'    => $activeDeliveries->where('meal_slot', 'Dinner')->count(),
+                'veg_count'       => $activeDeliveries->filter(fn ($d) => strtolower((string) $d->subscription?->meal_preference) === 'veg')->count(),
+                'non_veg_count'   => $activeDeliveries->filter(fn ($d) => strtolower((string) $d->subscription?->meal_preference) !== 'veg')->count(),
+                'allergy_count'   => $activeDeliveries->where('allergy_flag', true)->count(),
+                'skipped_count'   => $deliveries->where('status', 'skipped')->count(),
+                'delivered_count' => $deliveries->where('status', 'delivered')->count(),
+            ],
+            'deliveries' => $deliveries->values(),
+        ];
+    }
+
+    public function updateDeliveryStatus(SubscriptionDailyDelivery $delivery, string $newStatus, ?int $driverId = null): SubscriptionDailyDelivery
+    {
+        return DB::transaction(function () use ($delivery, $newStatus, $driverId) {
+            $wasDelivered = $delivery->status === 'delivered';
+            $updates = ['status' => $newStatus];
+            if ($driverId !== null) {
+                $updates['driver_id'] = $driverId;
+            }
+            if ($newStatus === 'delivered' && !$wasDelivered) {
+                $updates['delivered_at'] = now();
+            }
+
+            $delivery->update($updates);
+
+            if ($newStatus === 'delivered' && !$wasDelivered) {
+                $sub = $delivery->subscription()->lockForUpdate()->first();
+                if ($sub) {
+                    $consumed = (int) $sub->meals_consumed + 1;
+                    $remaining = max(0, (int) $sub->total_meals - $consumed);
+                    $sub->update([
+                        'meals_consumed'  => $consumed,
+                        'meals_remaining' => $remaining,
+                        'status'          => $remaining === 0 ? 'completed' : $sub->status,
+                    ]);
+                }
+            }
+
+            return $delivery->fresh(['user', 'subscription.healthProfile', 'driver']);
+        });
+    }
+
+    public function dashboardSummary(): array
+    {
+        $today = Carbon::now(self::TZ)->toDateString();
+        $tomorrow = Carbon::tomorrow(self::TZ)->toDateString();
+
+        $todayDeliveries = SubscriptionDailyDelivery::whereDate('delivery_date', $today)->get();
+        $tomorrowDeliveries = SubscriptionDailyDelivery::whereDate('delivery_date', $tomorrow)
+            ->whereNotIn('status', ['skipped', 'paused', 'cancelled'])
+            ->get();
+
+        return [
+            'active_subscriptions'     => MealSubscription::where('status', 'active')->count(),
+            'trial_leads'              => MealSubscription::where('is_trial', true)->count(),
+            'pending_qr_verifications' => MealSubscription::where('payment_status', 'verification_pending')->count(),
+            'lead_count'               => MealSubscription::where('status', 'lead')->count(),
+            'expiring_soon'            => MealSubscription::where('status', 'active')->where('meals_remaining', '<=', 3)->count(),
+            'today_lunch'              => $todayDeliveries->where('meal_slot', 'Lunch')->whereNotIn('status', ['skipped', 'paused', 'cancelled'])->count(),
+            'today_dinner'             => $todayDeliveries->where('meal_slot', 'Dinner')->whereNotIn('status', ['skipped', 'paused', 'cancelled'])->count(),
+            'today_skipped'            => $todayDeliveries->where('status', 'skipped')->count(),
+            'tomorrow_total'           => $tomorrowDeliveries->count(),
+            'total_revenue'            => (float) MealSubscription::where('payment_status', 'paid')->sum('amount_paid'),
+        ];
+    }
+
+    public function rotatingMenu(): \Illuminate\Support\Collection
+    {
+        return RotatingMenuSchedule::orderBy('week_number')
+            ->orderBy('day_of_week')
+            ->orderBy('meal_slot')
+            ->get();
+    }
+
+    private function pick(array $payload, array $keys, mixed $default = null): mixed
+    {
+        foreach ($keys as $key) {
+            if (array_key_exists($key, $payload) && $payload[$key] !== null && $payload[$key] !== '') {
+                return $payload[$key];
+            }
+        }
+        return $default;
+    }
+
+    private function normalizePhone(string $raw): string
+    {
+        $digits = preg_replace('/\D+/', '', $raw);
+        if (strlen($digits) > 10 && str_starts_with($digits, '91')) {
+            return substr($digits, -10);
+        }
+        return $digits;
+    }
+
+    private function parseHeightWeight(string $raw): array
+    {
+        if (preg_match_all('/\d+(?:\.\d+)?/', $raw, $m) && count($m[0]) >= 2) {
+            return [(float) $m[0][0], (float) $m[0][1]];
+        }
+        return [null, null];
+    }
+
+    private function parseDurationDays(string $raw, int $defaultTrialDays): int
+    {
+        if (preg_match('/(\d+)/', $raw, $m)) {
+            $days = (int) $m[1];
+            return $days > 0 ? $days : $defaultTrialDays;
+        }
+        return 7;
+    }
+
+    private function normalizeMealSlot(string $raw, int $mealsPerDay): string
+    {
+        $lower = strtolower($raw);
+        if (str_contains($lower, 'lunch') && str_contains($lower, 'dinner')) {
+            return 'Lunch & Dinner';
+        }
+        if (str_contains($lower, 'dinner')) {
+            return 'Dinner';
+        }
+        if (str_contains($lower, 'lunch')) {
+            return 'Lunch';
+        }
+        return $mealsPerDay === 2 ? 'Lunch & Dinner' : 'Lunch';
+    }
+
+    private function slotsForMealSlot(string $mealSlot): array
+    {
+        return match ($mealSlot) {
+            'Lunch & Dinner' => ['Lunch', 'Dinner'],
+            'Dinner'         => ['Dinner'],
+            default          => ['Lunch'],
+        };
+    }
+
+    private function defaultRateForPlan(int $durationDays, bool $isTrial, SubscriptionSetting $settings): float
+    {
+        if ($isTrial) {
+            return $settings->default_trial_meals > 0
+                ? round((float) $settings->default_trial_price / (int) $settings->default_trial_meals, 2)
+                : 250.00;
+        }
+        return match (true) {
+            $durationDays >= 30 => 200.00,
+            $durationDays >= 14 => 210.00,
+            default             => 220.00,
+        };
+    }
+}

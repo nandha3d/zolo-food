@@ -1,0 +1,261 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Enums\Status;
+use App\Models\Branch;
+use App\Models\MealSubscription;
+use App\Models\SubscriptionSetting;
+use App\Models\User;
+use App\Services\MealSubscriptionService;
+use Carbon\Carbon;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Hash;
+use Spatie\Permission\Models\Permission;
+use Spatie\Permission\Models\Role;
+use Tests\TestCase;
+
+class MealSubscriptionFlowTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private string $apiKey;
+    private User $admin;
+    private User $driver;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $this->apiKey = (string) env('VITE_API_KEY', 'b6d68vy2-m7g5-20r0-5275-h103w73453q120');
+
+        if (!file_exists(storage_path('installed'))) {
+            file_put_contents(storage_path('installed'), 'test');
+        }
+
+        Branch::create([
+            'name'      => 'Erode Main',
+            'email'     => 'erode@food.animazon.in',
+            'phone'     => '+919842212345',
+            'latitude'  => '11.3410',
+            'longitude' => '77.7172',
+            'zone'      => '[]',
+            'city'      => 'Erode',
+            'state'     => 'Tamil Nadu',
+            'zip_code'  => '638001',
+            'address'   => 'Perundurai Road, Erode',
+            'status'    => Status::ACTIVE,
+        ]);
+
+        SubscriptionSetting::create([
+            'branch_id'              => 1,
+            'lunch_cutoff_time'      => '09:30:00',
+            'dinner_cutoff_time'     => '16:00:00',
+            'default_trial_days'     => 4,
+            'default_trial_meals'    => 4,
+            'default_trial_price'    => 1000,
+            'delivery_days_mask'     => '1,2,3,4,5,6,7',
+            'upi_id'                 => 'fitpanther@upi',
+        ]);
+
+        $adminRole = Role::create(['name' => 'Admin', 'guard_name' => 'sanctum']);
+        Role::create(['name' => 'Customer', 'guard_name' => 'sanctum']);
+        $driverRole = Role::create(['name' => 'Delivery Boy', 'guard_name' => 'sanctum']);
+
+        $perm = Permission::create([
+            'title'      => 'Meal Subscriptions',
+            'name'       => 'meal-subscriptions',
+            'guard_name' => 'sanctum',
+            'url'        => 'meal-subscriptions',
+            'parent'     => 0,
+        ]);
+        $adminRole->givePermissionTo($perm);
+
+        $this->admin = User::create([
+            'name'     => 'Admin',
+            'email'    => 'admin@example.com',
+            'username' => 'admin',
+            'phone'    => '9000000001',
+            'password' => Hash::make('123456'),
+            'status'   => Status::ACTIVE,
+        ]);
+        $this->admin->assignRole($adminRole);
+
+        $this->driver = User::create([
+            'name'     => 'Rider',
+            'email'    => 'deliveryboy@example.com',
+            'username' => 'rider',
+            'phone'    => '9000000002',
+            'password' => Hash::make('123456'),
+            'status'   => Status::ACTIVE,
+        ]);
+        $this->driver->assignRole($driverRole);
+    }
+
+    protected function tearDown(): void
+    {
+        Carbon::setTestNow();
+        parent::tearDown();
+    }
+
+    public function test_google_form_webhook_ingests_14_fields_and_is_idempotent(): void
+    {
+        $payload = [
+            'google_form_response_id'        => 'gf-resp-1001',
+            'Name'                           => 'Kavin Raj',
+            'Age'                            => '29',
+            'Fitness Goal'                   => 'Hitting my daily protein requirement',
+            'GENDER'                         => 'MALE',
+            'Height & Weight'                => '178 cm / 75 kg',
+            'Meal Preference'                => 'Non-Veg',
+            'Any Allergies & Foods to Avoid' => 'Peanuts, Shellfish',
+            'Medical Conditions'             => 'Nothing',
+            'Starting Date'                  => '2026-12-14',
+            'Meal Plan'                      => '1 Meal/Day',
+            'Duration'                       => '4 Days',
+            'Meal Type'                      => 'Lunch',
+            'Delivery Address:'              => '15, VOC Park Street, Erode 638001',
+            'Phone Number'                   => '+91 98422 99887',
+        ];
+
+        $res1 = $this->postJson('/api/webhooks/google-form-lead', $payload);
+        $res1->assertStatus(201)->assertJsonPath('data.is_trial', true);
+
+        $res2 = $this->postJson('/api/webhooks/google-form-lead', $payload);
+        $res2->assertStatus(201);
+
+        $this->assertDatabaseCount('meal_subscriptions', 1);
+        $this->assertDatabaseHas('customer_health_profiles', [
+            'fitness_goal'    => 'Hitting my daily protein requirement',
+            'allergies_avoid' => 'Peanuts, Shellfish',
+        ]);
+    }
+
+    public function test_upi_qr_proof_and_admin_verify_activate_and_rider_delivery_decrement(): void
+    {
+        $headers = ['x-api-key' => $this->apiKey];
+
+        // Customer onboard via Customer Portal
+        $onboard = $this->postJson('/api/frontend/meal-subscriptions/onboard', [
+            'name'             => 'Meera Devi',
+            'phone'            => '9842255443',
+            'age'              => 26,
+            'gender'           => 'FEMALE',
+            'fitness_goal'     => 'Weight Loss',
+            'height_weight'    => '160 cm / 64 kg',
+            'meal_preference'  => 'Veg',
+            'allergies_avoid'  => 'None',
+            'medical_conditions' => 'Nothing',
+            'start_date'       => '2026-12-14',
+            'meals_per_day'    => '1 Meal/Day',
+            'duration_days'    => 7,
+            'meal_slot'        => 'Lunch',
+            'delivery_address' => '21, Perundurai Rd, Erode',
+            'payment_method'   => 'upi_qr',
+        ], $headers);
+        $onboard->assertStatus(201);
+        $subId = $onboard->json('data.id');
+        $customer = User::findOrFail($onboard->json('data.user_id'));
+
+        // Customer submits UPI UTR proof
+        $proofRes = $this->actingAs($customer, 'sanctum')->postJson(
+            "/api/frontend/meal-subscriptions/{$subId}/payment",
+            ['payment_method' => 'upi_qr', 'utr_reference' => 'UTR99887766'],
+            $headers
+        );
+        $proofRes->assertStatus(200)->assertJsonPath('data.payment_status', 'verification_pending');
+
+        // Admin verifies and activates
+        $verifyRes = $this->actingAs($this->admin, 'sanctum')->postJson(
+            "/api/admin/meal-subscriptions/{$subId}/verify-activate",
+            ['amount_paid' => 1540],
+            $headers
+        );
+        $verifyRes->assertStatus(200)
+            ->assertJsonPath('data.status', 'active')
+            ->assertJsonPath('data.payment_status', 'paid')
+            ->assertJsonPath('data.meals_remaining', 7);
+
+        $sub = MealSubscription::with('dailyDeliveries')->findOrFail($subId);
+        $firstDelivery = $sub->dailyDeliveries->first();
+        $this->assertNotNull($firstDelivery);
+
+        // Rider marks delivery as delivered -> decrements meals_remaining to 6
+        $delivRes = $this->actingAs($this->driver, 'sanctum')->postJson(
+            "/api/frontend/meal-subscriptions/delivery-partner/{$firstDelivery->id}/status",
+            ['status' => 'delivered'],
+            $headers
+        );
+        $delivRes->assertStatus(200)->assertJsonPath('data.status', 'delivered');
+
+        $sub->refresh();
+        $this->assertSame(1, $sub->meals_consumed);
+        $this->assertSame(6, $sub->meals_remaining);
+    }
+
+    public function test_per_slot_cutoff_and_per_lead_override_precedence(): void
+    {
+        $headers = ['x-api-key' => $this->apiKey];
+        Carbon::setTestNow(Carbon::create(2026, 12, 14, 8, 30, 0, MealSubscriptionService::TZ));
+
+        $onboard = $this->postJson('/api/frontend/meal-subscriptions/onboard', [
+            'name'             => 'Surya Prakash',
+            'phone'            => '9842277665',
+            'age'              => 30,
+            'gender'           => 'MALE',
+            'fitness_goal'     => 'Eating Healthy',
+            'height_weight'    => '174 cm / 70 kg',
+            'meal_preference'  => 'Non-Veg',
+            'allergies_avoid'  => 'None',
+            'medical_conditions' => 'Nothing',
+            'start_date'       => '2026-12-14',
+            'meals_per_day'    => '1 Meal/Day',
+            'duration_days'    => 7,
+            'meal_slot'        => 'Lunch',
+            'delivery_address' => '88, Thindal, Erode',
+        ], $headers);
+        $subId = $onboard->json('data.id');
+        $customer = User::findOrFail($onboard->json('data.user_id'));
+
+        $this->actingAs($this->admin, 'sanctum')->postJson(
+            "/api/admin/meal-subscriptions/{$subId}/verify-activate",
+            [],
+            $headers
+        )->assertStatus(200);
+
+        $beforeEnd = MealSubscription::findOrFail($subId)->end_date->toDateString();
+
+        // 8:30 AM IST < 9:30 AM global Lunch cutoff -> succeeds and extends end_date
+        $skipOk = $this->actingAs($customer, 'sanctum')->postJson(
+            "/api/frontend/meal-subscriptions/{$subId}/skip",
+            ['skip_date' => '2026-12-14', 'meal_slot' => 'Lunch', 'reason' => 'Travel'],
+            $headers
+        );
+        $skipOk->assertStatus(200);
+        $afterEnd = MealSubscription::findOrFail($subId)->end_date->toDateString();
+        $this->assertGreaterThan($beforeEnd, $afterEnd);
+
+        // Move clock to 10:15 AM IST (> 9:30 AM global cutoff) for Dec 15
+        Carbon::setTestNow(Carbon::create(2026, 12, 15, 10, 15, 0, MealSubscriptionService::TZ));
+        $skipFail = $this->actingAs($customer, 'sanctum')->postJson(
+            "/api/frontend/meal-subscriptions/{$subId}/skip",
+            ['skip_date' => '2026-12-15', 'meal_slot' => 'Lunch'],
+            $headers
+        );
+        $skipFail->assertStatus(422);
+
+        // Apply per-lead custom_lunch_cutoff = 11:00:00 -> now 10:15 AM succeeds
+        $this->actingAs($this->admin, 'sanctum')->putJson(
+            "/api/admin/meal-subscriptions/{$subId}/overrides",
+            ['custom_lunch_cutoff' => '11:00:00'],
+            $headers
+        )->assertStatus(200);
+
+        $skipCustomOk = $this->actingAs($customer, 'sanctum')->postJson(
+            "/api/frontend/meal-subscriptions/{$subId}/skip",
+            ['skip_date' => '2026-12-15', 'meal_slot' => 'Lunch'],
+            $headers
+        );
+        $skipCustomOk->assertStatus(200);
+    }
+}

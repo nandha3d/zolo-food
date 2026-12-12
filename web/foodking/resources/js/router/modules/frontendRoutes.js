@@ -11,6 +11,7 @@ const AddressComponent = () => import("../../components/frontend/account/address
 const ChangePasswordComponent = () => import("../../components/frontend/account/changePassword/ChangePasswordComponent");
 const CheckoutComponent = () => import("../../components/frontend/checkout/CheckoutComponent");
 const SearchItemComponent = () => import("../../components/frontend/search/SearchItemComponent");
+const MealSubscriptionPortalComponent = () => import("../../components/frontend/subscription/MealSubscriptionPortalComponent");
 
 export default [
     {
@@ -125,6 +126,15 @@ export default [
         path: "/search",
         component: SearchItemComponent,
         name: "frontend.search",
+        meta: {
+            isFrontend: true,
+            auth: false,
+        },
+    },
+    {
+        path: "/meal-plans",
+        component: MealSubscriptionPortalComponent,
+        name: "frontend.mealPlans",
         meta: {
             isFrontend: true,
             auth: false,

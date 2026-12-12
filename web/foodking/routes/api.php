@@ -38,6 +38,7 @@ use App\Http\Controllers\Admin\KitchenDisplaySystemController;
 use App\Http\Controllers\Admin\LanguageController;
 use App\Http\Controllers\Admin\LicenseController;
 use App\Http\Controllers\Admin\MailController;
+use App\Http\Controllers\Admin\MealSubscriptionController as AdminMealSubscriptionController;
 use App\Http\Controllers\Admin\MenuSectionController;
 use App\Http\Controllers\Admin\MenuTemplateController;
 use App\Http\Controllers\Admin\MessageController;
@@ -92,6 +93,7 @@ use App\Http\Controllers\Frontend\DeliveryBoyOrderController as FrontendDelivery
 use App\Http\Controllers\Frontend\ItemCategoryController as FrontendItemCategoryController;
 use App\Http\Controllers\Frontend\ItemController as FrontendItemController;
 use App\Http\Controllers\Frontend\LanguageController as FrontendLanguageController;
+use App\Http\Controllers\Frontend\MealSubscriptionController as FrontendMealSubscriptionController;
 use App\Http\Controllers\Frontend\MessageController as FrontendMessageController;
 use App\Http\Controllers\Frontend\OfferController as FrontendOfferController;
 use App\Http\Controllers\Frontend\OrderController as FrontendOrderController;
@@ -105,6 +107,7 @@ use App\Http\Controllers\Frontend\TokenStoreController;
 use App\Http\Controllers\Table\DiningTableController as TableDiningTableController;
 use App\Http\Controllers\Table\ItemCategoryController as TableItemCategoryController;
 use App\Http\Controllers\Table\OrderController as TableOrderController;
+use App\Http\Controllers\Webhook\GoogleFormLeadController;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Route;
 
@@ -126,6 +129,8 @@ Route::match(['get', 'post'], '/login', function () {
 })->name('login');
 
 Route::match(['get', 'post'], '/refresh-token', [RefreshTokenController::class, 'refreshToken'])->middleware(['installed']);
+
+Route::post('/webhooks/google-form-lead', [GoogleFormLeadController::class, 'store'])->middleware(['installed']);
 
 Route::prefix('auth')->middleware(['installed', 'apiKey', 'localization'])->name('auth.')->namespace('Auth')->group(function () {
     Route::post('/login', [LoginController::class, 'login']);
@@ -729,6 +734,22 @@ Route::prefix('admin')->name('admin.')->middleware(['installed', 'apiKey', 'loca
         Route::get('/', [OrderStatusScreenController::class, 'index']);
         Route::get('/popular-items', [OrderStatusScreenController::class, 'mostPopularItems']);
     });
+
+    Route::prefix('meal-subscriptions')->name('meal-subscriptions.')->group(function () {
+        Route::get('/summary', [AdminMealSubscriptionController::class, 'summary']);
+        Route::get('/', [AdminMealSubscriptionController::class, 'index']);
+        Route::post('/', [AdminMealSubscriptionController::class, 'store']);
+        Route::get('/settings', [AdminMealSubscriptionController::class, 'settings']);
+        Route::post('/settings', [AdminMealSubscriptionController::class, 'updateSettings']);
+        Route::get('/kitchen-sheet', [AdminMealSubscriptionController::class, 'kitchenSheet']);
+        Route::get('/rotating-menu', [AdminMealSubscriptionController::class, 'rotatingMenu']);
+        Route::post('/deliveries/{delivery}/status', [AdminMealSubscriptionController::class, 'updateDeliveryStatus']);
+        Route::get('/{mealSubscription}', [AdminMealSubscriptionController::class, 'show']);
+        Route::match(['put', 'patch'], '/{mealSubscription}/overrides', [AdminMealSubscriptionController::class, 'updateOverrides']);
+        Route::post('/{mealSubscription}/verify-activate', [AdminMealSubscriptionController::class, 'verifyActivate']);
+        Route::post('/{mealSubscription}/pause', [AdminMealSubscriptionController::class, 'togglePause']);
+        Route::post('/{mealSubscription}/skip', [AdminMealSubscriptionController::class, 'skipMeal']);
+    });
 });
 
 Route::prefix('frontend')->name('frontend.')->middleware(['installed', 'apiKey', 'localization'])->group(function () {
@@ -837,6 +858,19 @@ Route::prefix('frontend')->name('frontend.')->middleware(['installed', 'apiKey',
         Route::get('/show/{order}', [FrontendDeliveryBoyOrderController::class, 'show']);
         Route::get('/count', [FrontendDeliveryBoyOrderController::class, 'orderCount']);
         Route::post('/change-status/{order}', [FrontendDeliveryBoyOrderController::class, 'deliveryBoyOrderChangeStatus']);
+    });
+
+    Route::prefix('meal-subscriptions')->name('meal-subscriptions.')->group(function () {
+        Route::get('/config', [FrontendMealSubscriptionController::class, 'config']);
+        Route::post('/onboard', [FrontendMealSubscriptionController::class, 'onboard']);
+        Route::middleware(['auth:sanctum'])->group(function () {
+            Route::get('/my', [FrontendMealSubscriptionController::class, 'mySubscriptions']);
+            Route::post('/{mealSubscription}/payment', [FrontendMealSubscriptionController::class, 'submitPayment']);
+            Route::post('/{mealSubscription}/skip', [FrontendMealSubscriptionController::class, 'skipMeal']);
+            Route::post('/{mealSubscription}/pause', [FrontendMealSubscriptionController::class, 'togglePause']);
+            Route::get('/delivery-partner/list', [FrontendMealSubscriptionController::class, 'deliveryPartnerList']);
+            Route::post('/delivery-partner/{delivery}/status', [FrontendMealSubscriptionController::class, 'deliveryPartnerStatus']);
+        });
     });
 });
 

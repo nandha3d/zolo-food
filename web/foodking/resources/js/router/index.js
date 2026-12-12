@@ -33,6 +33,7 @@ import kitchenDisplaySystemRoutes from "./modules/kitchenDisplaySystemRoutes";
 import orderStatusScreenRoutes from "./modules/orderStatusScreenRoutes";
 import waiterRoutes from "./modules/waiterRoutes";
 import chefRoutes from "./modules/chefRoutes";
+import mealSubscriptionRoutes from "./modules/mealSubscriptionRoutes";
 
 
 
@@ -96,7 +97,8 @@ export const routes = baseRoutes.concat(
     diningTableRoutes,
     subscriberRoutes,
     kitchenDisplaySystemRoutes,
-    orderStatusScreenRoutes
+    orderStatusScreenRoutes,
+    mealSubscriptionRoutes
 );
 
 const permission = store.getters.authPermission;
