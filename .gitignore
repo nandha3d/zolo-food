@@ -1,0 +1,25 @@
+# Archives & media
+*.zip
+*.apk
+*.mpeg
+build_apks.log
+releases/
+
+# Laravel web/foodking
+web/foodking/public/file/service-account-file.json
+web/foodking/vendor/
+web/foodking/node_modules/
+web/foodking/.env
+web/foodking/storage/logs/
+web/foodking/storage/debugbar/
+web/foodking/storage/framework/
+web/foodking/storage/app/public/
+web/foodking/public/storage
+
+# Flutter apps
+app/*/build/
+app/*/.dart_tool/
+app/*/android/.gradle/
+app/*/android/.kotlin/
+app/*/android/app/.cxx/
+app/*/ios/Pods/
