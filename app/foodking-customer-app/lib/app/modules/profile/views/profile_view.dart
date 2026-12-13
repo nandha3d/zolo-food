@@ -13,6 +13,7 @@ import '../../../../util/style.dart';
 import '../../../../widget/loader.dart';
 import '../../auth/views/login_view.dart';
 import '../../dashboard/views/dashboard_view.dart';
+import '../../meal_plans/views/meal_plan_view.dart';
 import '../../order/views/order_view.dart';
 import '../../splash/controllers/splash_controller.dart';
 import '../controllers/profile_controller.dart';
@@ -341,6 +342,12 @@ class _ProfileViewState extends State<ProfileView> {
                                   ),
                                 ),
                           SizedBox(height: 20.h),
+                          profileItem(
+                            () => const MealPlanView(showBackButton: true),
+                            Images.order,
+                            "FitPanther Meal Plans",
+                          ),
+                          SizedBox(height: 12.h),
                           if (box.read('isLogedIn') == true)
                             profileItem(
                               () => const OrderView(),
@@ -429,6 +436,12 @@ class _ProfileViewState extends State<ProfileView> {
                               ),
                             ),
                           SizedBox(height: 20.h),
+                          profileItem(
+                            () => const MealPlanView(showBackButton: true),
+                            Images.order,
+                            "FitPanther Meal Plans",
+                          ),
+                          SizedBox(height: 12.h),
                           if (box.read('isLogedIn') == true)
                             SizedBox(
                               width: Get.width - 50,

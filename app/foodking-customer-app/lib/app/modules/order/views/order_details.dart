@@ -13,6 +13,7 @@ import '../../../../util/constant.dart';
 import '../../../../util/style.dart';
 import '../../../../widget/loader.dart';
 import '../../payment/views/payment_view.dart';
+import '../../live_tracking/views/live_tracking_view.dart';
 import '../../splash/controllers/splash_controller.dart';
 import '../controllers/order_controller.dart';
 import '../widget/stteper_widget_delivery.dart';
@@ -733,6 +734,49 @@ class _StatusViewViewState extends State<OrderDetailsView> {
                               ],
                             ),
                           ),
+                          if (orderController.orderDetailsData.value.orderType == 5 &&
+                              orderController.orderDetailsData.value.status != 13 &&
+                              orderController.orderDetailsData.value.status != 16 &&
+                              orderController.orderDetailsData.value.status != 22)
+                            Padding(
+                              padding: EdgeInsets.fromLTRB(16.w, 12.h, 16.w, 0),
+                              child: SizedBox(
+                                width: double.infinity,
+                                height: 44.h,
+                                child: ElevatedButton.icon(
+                                  style: ElevatedButton.styleFrom(
+                                    backgroundColor: const Color(0xff1F1F39),
+                                    elevation: 0,
+                                    shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(12.r),
+                                    ),
+                                  ),
+                                  onPressed: () {
+                                    final ord = orderController.orderDetailsData.value;
+                                    Get.to(
+                                      () => LiveTrackingView(
+                                        orderId: ord.id,
+                                        title: 'Order #${ord.orderSerialNo ?? ord.id}',
+                                      ),
+                                    );
+                                  },
+                                  icon: Icon(
+                                    Icons.near_me,
+                                    color: AppColor.primaryColor,
+                                    size: 18.sp,
+                                  ),
+                                  label: Text(
+                                    'Track Rider Live GPS & Route',
+                                    style: TextStyle(
+                                      fontFamily: 'Rubik',
+                                      fontSize: 13.sp,
+                                      fontWeight: FontWeight.w600,
+                                      color: Colors.white,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
                           SizedBox(height: 24.h),
                           Padding(
                             padding: EdgeInsets.only(left: 16.w, right: 16.w),

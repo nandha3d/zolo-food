@@ -17,6 +17,8 @@ import '../modules/home/bindings/home_binding.dart';
 import '../modules/home/views/home_view.dart';
 import '../modules/item/bindings/item_binding.dart';
 import '../modules/item/views/item_view.dart';
+import '../modules/meal_plans/bindings/meal_plan_binding.dart';
+import '../modules/meal_plans/views/meal_plan_view.dart';
 import '../modules/menu/bindings/menu_binding.dart';
 import '../modules/menu/views/menu_view.dart';
 import '../modules/offer/bindings/offer_binding.dart';
@@ -107,6 +109,11 @@ class AppPages {
       name: _Paths.PICK_LOCATION,
       page: () => AddPickLocationView(),
       binding: AddressBinding(),
+    ),
+    GetPage(
+      name: _Paths.MEAL_PLANS,
+      page: () => const MealPlanView(showBackButton: true),
+      binding: MealPlanBinding(),
     ),
   ];
 }

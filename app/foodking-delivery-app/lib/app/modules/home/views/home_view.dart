@@ -6,11 +6,15 @@ import 'package:shimmer/shimmer.dart';
 import '../../../../util/constant.dart';
 import '../../../../util/style.dart';
 import '../../../../widgets/loader.dart';
+import '../../meal_drops/controllers/meal_drops_controller.dart';
+import '../../meal_drops/views/meal_drops_view.dart';
+import '../../live_tracking/views/live_route_map_view.dart';
 import '../controllers/home_controller.dart';
 import '../widget/active_order_widget.dart';
 
 class HomeView extends StatefulWidget {
-  const HomeView({super.key});
+  final VoidCallback? onOpenMealDrops;
+  const HomeView({super.key, this.onOpenMealDrops});
 
   @override
   State<HomeView> createState() => _HomeViewState();
@@ -47,6 +51,9 @@ class _HomeViewState extends State<HomeView> {
                 onRefresh: () async {
                   homeController.getOrderList();
                   homeController.getOrderCount();
+                  if (Get.isRegistered<MealDropsController>()) {
+                    Get.find<MealDropsController>().fetchDrops();
+                  }
                 },
                 child: SingleChildScrollView(
                   physics: const AlwaysScrollableScrollPhysics(),
@@ -194,7 +201,11 @@ class _HomeViewState extends State<HomeView> {
                                 ],
                               ),
                         SizedBox(
-                          height: 24.h,
+                          height: 18.h,
+                        ),
+                        _buildMealDropsSummaryCard(),
+                        SizedBox(
+                          height: 18.h,
                         ),
                         const ActiveOrder()
                       ],
@@ -215,6 +226,122 @@ class _HomeViewState extends State<HomeView> {
                     ),
                   )
                 : const SizedBox.shrink(),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildMealDropsSummaryCard() {
+    if (!Get.isRegistered<MealDropsController>()) {
+      return const SizedBox.shrink();
+    }
+    return GetBuilder<MealDropsController>(
+      builder: (md) => Container(
+        width: double.infinity,
+        padding: EdgeInsets.all(14.r),
+        decoration: BoxDecoration(
+          gradient: const LinearGradient(
+            colors: [Color(0xff1F1F39), Color(0xff3B1D4A)],
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+          ),
+          borderRadius: BorderRadius.circular(16.r),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text(
+                  'FitPanther Meal Drops (${md.formattedDate})',
+                  style: TextStyle(
+                    fontFamily: 'Rubik',
+                    color: Colors.white,
+                    fontSize: 13.sp,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                if (md.allergyCount > 0)
+                  Container(
+                    padding: EdgeInsets.symmetric(horizontal: 7.w, vertical: 2.h),
+                    decoration: BoxDecoration(
+                      color: AppColor.error,
+                      borderRadius: BorderRadius.circular(6.r),
+                    ),
+                    child: Text(
+                      '${md.allergyCount} ALLERGY',
+                      style: TextStyle(
+                        fontSize: 9.sp,
+                        color: Colors.white,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+            SizedBox(height: 8.h),
+            Text(
+              'Lunch: ${md.lunchCount} • Dinner: ${md.dinnerCount} • Delivered: ${md.deliveredCount}',
+              style: TextStyle(color: Colors.white70, fontSize: 12.sp),
+            ),
+            SizedBox(height: 10.h),
+            Row(
+              children: [
+                Expanded(
+                  child: ElevatedButton.icon(
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: AppColor.primaryColor,
+                      elevation: 0,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(10.r),
+                      ),
+                    ),
+                    onPressed: () {
+                      if (widget.onOpenMealDrops != null) {
+                        widget.onOpenMealDrops!();
+                      } else {
+                        Get.to(() => const MealDropsView(showBackButton: true));
+                      }
+                    },
+                    icon: const Icon(Icons.list_alt, color: Colors.white, size: 17),
+                    label: Text(
+                      'Drops (${md.drops.length})',
+                      style: TextStyle(
+                        fontSize: 12.sp,
+                        fontWeight: FontWeight.w600,
+                        color: Colors.white,
+                      ),
+                    ),
+                  ),
+                ),
+                SizedBox(width: 8.w),
+                Expanded(
+                  child: ElevatedButton.icon(
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: AppColor.green,
+                      elevation: 0,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(10.r),
+                      ),
+                    ),
+                    onPressed: () => Get.to(
+                      () => LiveRouteMapView(mealStops: md.drops),
+                    ),
+                    icon: const Icon(Icons.navigation, color: Colors.white, size: 17),
+                    label: Text(
+                      'Live GPS Route',
+                      style: TextStyle(
+                        fontSize: 12.sp,
+                        fontWeight: FontWeight.w600,
+                        color: Colors.white,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
           ],
         ),
       ),

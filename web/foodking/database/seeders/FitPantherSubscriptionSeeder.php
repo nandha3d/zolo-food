@@ -47,7 +47,7 @@ class FitPantherSubscriptionSeeder extends Seeder
                 'default_trial_days'     => 4,
                 'default_trial_meals'    => 4,
                 'default_trial_price'    => 1000.00,
-                'delivery_days_mask'     => '1,2,3,4,5,6',
+                'delivery_days_mask'     => '1,2,3,4,5,6,7',
                 'upi_id'                 => 'fitpanther@upi',
                 'upi_qr_image_path'      => $qrRelPath,
             ]);
@@ -160,6 +160,8 @@ class FitPantherSubscriptionSeeder extends Seeder
             'Duration'                       => '4 Days',
             'Meal Type'                      => 'Lunch',
             'Delivery Address:'              => '42, VOC Park Road, Near Bus Stand, Erode 638001',
+            'latitude'                       => '11.3428',
+            'longitude'                      => '77.7219',
             'Phone Number'                   => '9842201101',
             'is_trial'                       => true,
             'payment_method'                 => 'upi_qr',
@@ -182,6 +184,8 @@ class FitPantherSubscriptionSeeder extends Seeder
             'Duration'                       => '30  Days',
             'Meal Type'                      => 'Lunch & Dinner',
             'Delivery Address:'              => '18, Perundurai Road, Collectorate Opp, Erode 638011',
+            'latitude'                       => '11.3352',
+            'longitude'                      => '77.7018',
             'Phone Number'                   => '9842202202',
             'payment_method'                 => 'gateway',
         ], 'customer_portal');
@@ -205,6 +209,8 @@ class FitPantherSubscriptionSeeder extends Seeder
             'Duration'                       => '7  Days',
             'Meal Type'                      => 'Lunch',
             'Delivery Address:'              => '77, Nasiyanur Road, Manickampalayam, Erode 638011',
+            'latitude'                       => '11.3621',
+            'longitude'                      => '77.7052',
             'Phone Number'                   => '9842203303',
         ], 'google_form');
         if ($sub3->status !== 'active') {
@@ -231,6 +237,8 @@ class FitPantherSubscriptionSeeder extends Seeder
             'Duration'                       => '7  Days',
             'Meal Type'                      => 'Dinner',
             'Delivery Address:'              => '104, Thindal Medu, Perundurai Road, Erode 638012',
+            'latitude'                       => '11.3218',
+            'longitude'                      => '77.6749',
             'Phone Number'                   => '9842204404',
         ], 'customer_portal');
         if ($sub4->status !== 'active') {
@@ -257,6 +265,8 @@ class FitPantherSubscriptionSeeder extends Seeder
             'Duration'                       => '14 Days',
             'Meal Type'                      => 'Lunch',
             'Delivery Address:'              => '9, Brough Road, Erode Fort, Erode 638001',
+            'latitude'                       => '11.3442',
+            'longitude'                      => '77.7279',
             'Phone Number'                   => '9842205505',
         ], 'google_form');
         if ($sub5->status !== 'active') {

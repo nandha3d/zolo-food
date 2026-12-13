@@ -4,6 +4,7 @@ import '../../cart/controllers/cart_controller.dart';
 import '../../checkout/controllers/checkout_controller.dart';
 import '../../checkout/controllers/coupon_controller.dart';
 import '../../home/controllers/home_controller.dart';
+import '../../meal_plans/controllers/meal_plan_controller.dart';
 import '../../menu/controllers/menu_controller.dart';
 import '../../offer/controllers/offer_controller.dart';
 import '../../order/controllers/order_controller.dart';
@@ -24,6 +25,9 @@ class DashboardBinding extends Bindings {
     Get.put(CheckoutController(), permanent: true);
     Get.put(SearchController(), permanent: true);
     Get.put(CouponController(), permanent: true);
+    if (!Get.isRegistered<MealPlanController>()) {
+      Get.put(MealPlanController(), permanent: true);
+    }
     Get.lazyPut<DashboardController>(
       () => DashboardController(),
     );

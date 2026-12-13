@@ -93,6 +93,7 @@ use App\Http\Controllers\Frontend\DeliveryBoyOrderController as FrontendDelivery
 use App\Http\Controllers\Frontend\ItemCategoryController as FrontendItemCategoryController;
 use App\Http\Controllers\Frontend\ItemController as FrontendItemController;
 use App\Http\Controllers\Frontend\LanguageController as FrontendLanguageController;
+use App\Http\Controllers\Frontend\LiveTrackingController;
 use App\Http\Controllers\Frontend\MealSubscriptionController as FrontendMealSubscriptionController;
 use App\Http\Controllers\Frontend\MessageController as FrontendMessageController;
 use App\Http\Controllers\Frontend\OfferController as FrontendOfferController;
@@ -858,6 +859,11 @@ Route::prefix('frontend')->name('frontend.')->middleware(['installed', 'apiKey',
         Route::get('/show/{order}', [FrontendDeliveryBoyOrderController::class, 'show']);
         Route::get('/count', [FrontendDeliveryBoyOrderController::class, 'orderCount']);
         Route::post('/change-status/{order}', [FrontendDeliveryBoyOrderController::class, 'deliveryBoyOrderChangeStatus']);
+        Route::post('/live-location', [LiveTrackingController::class, 'updateLocation']);
+    });
+
+    Route::prefix('tracking')->name('tracking.')->middleware(['auth:sanctum'])->group(function () {
+        Route::get('/live', [LiveTrackingController::class, 'live']);
     });
 
     Route::prefix('meal-subscriptions')->name('meal-subscriptions.')->group(function () {

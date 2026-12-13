@@ -23,6 +23,7 @@ abstract class Routes {
   static const EDIT_ADDRESS = _Paths.EDIT_ADDRESS;
   static const PAYMENT = _Paths.PAYMENT;
   static const PICK_LOCATION = _Paths.PICK_LOCATION;
+  static const MEAL_PLANS = _Paths.MEAL_PLANS;
 }
 
 abstract class _Paths {
@@ -45,4 +46,5 @@ abstract class _Paths {
   static const EDIT_ADDRESS = '/edit_address';
   static const PAYMENT = '/payment';
   static const PICK_LOCATION = '/pick_location';
+  static const MEAL_PLANS = '/meal_plans';
 }

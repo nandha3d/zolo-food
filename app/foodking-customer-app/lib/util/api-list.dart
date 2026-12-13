@@ -60,4 +60,29 @@ class APIList {
   static String? itemDetails = "${baseUrl!}/api/frontend/item/details/";
   static String? socialLoginStatus = "${baseUrl!}/api/frontend/social-login";
   static String? socialLogin = "${baseUrl!}/api/auth/social-login-mobile";
+  static String mealSubscriptionConfig =
+      "${baseUrl!}/api/frontend/meal-subscriptions/config";
+  static String mealSubscriptionOnboard =
+      "${baseUrl!}/api/frontend/meal-subscriptions/onboard";
+  static String mealSubscriptionMy =
+      "${baseUrl!}/api/frontend/meal-subscriptions/my";
+  static String mealSubscriptionPayment(int id) =>
+      "${baseUrl!}/api/frontend/meal-subscriptions/$id/payment";
+  static String mealSubscriptionSkip(int id) =>
+      "${baseUrl!}/api/frontend/meal-subscriptions/$id/skip";
+  static String mealSubscriptionPause(int id) =>
+      "${baseUrl!}/api/frontend/meal-subscriptions/$id/pause";
+  static String liveTracking({
+    int? orderId,
+    int? subscriptionId,
+    int? deliveryId,
+  }) {
+    if (orderId != null) {
+      return "${baseUrl!}/api/frontend/tracking/live?order_id=$orderId";
+    }
+    if (deliveryId != null) {
+      return "${baseUrl!}/api/frontend/tracking/live?delivery_id=$deliveryId";
+    }
+    return "${baseUrl!}/api/frontend/tracking/live?subscription_id=$subscriptionId";
+  }
 }

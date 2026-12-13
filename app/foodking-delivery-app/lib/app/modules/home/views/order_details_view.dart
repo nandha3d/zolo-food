@@ -16,6 +16,7 @@ import '../../../../widgets/custom_snackbar.dart';
 import '../../../../widgets/loader.dart';
 import '../../../data/model/response/order_details.dart';
 import '../../splash/controllers/splash_controller.dart';
+import '../../live_tracking/views/live_route_map_view.dart';
 import '../controllers/home_controller.dart';
 import '../widget/confirm_delivery_popup.dart';
 import '../widget/location_permission_alert.dart';
@@ -854,6 +855,49 @@ Widget addressSection() {
                 ),
               ),
             ],
+          ),
+          SizedBox(height: 12.h),
+          SizedBox(
+            width: double.infinity,
+            height: 42.h,
+            child: ElevatedButton.icon(
+              style: ElevatedButton.styleFrom(
+                backgroundColor: const Color(0xff1F1F39),
+                elevation: 0,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12.r),
+                ),
+              ),
+              onPressed: () {
+                final ord = homeController.orderDetailsData;
+                final addr = ord.orderAddress;
+                Get.to(
+                  () => LiveRouteMapView(
+                    singleOrderId: ord.id,
+                    singleTitle: 'Order #${ord.orderSerialNo ?? ord.id}',
+                    singleAddress:
+                        '${addr?.apartment ?? ''}, ${addr?.address ?? ''}',
+                    singlePhone: ord.user?.phone?.toString(),
+                    singleLat: double.tryParse('${addr?.latitude ?? ''}'),
+                    singleLng: double.tryParse('${addr?.longitude ?? ''}'),
+                  ),
+                );
+              },
+              icon: Icon(
+                Icons.navigation_rounded,
+                color: AppColor.primaryColor,
+                size: 18.sp,
+              ),
+              label: Text(
+                'Navigate Live In-App GPS',
+                style: TextStyle(
+                  fontFamily: 'Rubik',
+                  fontSize: 12.sp,
+                  fontWeight: FontWeight.w600,
+                  color: Colors.white,
+                ),
+              ),
+            ),
           ),
         ],
       ),

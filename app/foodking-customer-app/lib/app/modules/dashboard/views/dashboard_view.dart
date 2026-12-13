@@ -12,8 +12,9 @@ import '../../../../util/constant.dart';
 import '../../cart/controllers/cart_controller.dart';
 import '../../cart/views/cart_view.dart';
 import '../../home/views/home_view.dart';
+import '../../meal_plans/controllers/meal_plan_controller.dart';
+import '../../meal_plans/views/meal_plan_view.dart';
 import '../../menu/views/menu_view.dart';
-import '../../offer/views/offer_view.dart';
 import '../../profile/views/profile_view.dart';
 import '../widget/nav_bar_item.dart';
 
@@ -37,10 +38,17 @@ class _DashboardScreenState extends State<DashboardView> {
     pageIndex = 0;
     pageController = PageController(initialPage: 0);
     screens = [
-      HomeView(),
-      MenuView(fromHome: false, categoryId: 0),
+      HomeView(
+        onOpenPlans: (planTab) {
+          if (Get.isRegistered<MealPlanController>()) {
+            Get.find<MealPlanController>().setTab(planTab);
+          }
+          _setPage(1);
+        },
+      ),
+      const MealPlanView(),
       CartView(fromNav: true),
-      OfferView(),
+      MenuView(fromHome: false, categoryId: 0),
       ProfileView(),
     ];
     notificationHelper.notificationPermission();
@@ -148,15 +156,15 @@ class _DashboardScreenState extends State<DashboardView> {
                 onTap: () => _setPage(0),
               ),
               BottomNavItem(
-                tittle: "MENU".tr,
-                imageData: AssetImage(Images.menu),
+                tittle: "Plans",
+                iconData: Icons.calendar_month_rounded,
                 isSelected: pageIndex == 1,
                 onTap: () => _setPage(1),
               ),
               Expanded(child: SizedBox()),
               BottomNavItem(
-                tittle: "OFFERS".tr,
-                imageData: AssetImage(Images.offer),
+                tittle: "MENU".tr,
+                imageData: AssetImage(Images.menu),
                 isSelected: pageIndex == 3,
                 onTap: () => _setPage(3),
               ),

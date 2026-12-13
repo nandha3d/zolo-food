@@ -43,7 +43,7 @@ class MealSubscriptionService
             'default_trial_days'     => 4,
             'default_trial_meals'    => 4,
             'default_trial_price'    => 1000.00,
-            'delivery_days_mask'     => '1,2,3,4,5,6',
+            'delivery_days_mask'     => '1,2,3,4,5,6,7',
             'upi_id'                 => 'fitpanther@upi',
         ]);
     }

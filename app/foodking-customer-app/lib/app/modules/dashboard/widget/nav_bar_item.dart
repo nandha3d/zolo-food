@@ -5,12 +5,14 @@ import '../../../../util/constant.dart';
 
 class BottomNavItem extends StatelessWidget {
   final AssetImage? imageData;
+  final IconData? iconData;
   final String? tittle;
   final VoidCallback? onTap;
   final bool isSelected;
   const BottomNavItem(
       {super.key,
       this.imageData,
+      this.iconData,
       this.tittle,
       this.onTap,
       this.isSelected = false});
@@ -26,12 +28,20 @@ class BottomNavItem extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              ImageIcon(
-                imageData,
-                color: isSelected
-                    ? AppColor.primaryColor
-                    : Theme.of(context).disabledColor.withOpacity(0.8),
-              ),
+              iconData != null
+                  ? Icon(
+                      iconData,
+                      size: 23.sp,
+                      color: isSelected
+                          ? AppColor.primaryColor
+                          : Theme.of(context).disabledColor.withOpacity(0.8),
+                    )
+                  : ImageIcon(
+                      imageData,
+                      color: isSelected
+                          ? AppColor.primaryColor
+                          : Theme.of(context).disabledColor.withOpacity(0.8),
+                    ),
               Padding(
                 padding: EdgeInsets.only(top: 4.h, bottom: 2.h),
                 child: Text(

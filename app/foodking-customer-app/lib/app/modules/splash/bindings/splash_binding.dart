@@ -1,4 +1,5 @@
 import 'package:foodking/app/modules/home/controllers/home_controller.dart';
+import 'package:foodking/app/modules/meal_plans/controllers/meal_plan_controller.dart';
 import 'package:foodking/app/modules/menu/controllers/menu_controller.dart';
 import 'package:foodking/app/modules/profile/controllers/profile_controller.dart';
 import 'package:get/get.dart';
@@ -29,5 +30,6 @@ class SplashBinding extends Bindings {
     Get.put(AddressController());
     Get.put(ProfileController());
     Get.put(OrderController());
+    Get.put(MealPlanController(), permanent: true);
   }
 }
