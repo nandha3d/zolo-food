@@ -242,7 +242,7 @@ class _HomeViewState extends State<HomeView> {
         padding: EdgeInsets.all(14.r),
         decoration: BoxDecoration(
           gradient: const LinearGradient(
-            colors: [Color(0xff1F1F39), Color(0xff3B1D4A)],
+            colors: [Color(0xff2A0845), Color(0xff5B21B6)],
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
           ),

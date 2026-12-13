@@ -17,7 +17,7 @@
     --tw-text-opacity: 1;
     color: rgb(255 255 255 / var(--tw-text-opacity)) !important;
     --tw-bg-opacity: 1;
-    background-color: rgb(255 0 107 / var(--tw-bg-opacity)) !important;
+    background-color: rgb(91 33 182 / var(--tw-bg-opacity)) !important;
 }
 
 /* carousel end */
@@ -56,7 +56,7 @@
 }
 
 .vue-dropdown {
-    border: 1px solid #ff006b33 !important;
+    border: 1px solid #5b21b633 !important;
     box-shadow: 0 0.25rem 1rem rgb(229 231 235 / 45%) !important;
 }
 
@@ -83,7 +83,7 @@
 }
 
 .vue-select[aria-expanded='true'] {
-    border-color: #ff006b33 !important;
+    border-color: #5b21b633 !important;
 }
 
 .vue-dropdown-item.highlighted {
@@ -92,12 +92,12 @@
 
 .vue-dropdown-item.selected.highlighted {
     background-color: rgba(105, 108, 255, .08) !important;
-    color: rgb(255 0 107 / var(--tw-text-opacity)) !important;
+    color: rgb(91 33 182 / var(--tw-text-opacity)) !important;
 }
 
 .vue-dropdown-item.selected {
     background-color: rgba(105, 108, 255, .08) !important;
-    color: rgb(255 0 107 / var(--tw-text-opacity)) !important;
+    color: rgb(91 33 182 / var(--tw-text-opacity)) !important;
 }
 
 .vue-dropdown-item {
@@ -122,7 +122,7 @@
 } */
 
 .dp__input_focus {
-    border-color: rgb(255 0 107 / 0.2) !important;
+    border-color: rgb(91 33 182 / 0.2) !important;
 }
 
 .custom-datepicker>.dp__main>div {
@@ -164,7 +164,7 @@
 }
 
 .font-fill-primary-toggle {
-    color: #FF006B;
+    color: #5B21B6;
 }
 
 @media (max-width: 639px) {
@@ -179,7 +179,7 @@
 
 @media (max-width: 639px) {
     .font-fill-paragraph-toggle {
-        color: #FF006B !important;
+        color: #5B21B6 !important;
     }
 }
 
@@ -192,7 +192,7 @@
 }
 
 .font-fill-primary {
-    color: #FF006B;
+    color: #5B21B6;
 }
 
 .font-fill-paragraph {
@@ -204,7 +204,7 @@
 }
 
 .font-fill-black {
-    color: #1F1F39;
+    color: #1A0B2E;
 }
 
 .font-fill-pos {
@@ -216,7 +216,7 @@
 }
 
 .info-btn:hover .font-fill-paragraph {
-    color: #FF006B;
+    color: #5B21B6;
 }
 
 .lab-font-bold {
@@ -425,7 +425,7 @@
 }
 
 .kitchen-board.db-tab-btn.active {
-    background-color: #FF006B !important;
+    background-color: #5B21B6 !important;
     color: white !important;
     border-radius: 8px;
 }

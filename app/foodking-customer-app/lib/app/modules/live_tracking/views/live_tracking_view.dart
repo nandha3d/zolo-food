@@ -374,7 +374,7 @@ class _LiveTrackingViewState extends State<LiveTrackingView>
                   Container(
                     padding: EdgeInsets.all(12.r),
                     decoration: BoxDecoration(
-                      color: const Color(0xFF1F1F39),
+                      color: const Color(0xFF2A0845),
                       borderRadius: BorderRadius.circular(16.r),
                       boxShadow: const [
                         BoxShadow(

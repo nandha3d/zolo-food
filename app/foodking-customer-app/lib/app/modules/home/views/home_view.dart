@@ -291,7 +291,7 @@ class _HomeViewState extends State<HomeView> {
             padding: EdgeInsets.all(14.r),
             decoration: BoxDecoration(
               gradient: const LinearGradient(
-                colors: [Color(0xff1F1F39), Color(0xff411E50)],
+                colors: [Color(0xff2A0845), Color(0xff5B21B6)],
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
               ),
@@ -347,7 +347,7 @@ class _HomeViewState extends State<HomeView> {
                     minHeight: 6.h,
                     backgroundColor: Colors.white24,
                     valueColor: const AlwaysStoppedAnimation<Color>(
-                      Color(0xff2AC769),
+                      Color(0xffFACC15),
                     ),
                   ),
                 ),
@@ -401,7 +401,7 @@ class _HomeViewState extends State<HomeView> {
           padding: EdgeInsets.all(14.r),
           decoration: BoxDecoration(
             gradient: const LinearGradient(
-              colors: [Color(0xff1F1F39), Color(0xff8D0B49)],
+              colors: [Color(0xff2A0845), Color(0xff43126B)],
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
             ),
@@ -418,15 +418,15 @@ class _HomeViewState extends State<HomeView> {
                       vertical: 3.h,
                     ),
                     decoration: BoxDecoration(
-                      color: const Color(0xffFFDB1F),
+                      color: const Color(0xffFACC15),
                       borderRadius: BorderRadius.circular(6.r),
                     ),
                     child: Text(
-                      'FITPANTHER PLANS',
+                      'FIT PANTHER PLANS',
                       style: TextStyle(
                         fontSize: 9.sp,
                         fontWeight: FontWeight.w700,
-                        color: const Color(0xff1F1F39),
+                        color: const Color(0xff1A0B2E),
                       ),
                     ),
                   ),
@@ -460,7 +460,7 @@ class _HomeViewState extends State<HomeView> {
               Row(
                 children: [
                   _heroBtn(
-                    'Start Trial / Subscribe',
+                    'Calculator & Subscribe',
                     AppColor.primaryColor,
                     () => _openPlanTab(0),
                   ),

@@ -20,47 +20,17 @@ class MealSubscriptionController extends Controller
     public function config(): JsonResponse
     {
         $settings = $this->service->getSettings();
+        $plans = array_values(array_filter(
+            $settings->getPlansCatalog(),
+            fn ($p) => ($p['enabled'] ?? true) === true
+        ));
+
         return response()->json([
             'status' => true,
             'data'   => [
                 'settings'      => $settings,
                 'rotating_menu' => $this->service->rotatingMenu(),
-                'plans'         => [
-                    [
-                        'code'         => 'trial',
-                        'name'         => 'Trial Plan',
-                        'is_trial'     => true,
-                        'days'         => $settings->default_trial_days,
-                        'rate_per_meal'=> $settings->default_trial_meals > 0
-                            ? round($settings->default_trial_price / $settings->default_trial_meals, 2)
-                            : 250,
-                        'badge'        => 'Starter',
-                    ],
-                    [
-                        'code'          => 'weekly_7d',
-                        'name'          => 'Weekly Plan (7 Days)',
-                        'is_trial'      => false,
-                        'days'          => 7,
-                        'rate_per_meal' => 220,
-                        'badge'         => 'Flexible',
-                    ],
-                    [
-                        'code'          => 'biweekly_14d',
-                        'name'          => '2-Week Plan (14 Days)',
-                        'is_trial'      => false,
-                        'days'          => 14,
-                        'rate_per_meal' => 210,
-                        'badge'         => 'Popular',
-                    ],
-                    [
-                        'code'          => 'monthly_30d',
-                        'name'          => 'Monthly Plan (30 Days)',
-                        'is_trial'      => false,
-                        'days'          => 30,
-                        'rate_per_meal' => 200,
-                        'badge'         => 'Best Value',
-                    ],
-                ],
+                'plans'         => $plans,
             ],
         ]);
     }

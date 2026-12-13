@@ -61,7 +61,7 @@
             <div class="modal-body">
                 <section class="mb-5">
                     <h4 class="mb-2 font-bold">{{ __('Step1: ') }} <a href="{{ config('product.officialSite') }}"
-                            target="_blank">{{ __(' Go to Zolo Food') }}</a></h4>
+                            target="_blank">{{ __(' Go to Fit Panther') }}</a></h4>
                     <picture>
                         <img src="{{ asset('images/installer/home.png') }}" class="img-fluid img-thumbnail image-css"
                             alt="...">
@@ -69,7 +69,7 @@
                 </section>
                 <section class="mb-5">
                     <h4 class="mb-2 font-bold">{{ __('Step2: ') }} <a href="{{ config('product.loginUrl') }}"
-                            target="_blank">{{ __(' Login to Zolo Food') }}</a></h4>
+                            target="_blank">{{ __(' Login to Fit Panther') }}</a></h4>
                     <picture>
                         <img src="{{ asset('images/installer/login.png') }}" class="img-fluid img-thumbnail image-css"
                             alt="...">

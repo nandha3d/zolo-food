@@ -37,22 +37,68 @@ class FitPantherSubscriptionSeeder extends Seeder
 
         // 2. Upsert global subscription settings
         $setting = SubscriptionSetting::first();
+        $defaultPayload = [
+            'branch_id'              => $branch?->id,
+            'lunch_cutoff_time'      => '09:30:00',
+            'dinner_cutoff_time'     => '16:00:00',
+            'lunch_delivery_window'  => '12:00 PM - 2:00 PM',
+            'dinner_delivery_window' => '7:00 PM - 9:00 PM',
+            'default_trial_days'     => 4,
+            'default_trial_meals'    => 4,
+            'default_trial_price'    => 1000.00,
+            'trial_rate_per_meal'    => 250.00,
+            'weekly_rate_per_meal'   => 220.00,
+            'biweekly_rate_per_meal' => 210.00,
+            'monthly_rate_per_meal'  => 200.00,
+            'slider_min_days'        => 1,
+            'slider_max_days'        => 90,
+            'delivery_radius_km'     => 20,
+            'support_phone'          => '+91 91765 43210',
+            'support_email'          => 'nutrition@fitpanther.com',
+            'kitchen_address'        => '789 Perundurai Road, Erode, Tamil Nadu 638011',
+            'promo_banner_text'      => 'Get 15% off your first order! Use code: PURPLE15',
+            'promo_code'             => 'PURPLE15',
+            'promo_discount_percent' => 15,
+            'delivery_days_mask'     => '1,2,3,4,5,6,7',
+            'upi_id'                 => 'fitpanther@upi',
+            'upi_qr_image_path'      => $qrRelPath,
+        ];
         if (!$setting) {
-            SubscriptionSetting::create([
-                'branch_id'              => $branch?->id,
-                'lunch_cutoff_time'      => '09:30:00',
-                'dinner_cutoff_time'     => '16:00:00',
-                'lunch_delivery_window'  => '12:00 PM - 2:00 PM',
-                'dinner_delivery_window' => '7:00 PM - 9:00 PM',
-                'default_trial_days'     => 4,
-                'default_trial_meals'    => 4,
-                'default_trial_price'    => 1000.00,
-                'delivery_days_mask'     => '1,2,3,4,5,6,7',
-                'upi_id'                 => 'fitpanther@upi',
-                'upi_qr_image_path'      => $qrRelPath,
-            ]);
-        } elseif (empty($setting->upi_qr_image_path)) {
-            $setting->update(['upi_qr_image_path' => $qrRelPath, 'upi_id' => $setting->upi_id ?: 'fitpanther@upi']);
+            $setting = SubscriptionSetting::create($defaultPayload);
+            $setting->update(['custom_plans_json' => $setting->defaultPlansCatalog()]);
+        } else {
+            $updates = [];
+            if (empty($setting->upi_qr_image_path)) {
+                $updates['upi_qr_image_path'] = $qrRelPath;
+            }
+            if (empty($setting->upi_id)) {
+                $updates['upi_id'] = 'fitpanther@upi';
+            }
+            foreach ([
+                'trial_rate_per_meal',
+                'weekly_rate_per_meal',
+                'biweekly_rate_per_meal',
+                'monthly_rate_per_meal',
+                'slider_min_days',
+                'slider_max_days',
+                'delivery_radius_km',
+                'support_phone',
+                'support_email',
+                'kitchen_address',
+                'promo_banner_text',
+                'promo_code',
+                'promo_discount_percent',
+            ] as $key) {
+                if ($setting->{$key} === null || $setting->{$key} === '') {
+                    $updates[$key] = $defaultPayload[$key];
+                }
+            }
+            if (empty($setting->custom_plans_json)) {
+                $updates['custom_plans_json'] = (new SubscriptionSetting($defaultPayload))->defaultPlansCatalog();
+            }
+            if (!empty($updates)) {
+                $setting->update($updates);
+            }
         }
 
         // 3. Seed 4-week rotating menu (Weeks 1-4, Mon-Sat, Lunch & Dinner, Veg & Non-Veg)

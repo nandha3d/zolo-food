@@ -271,9 +271,9 @@ class GpsRouteService {
     final canvas = Canvas(recorder);
     const center = Offset(s / 2, s / 2);
 
-    canvas.drawCircle(center, 50, Paint()..color = const Color(0x33008BBA));
+    canvas.drawCircle(center, 50, Paint()..color = const Color(0x335B21B6));
     canvas.drawCircle(center, 36, Paint()..color = Colors.white);
-    canvas.drawCircle(center, 30, Paint()..color = const Color(0xFF008BBA));
+    canvas.drawCircle(center, 30, Paint()..color = const Color(0xFF5B21B6));
 
     final path = Path()
       ..moveTo(center.dx, center.dy - 17)

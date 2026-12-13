@@ -258,4 +258,68 @@ class MealSubscriptionFlowTest extends TestCase
         );
         $skipCustomOk->assertStatus(200);
     }
+
+    public function test_admin_customizer_plans_and_promo_code_calculation(): void
+    {
+        $headers = ['x-api-key' => $this->apiKey];
+
+        // Admin configures calculator bounds, rates, promo code & custom plan cards
+        $updateRes = $this->actingAs($this->admin, 'sanctum')->postJson(
+            '/api/admin/meal-subscriptions/settings',
+            [
+                'trial_rate_per_meal'    => 250,
+                'weekly_rate_per_meal'   => 220,
+                'biweekly_rate_per_meal' => 210,
+                'monthly_rate_per_meal'  => 200,
+                'slider_min_days'        => 1,
+                'slider_max_days'        => 90,
+                'delivery_radius_km'     => 20,
+                'promo_code'             => 'PURPLE15',
+                'promo_discount_percent' => 15,
+                'custom_plans_json'      => json_encode([
+                    [
+                        'code'          => 'monthly',
+                        'name'          => 'Monthly Plan',
+                        'days'          => 24,
+                        'rate_per_meal' => 200,
+                        'badge'         => 'Best Value',
+                        'description'   => 'Fit Panther Monthly Plan',
+                        'enabled'       => true,
+                    ],
+                ]),
+            ],
+            $headers
+        );
+        $updateRes->assertStatus(200)
+            ->assertJsonPath('data.slider_max_days', 90)
+            ->assertJsonPath('data.promo_code', 'PURPLE15');
+
+        // Public config serves Fit Panther custom plans & settings
+        $configRes = $this->getJson('/api/frontend/meal-subscriptions/config', $headers);
+        $configRes->assertStatus(200)
+            ->assertJsonPath('data.settings.promo_code', 'PURPLE15')
+            ->assertJsonPath('data.plans.0.code', 'monthly');
+
+        // Customer onboards for 24 days @ 200/meal = 4800 - 15% (PURPLE15) = 4080
+        $onboardRes = $this->postJson('/api/frontend/meal-subscriptions/onboard', [
+            'name'               => 'Arjun Karthik',
+            'phone'              => '9842211223',
+            'age'                => 27,
+            'gender'             => 'MALE',
+            'fitness_goal'       => 'Lean Muscle Growth',
+            'height_weight'      => '176 cm / 74 kg',
+            'meal_preference'    => 'Non-Veg',
+            'allergies_avoid'    => 'None',
+            'medical_conditions' => 'Nothing',
+            'start_date'         => '2026-12-14',
+            'meals_per_day'      => '1 Meal/Day',
+            'duration_days'      => 24,
+            'plan_code'          => 'monthly',
+            'meal_slot'          => 'Lunch',
+            'delivery_address'   => '789 Perundurai Road, Erode',
+            'promo_code'         => 'PURPLE15',
+        ], $headers);
+        $onboardRes->assertStatus(201);
+        $this->assertEquals(4080.0, (float) $onboardRes->json('data.total_amount'));
+    }
 }

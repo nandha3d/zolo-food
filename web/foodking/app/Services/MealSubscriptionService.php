@@ -43,6 +43,19 @@ class MealSubscriptionService
             'default_trial_days'     => 4,
             'default_trial_meals'    => 4,
             'default_trial_price'    => 1000.00,
+            'trial_rate_per_meal'    => 250.00,
+            'weekly_rate_per_meal'   => 220.00,
+            'biweekly_rate_per_meal' => 210.00,
+            'monthly_rate_per_meal'  => 200.00,
+            'slider_min_days'        => 1,
+            'slider_max_days'        => 90,
+            'delivery_radius_km'     => 20,
+            'support_phone'          => '+91 91765 43210',
+            'support_email'          => 'nutrition@fitpanther.com',
+            'kitchen_address'        => '789 Perundurai Road, Erode, Tamil Nadu 638011',
+            'promo_banner_text'      => 'Get 15% off your first order! Use code: PURPLE15',
+            'promo_code'             => 'PURPLE15',
+            'promo_discount_percent' => 15,
             'delivery_days_mask'     => '1,2,3,4,5,6,7',
             'upi_id'                 => 'fitpanther@upi',
         ]);
@@ -61,10 +74,29 @@ class MealSubscriptionService
             'default_trial_days',
             'default_trial_meals',
             'default_trial_price',
+            'trial_rate_per_meal',
+            'weekly_rate_per_meal',
+            'biweekly_rate_per_meal',
+            'monthly_rate_per_meal',
+            'slider_min_days',
+            'slider_max_days',
+            'delivery_radius_km',
+            'support_phone',
+            'support_email',
+            'kitchen_address',
+            'promo_banner_text',
+            'promo_code',
+            'promo_discount_percent',
+            'custom_plans_json',
             'delivery_days_mask',
             'upi_id',
             'webhook_secret',
         ]));
+
+        if (isset($fillable['custom_plans_json']) && is_string($fillable['custom_plans_json'])) {
+            $decodedPlans = json_decode($fillable['custom_plans_json'], true);
+            $fillable['custom_plans_json'] = is_array($decodedPlans) ? $decodedPlans : null;
+        }
 
         if ($qrFile) {
             $path = Storage::disk('public')->putFile('subscription_qr', $qrFile);
@@ -212,8 +244,19 @@ class MealSubscriptionService
                 ? (int) $settings->default_trial_meals
                 : ($durationDays * $mealsPerDay);
 
-            $pricePerMeal = $this->defaultRateForPlan($durationDays, $isTrial, $settings);
+            $pricePerMeal = $this->resolveRateForPlan($planCode, $durationDays, $isTrial, $settings);
             $totalAmount = round($totalMeals * $pricePerMeal, 2);
+
+            $promoCodeInput = strtoupper(trim((string) $this->pick($payload, ['promo_code'], '')));
+            if (
+                $promoCodeInput !== '' &&
+                !empty($settings->promo_code) &&
+                $promoCodeInput === strtoupper(trim((string) $settings->promo_code)) &&
+                (int) $settings->promo_discount_percent > 0
+            ) {
+                $discountRatio = min(50, max(0, (int) $settings->promo_discount_percent)) / 100;
+                $totalAmount = round($totalAmount * (1 - $discountRatio), 2);
+            }
 
             $startDateRaw = (string) $this->pick($payload, ['Starting Date', 'start_date'], Carbon::tomorrow(self::TZ)->toDateString());
             try {
@@ -728,17 +771,30 @@ class MealSubscriptionService
         };
     }
 
+    private function resolveRateForPlan(string $planCode, int $durationDays, bool $isTrial, SubscriptionSetting $settings): float
+    {
+        foreach ($settings->getPlansCatalog() as $plan) {
+            if (($plan['code'] ?? '') === $planCode && isset($plan['rate_per_meal'])) {
+                return (float) $plan['rate_per_meal'];
+            }
+        }
+        return $this->defaultRateForPlan($durationDays, $isTrial, $settings);
+    }
+
     private function defaultRateForPlan(int $durationDays, bool $isTrial, SubscriptionSetting $settings): float
     {
         if ($isTrial) {
+            if ((float) ($settings->trial_rate_per_meal ?? 0) > 0) {
+                return (float) $settings->trial_rate_per_meal;
+            }
             return $settings->default_trial_meals > 0
                 ? round((float) $settings->default_trial_price / (int) $settings->default_trial_meals, 2)
                 : 250.00;
         }
         return match (true) {
-            $durationDays >= 30 => 200.00,
-            $durationDays >= 14 => 210.00,
-            default             => 220.00,
+            $durationDays >= 24 => (float) ($settings->monthly_rate_per_meal ?: 200.00),
+            $durationDays >= 14 => (float) ($settings->biweekly_rate_per_meal ?: 210.00),
+            default             => (float) ($settings->weekly_rate_per_meal ?: 220.00),
         };
     }
 }

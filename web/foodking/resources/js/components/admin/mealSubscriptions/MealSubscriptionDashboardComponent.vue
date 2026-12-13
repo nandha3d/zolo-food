@@ -247,58 +247,192 @@
             </div>
         </div>
 
-        <!-- TAB 3: GLOBAL SETTINGS & ADMIN UPI QR -->
-        <div v-if="activeTab === 'settings'" class="db-card p-5">
-            <h3 class="db-card-title mb-4">Global Subscription Settings, Cutoffs, Trial Defaults &amp; Admin UPI QR</h3>
-            <form @submit.prevent="saveSettings" class="grid grid-cols-1 md:grid-cols-3 gap-4">
-                <div>
-                    <label class="db-field-title">Lunch Morning Cutoff (e.g., 09:30)</label>
-                    <input v-model="settingsForm.lunch_cutoff_time" type="time" step="1" class="db-field-control" />
-                </div>
-                <div>
-                    <label class="db-field-title">Dinner Cutoff (e.g., 16:00)</label>
-                    <input v-model="settingsForm.dinner_cutoff_time" type="time" step="1" class="db-field-control" />
-                </div>
-                <div>
-                    <label class="db-field-title">Delivery Days (1=Mon..7=Sun)</label>
-                    <input v-model="settingsForm.delivery_days_mask" type="text" class="db-field-control" placeholder="1,2,3,4,5,6" />
-                </div>
-                <div>
-                    <label class="db-field-title">Lunch Delivery Window</label>
-                    <input v-model="settingsForm.lunch_delivery_window" type="text" class="db-field-control" />
-                </div>
-                <div>
-                    <label class="db-field-title">Dinner Delivery Window</label>
-                    <input v-model="settingsForm.dinner_delivery_window" type="text" class="db-field-control" />
-                </div>
-                <div>
-                    <label class="db-field-title">Default Trial Days / Meals / Price (₹)</label>
-                    <div class="flex gap-2">
-                        <input v-model="settingsForm.default_trial_days" type="number" class="db-field-control" placeholder="Days" />
-                        <input v-model="settingsForm.default_trial_meals" type="number" class="db-field-control" placeholder="Meals" />
-                        <input v-model="settingsForm.default_trial_price" type="number" class="db-field-control" placeholder="Price" />
+        <!-- TAB 3: GLOBAL SETTINGS, CUSTOMIZABLE PLANS & ADMIN UPI QR -->
+        <div v-if="activeTab === 'settings'" class="db-card p-5 space-y-6">
+            <div>
+                <h3 class="db-card-title">Fit Panther Subscription Engine Customizer, Cutoffs &amp; Admin UPI QR</h3>
+                <p class="text-xs text-paragraph mt-1">
+                    Configure morning/evening cutoffs, calculator rates per meal, days slider bounds, promo banner, Erode kitchen coordinates, and custom plan cards synced live to Web &amp; Flutter Customer Apps.
+                </p>
+            </div>
+            <form @submit.prevent="saveSettings" class="space-y-6">
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <div>
+                        <label class="db-field-title">Lunch Morning Cutoff (e.g., 09:30)</label>
+                        <input v-model="settingsForm.lunch_cutoff_time" type="time" step="1" class="db-field-control" />
+                    </div>
+                    <div>
+                        <label class="db-field-title">Dinner Cutoff (e.g., 16:00)</label>
+                        <input v-model="settingsForm.dinner_cutoff_time" type="time" step="1" class="db-field-control" />
+                    </div>
+                    <div>
+                        <label class="db-field-title">Delivery Days (1=Mon..7=Sun)</label>
+                        <input v-model="settingsForm.delivery_days_mask" type="text" class="db-field-control" placeholder="1,2,3,4,5,6,7" />
+                    </div>
+                    <div>
+                        <label class="db-field-title">Lunch Delivery Window</label>
+                        <input v-model="settingsForm.lunch_delivery_window" type="text" class="db-field-control" />
+                    </div>
+                    <div>
+                        <label class="db-field-title">Dinner Delivery Window</label>
+                        <input v-model="settingsForm.dinner_delivery_window" type="text" class="db-field-control" />
+                    </div>
+                    <div>
+                        <label class="db-field-title">Default Trial Days / Meals / Price (₹)</label>
+                        <div class="flex gap-2">
+                            <input v-model="settingsForm.default_trial_days" type="number" class="db-field-control" placeholder="Days" />
+                            <input v-model="settingsForm.default_trial_meals" type="number" class="db-field-control" placeholder="Meals" />
+                            <input v-model="settingsForm.default_trial_price" type="number" class="db-field-control" placeholder="Price" />
+                        </div>
                     </div>
                 </div>
-                <div>
-                    <label class="db-field-title">Admin UPI ID (Shown in Customer Portal)</label>
-                    <input v-model="settingsForm.upi_id" type="text" class="db-field-control" />
+
+                <!-- CALCULATOR PRICING & SLIDER BOUNDS -->
+                <div class="p-4 rounded-xl bg-purple-50/60 border border-purple-200 space-y-4">
+                    <div class="text-xs font-bold uppercase tracking-wider text-primary">
+                        Price Calculator Rates &amp; Days Slider Bounds
+                    </div>
+                    <div class="grid grid-cols-2 md:grid-cols-6 gap-3">
+                        <div>
+                            <label class="db-field-title">Trial Rate (₹/meal)</label>
+                            <input v-model="settingsForm.trial_rate_per_meal" type="number" step="1" class="db-field-control bg-white" />
+                        </div>
+                        <div>
+                            <label class="db-field-title">Weekly Rate (₹/meal)</label>
+                            <input v-model="settingsForm.weekly_rate_per_meal" type="number" step="1" class="db-field-control bg-white" />
+                        </div>
+                        <div>
+                            <label class="db-field-title">Biweekly Rate (₹/meal)</label>
+                            <input v-model="settingsForm.biweekly_rate_per_meal" type="number" step="1" class="db-field-control bg-white" />
+                        </div>
+                        <div>
+                            <label class="db-field-title">Monthly Rate (₹/meal)</label>
+                            <input v-model="settingsForm.monthly_rate_per_meal" type="number" step="1" class="db-field-control bg-white" />
+                        </div>
+                        <div>
+                            <label class="db-field-title">Slider Min Days</label>
+                            <input v-model="settingsForm.slider_min_days" type="number" min="1" max="30" class="db-field-control bg-white" />
+                        </div>
+                        <div>
+                            <label class="db-field-title">Slider Max Days</label>
+                            <input v-model="settingsForm.slider_max_days" type="number" min="7" max="180" class="db-field-control bg-white" />
+                        </div>
+                    </div>
                 </div>
-                <div>
-                    <label class="db-field-title">Upload New Admin UPI QR Image</label>
-                    <input type="file" @change="onQrFileChange" accept="image/*" class="db-field-control" />
+
+                <!-- PROMO & KITCHEN SUPPORT -->
+                <div class="p-4 rounded-xl bg-slate-50 border space-y-4">
+                    <div class="text-xs font-bold uppercase tracking-wider text-heading">
+                        Promo Banner, Coupon &amp; Erode Kitchen Support
+                    </div>
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+                        <div class="md:col-span-2">
+                            <label class="db-field-title">Promo Banner Text</label>
+                            <input v-model="settingsForm.promo_banner_text" type="text" class="db-field-control bg-white" />
+                        </div>
+                        <div class="grid grid-cols-2 gap-2">
+                            <div>
+                                <label class="db-field-title">Promo Code</label>
+                                <input v-model="settingsForm.promo_code" type="text" class="db-field-control bg-white" />
+                            </div>
+                            <div>
+                                <label class="db-field-title">Discount %</label>
+                                <input v-model="settingsForm.promo_discount_percent" type="number" min="0" max="80" class="db-field-control bg-white" />
+                            </div>
+                        </div>
+                        <div>
+                            <label class="db-field-title">Support / WhatsApp Phone</label>
+                            <input v-model="settingsForm.support_phone" type="text" class="db-field-control bg-white" />
+                        </div>
+                        <div>
+                            <label class="db-field-title">Nutrition Support Email</label>
+                            <input v-model="settingsForm.support_email" type="email" class="db-field-control bg-white" />
+                        </div>
+                        <div>
+                            <label class="db-field-title">Delivery Radius (km)</label>
+                            <input v-model="settingsForm.delivery_radius_km" type="number" min="1" max="100" class="db-field-control bg-white" />
+                        </div>
+                        <div class="md:col-span-3">
+                            <label class="db-field-title">Kitchen Address</label>
+                            <input v-model="settingsForm.kitchen_address" type="text" class="db-field-control bg-white" />
+                        </div>
+                    </div>
                 </div>
-                <div>
-                    <label class="db-field-title">Current Customer Portal UPI QR</label>
-                    <img v-if="settings.upi_qr_url" :src="settings.upi_qr_url" alt="UPI QR"
-                        class="w-28 h-28 object-contain border rounded-lg p-1 bg-white" />
+
+                <!-- CUSTOM PLAN CARDS EDITOR -->
+                <div class="p-4 rounded-xl border border-purple-200 bg-white space-y-3">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <div>
+                            <div class="text-xs font-bold uppercase tracking-wider text-primary">
+                                Customizable Subscription Plan Cards (Synced to Portal &amp; App Calculator)
+                            </div>
+                            <p class="text-[11px] text-paragraph">Toggle plans active/inactive, adjust default days, rates, badges, and tagline.</p>
+                        </div>
+                        <button type="button" @click="addCustomPlan" class="px-3 py-1.5 rounded-lg bg-primary text-white text-xs font-semibold">
+                            + Add Plan Format
+                        </button>
+                    </div>
+                    <div class="space-y-2">
+                        <div v-for="(plan, idx) in plansEditor" :key="idx"
+                            class="grid grid-cols-1 md:grid-cols-12 gap-2 p-3 rounded-lg bg-slate-50 border items-center text-xs">
+                            <div class="md:col-span-2">
+                                <label class="block text-[10px] font-bold text-paragraph">Code</label>
+                                <input v-model="plan.code" type="text" class="db-field-control bg-white h-8 text-xs" />
+                            </div>
+                            <div class="md:col-span-3">
+                                <label class="block text-[10px] font-bold text-paragraph">Plan Title</label>
+                                <input v-model="plan.name" type="text" class="db-field-control bg-white h-8 text-xs" />
+                            </div>
+                            <div class="md:col-span-1">
+                                <label class="block text-[10px] font-bold text-paragraph">Days</label>
+                                <input v-model.number="plan.days" type="number" min="1" class="db-field-control bg-white h-8 text-xs" />
+                            </div>
+                            <div class="md:col-span-2">
+                                <label class="block text-[10px] font-bold text-paragraph">₹ / Meal</label>
+                                <input v-model.number="plan.rate_per_meal" type="number" step="1" class="db-field-control bg-white h-8 text-xs" />
+                            </div>
+                            <div class="md:col-span-2">
+                                <label class="block text-[10px] font-bold text-paragraph">Badge</label>
+                                <input v-model="plan.badge" type="text" placeholder="Popular" class="db-field-control bg-white h-8 text-xs" />
+                            </div>
+                            <div class="md:col-span-2 flex items-center justify-end gap-2 pt-3">
+                                <label class="flex items-center gap-1 font-semibold cursor-pointer">
+                                    <input type="checkbox" v-model="plan.enabled" />
+                                    Enabled
+                                </label>
+                                <button type="button" @click="removeCustomPlan(idx)" class="px-2 py-1 rounded bg-red-50 text-red-700 font-bold">✕</button>
+                            </div>
+                            <div class="md:col-span-12">
+                                <input v-model="plan.description" type="text" placeholder="Plan subtitle / benefit summary" class="db-field-control bg-white h-8 text-xs" />
+                            </div>
+                        </div>
+                    </div>
                 </div>
-                <div class="md:col-span-3 p-3 rounded-lg bg-slate-50 border text-xs">
+
+                <!-- ADMIN UPI QR -->
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4 items-center">
+                    <div>
+                        <label class="db-field-title">Admin UPI ID (Shown in Customer Portal &amp; App)</label>
+                        <input v-model="settingsForm.upi_id" type="text" class="db-field-control" />
+                    </div>
+                    <div>
+                        <label class="db-field-title">Upload New Admin UPI QR Image</label>
+                        <input type="file" @change="onQrFileChange" accept="image/*" class="db-field-control" />
+                    </div>
+                    <div>
+                        <label class="db-field-title">Current Customer Portal UPI QR</label>
+                        <img v-if="settings.upi_qr_url" :src="settings.upi_qr_url" alt="UPI QR"
+                            class="w-28 h-28 object-contain border rounded-lg p-1 bg-white" />
+                    </div>
+                </div>
+
+                <div class="p-3 rounded-lg bg-slate-50 border text-xs">
                     <b>Google Form Webhook URL:</b>
                     <code class="ml-2 text-primary select-all">https://food.animazon.in/api/webhooks/google-form-lead</code>
                 </div>
-                <div class="md:col-span-3">
+                <div>
                     <button type="submit" :disabled="busy" class="db-btn py-2.5 px-6 text-white bg-primary rounded-lg">
-                        Save Global Settings
+                        Save Global Settings &amp; Plans
                     </button>
                 </div>
             </form>
@@ -397,7 +531,7 @@ export default {
             tabs: [
                 { key: "subscribers", label: "Subscribers & Leads" },
                 { key: "kitchen", label: "VOC Park Kitchen Prep" },
-                { key: "settings", label: "Settings & Admin UPI QR" },
+                { key: "settings", label: "Plans Customizer, Cutoffs & UPI QR" },
                 { key: "menu", label: "4-Week Rotating Menu" },
             ],
             busy: false,
@@ -407,6 +541,7 @@ export default {
             subscriptions: [],
             settings: {},
             settingsForm: {},
+            plansEditor: [],
             qrFile: null,
             filters: { search: "", status: "", payment_status: "" },
             kitchenDate: new Date().toISOString().slice(0, 10),
@@ -461,6 +596,32 @@ export default {
             const res = await axios.get("admin/meal-subscriptions/settings");
             this.settings = res.data.data || {};
             this.settingsForm = { ...this.settings };
+            const catalog = this.settings.plans_catalog || this.settings.custom_plans_json || [];
+            this.plansEditor = Array.isArray(catalog)
+                ? catalog.map((p) => ({
+                      code: p.code || "custom",
+                      name: p.name || "Custom Plan",
+                      days: Number(p.days || 7),
+                      rate_per_meal: Number(p.rate_per_meal || 220),
+                      badge: p.badge || "",
+                      description: p.description || "",
+                      enabled: p.enabled !== false,
+                  }))
+                : [];
+        },
+        addCustomPlan() {
+            this.plansEditor.push({
+                code: `plan_${this.plansEditor.length + 1}`,
+                name: "Custom Macro Plan",
+                days: 15,
+                rate_per_meal: Number(this.settingsForm.biweekly_rate_per_meal || 210),
+                badge: "Custom",
+                description: "Flexible macro-counted Fit Panther subscription.",
+                enabled: true,
+            });
+        },
+        removeCustomPlan(idx) {
+            this.plansEditor.splice(idx, 1);
         },
         async loadKitchenSheet() {
             const res = await axios.get("admin/meal-subscriptions/kitchen-sheet", {
@@ -555,6 +716,19 @@ export default {
                     "default_trial_days",
                     "default_trial_meals",
                     "default_trial_price",
+                    "trial_rate_per_meal",
+                    "weekly_rate_per_meal",
+                    "biweekly_rate_per_meal",
+                    "monthly_rate_per_meal",
+                    "slider_min_days",
+                    "slider_max_days",
+                    "delivery_radius_km",
+                    "support_phone",
+                    "support_email",
+                    "kitchen_address",
+                    "promo_banner_text",
+                    "promo_code",
+                    "promo_discount_percent",
                     "delivery_days_mask",
                     "upi_id",
                 ].forEach((k) => {
@@ -562,6 +736,7 @@ export default {
                         fd.append(k, this.settingsForm[k]);
                     }
                 });
+                fd.append("custom_plans_json", JSON.stringify(this.plansEditor));
                 if (this.qrFile) {
                     fd.append("upi_qr_image", this.qrFile);
                 }

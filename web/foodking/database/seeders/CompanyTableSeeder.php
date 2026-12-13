@@ -18,20 +18,20 @@ class CompanyTableSeeder extends Seeder
     public function run()
     {
         Settings::group('company')->set([
-            'company_name'         => 'Zolo Food - Healthy Meal Ordering & Delivery',
-            'company_email'        => 'info@food.animazon.in',
-            'company_phone'        => '+919842212345',
+            'company_name'         => 'Fit Panther - We are your Health Partner',
+            'company_email'        => 'nutrition@fitpanther.com',
+            'company_phone'        => '+91 91765 43210',
             'company_website'      => 'https://food.animazon.in',
             'company_city'         => 'Erode',
             'company_state'        => 'Tamil Nadu',
             'company_country_code' => 'IND',
-            'company_zip_code'     => '638001',
-            'company_address'      => 'Perundurai Road, Erode, Tamil Nadu 638001, India'
+            'company_zip_code'     => '638011',
+            'company_address'      => '789 Perundurai Road, Erode, Tamil Nadu 638011'
         ]);
 
         $envService = new EnvEditor();
         $envService->addData([
-            'APP_NAME' => "Zolo Food - Healthy Meal Ordering & Delivery"
+            'APP_NAME' => "Fit Panther - We are your Health Partner"
         ]);
         Artisan::call('optimize:clear');
     }

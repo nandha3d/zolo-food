@@ -16,7 +16,7 @@ class LiveRouteMapView extends StatefulWidget {
   final List<Map<String, dynamic>>? mealStops;
   final int initialStopIndex;
 
-  /// When navigating a single Zolo Food Order
+  /// When navigating a single Fit Panther Order
   final int? singleOrderId;
   final String? singleTitle;
   final String? singleAddress;
@@ -372,7 +372,7 @@ class _LiveRouteMapViewState extends State<LiveRouteMapView> {
                       Container(
                         padding: EdgeInsets.all(12.r),
                         decoration: BoxDecoration(
-                          color: const Color(0xFF0B6E4F),
+                          color: const Color(0xFF2A0845),
                           borderRadius: BorderRadius.circular(16.r),
                           boxShadow: const [
                             BoxShadow(

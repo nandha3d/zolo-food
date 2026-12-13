@@ -1,193 +1,405 @@
 <template>
-    <section class="py-10 bg-[#F7F7FC] min-h-screen">
-        <div class="container">
-            <div class="mb-8 flex flex-wrap items-center justify-between gap-4">
+    <section class="bg-[#F5F0FF] min-h-screen">
+        <!-- FITPANTHER TOP PROMO BAR -->
+        <div class="bg-white border-b border-purple-100 py-2 px-4 text-center text-xs font-medium text-[#1A0B2E]">
+            <span>✨ {{ settings.promo_banner_text || "Get 15% off your first order! Use code:" }}</span>
+            <button
+                type="button"
+                @click="applyDefaultPromo"
+                class="ml-2 px-2.5 py-0.5 rounded font-bold bg-[#FACC15] text-[#1A0B2E] hover:opacity-90">
+                {{ settings.promo_code || "PURPLE15" }}
+            </button>
+        </div>
+
+        <div class="container py-8 space-y-8">
+            <!-- HEADER & TABS -->
+            <div class="flex flex-wrap items-center justify-between gap-4">
                 <div>
-                    <span class="inline-block px-3 py-1 rounded-full text-xs font-bold bg-pink-100 text-primary mb-2">
-                        FitPanther × Zolo Food • Erode
+                    <span class="inline-block px-3 py-1 rounded-full text-xs font-bold bg-[#EDE9FE] text-[#5B21B6] mb-2">
+                        Fit Panther • We are your Health Partner
                     </span>
-                    <h1 class="text-2xl md:text-3xl font-bold text-heading">
-                        Healthy Meal Plans, Trial &amp; Customer Portal
+                    <h1 class="text-2xl md:text-3xl font-bold text-[#1A0B2E]">
+                        Healthy Meal Plans, Calculator &amp; Customer Portal
                     </h1>
                     <p class="text-sm text-paragraph mt-1">
-                        Lunch skip cutoff: <b>{{ settings.lunch_cutoff_time }}</b> • Dinner skip cutoff: <b>{{ settings.dinner_cutoff_time }}</b>
+                        Lunch skip cutoff: <b>{{ settings.lunch_cutoff_time || "09:30:00" }}</b> • Dinner skip cutoff: <b>{{ settings.dinner_cutoff_time || "16:00:00" }}</b> • Radius: <b>{{ settings.delivery_radius_km || 20 }} km</b>
                     </p>
                 </div>
-                <div class="flex gap-2">
+                <div class="flex flex-wrap gap-2">
                     <button v-for="t in portalTabs" :key="t.key" @click="tab = t.key"
-                        :class="tab === t.key ? 'bg-primary text-white' : 'bg-white text-heading border'"
+                        :class="tab === t.key ? 'bg-[#5B21B6] text-white shadow-sm' : 'bg-white text-[#1A0B2E] border border-purple-200'"
                         class="px-4 py-2 rounded-full text-xs font-semibold transition">
                         {{ t.label }}
                     </button>
                 </div>
             </div>
 
-            <div v-if="notice" class="mb-6 p-3.5 rounded-xl text-sm font-medium"
+            <div v-if="notice" class="p-3.5 rounded-xl text-sm font-medium"
                 :class="noticeError ? 'bg-red-50 text-red-700 border border-red-200' : 'bg-emerald-50 text-emerald-700 border border-emerald-200'">
                 {{ notice }}
             </div>
 
-            <!-- TAB 1: ONBOARDING & PLANS -->
-            <div v-if="tab === 'onboard'" class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-                <div class="lg:col-span-2 bg-white rounded-2xl p-6 shadow-xs">
-                    <h2 class="text-lg font-bold text-heading mb-1">Start Your FitPanther Trial or Meal Plan</h2>
-                    <p class="text-xs text-paragraph mb-5">
-                        Same 14 health &amp; dietitian onboarding fields as our Google Form—synced directly to the kitchen.
-                    </p>
-
-                    <form @submit.prevent="submitOnboarding" class="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
-                        <div>
-                            <label class="block text-xs font-semibold mb-1">Name *</label>
-                            <input v-model="form.name" required type="text" class="w-full border rounded-lg px-3 py-2" />
+            <!-- TAB 1: FITPANTHER INTERACTIVE PRICE CALCULATOR + ONBOARDING -->
+            <div v-if="tab === 'onboard'" class="space-y-8">
+                <!-- INTERACTIVE FITPANTHER PRICE CALCULATOR -->
+                <div class="rounded-3xl p-6 md:p-8 text-white shadow-xl"
+                    style="background: linear-gradient(135deg, #2A0845 0%, #3B0764 55%, #43126B 100%);">
+                    <div class="text-center max-w-2xl mx-auto mb-7">
+                        <div class="text-[11px] font-bold tracking-[0.18em] text-[#FACC15] uppercase">
+                            Interactive Calculator
                         </div>
-                        <div>
-                            <label class="block text-xs font-semibold mb-1">Phone Number *</label>
-                            <input v-model="form.phone" required type="text" placeholder="10-digit mobile" class="w-full border rounded-lg px-3 py-2" />
-                        </div>
-                        <div>
-                            <label class="block text-xs font-semibold mb-1">Age *</label>
-                            <input v-model="form.age" required type="number" class="w-full border rounded-lg px-3 py-2" />
-                        </div>
-                        <div>
-                            <label class="block text-xs font-semibold mb-1">Gender *</label>
-                            <select v-model="form.gender" class="w-full border rounded-lg px-3 py-2">
-                                <option value="MALE">MALE</option>
-                                <option value="FEMALE">FEMALE</option>
-                                <option value="PREFER NOT TO SAY">PREFER NOT TO SAY</option>
-                            </select>
-                        </div>
-                        <div>
-                            <label class="block text-xs font-semibold mb-1">Fitness Goal *</label>
-                            <select v-model="form.fitness_goal" class="w-full border rounded-lg px-3 py-2">
-                                <option value="Weight Loss">Weight Loss</option>
-                                <option value="Hitting my daily protein requirement">Hitting my daily protein requirement</option>
-                                <option value="Eating Healthy">Eating Healthy</option>
-                                <option value="Gaining weight / Bulking">Gaining weight / Bulking</option>
-                            </select>
-                        </div>
-                        <div>
-                            <label class="block text-xs font-semibold mb-1">Height &amp; Weight *</label>
-                            <input v-model="form.height_weight_raw" required type="text" placeholder="e.g. 175 cm / 72 kg" class="w-full border rounded-lg px-3 py-2" />
-                        </div>
-                        <div>
-                            <label class="block text-xs font-semibold mb-1">Meal Preference *</label>
-                            <select v-model="form.meal_preference" class="w-full border rounded-lg px-3 py-2">
-                                <option value="Non-Veg">Non-Veg</option>
-                                <option value="Veg">Veg</option>
-                                <option value="Both">Both</option>
-                            </select>
-                        </div>
-                        <div>
-                            <label class="block text-xs font-semibold mb-1">Medical Conditions *</label>
-                            <select v-model="form.medical_conditions" class="w-full border rounded-lg px-3 py-2">
-                                <option value="Nothing">Nothing</option>
-                                <option value="Diabetes (Sugar)">Diabetes (Sugar)</option>
-                                <option value="Thyroid Issues">Thyroid Issues</option>
-                                <option value="Blood Pressure (High/Low)">Blood Pressure (High/Low)</option>
-                                <option value="Lactose Intolerance / Milk Allergy">Lactose Intolerance / Milk Allergy</option>
-                                <option value="Gastric / Acidity / Ulcer Problems">Gastric / Acidity / Ulcer Problems</option>
-                            </select>
-                        </div>
-                        <div class="md:col-span-2">
-                            <label class="block text-xs font-semibold mb-1">Any Allergies &amp; Foods to Avoid *</label>
-                            <input v-model="form.allergies_avoid" required type="text" placeholder="e.g., nuts, milk, gluten, seafood, eggs, spicy foods (or None)" class="w-full border rounded-lg px-3 py-2" />
-                        </div>
-                        <div>
-                            <label class="block text-xs font-semibold mb-1">Starting Date *</label>
-                            <input v-model="form.start_date" required type="date" class="w-full border rounded-lg px-3 py-2" />
-                        </div>
-                        <div>
-                            <label class="block text-xs font-semibold mb-1">Duration (Includes Trial) *</label>
-                            <select v-model="form.duration_days" class="w-full border rounded-lg px-3 py-2">
-                                <option :value="settings.default_trial_days || 4">{{ settings.default_trial_days || 4 }} Days (Trial Plan)</option>
-                                <option :value="7">7 Days (Weekly)</option>
-                                <option :value="14">14 Days</option>
-                                <option :value="30">30 Days (Monthly)</option>
-                            </select>
-                        </div>
-                        <div>
-                            <label class="block text-xs font-semibold mb-1">Meal Plan *</label>
-                            <select v-model="form.meals_per_day" class="w-full border rounded-lg px-3 py-2">
-                                <option value="1 Meal/Day">1 Meal/Day</option>
-                                <option value="2 Meal/Day">2 Meal/Day</option>
-                            </select>
-                        </div>
-                        <div>
-                            <label class="block text-xs font-semibold mb-1">Meal Type *</label>
-                            <select v-model="form.meal_slot" class="w-full border rounded-lg px-3 py-2">
-                                <option value="Lunch">Lunch</option>
-                                <option value="Dinner">Dinner</option>
-                                <option value="Lunch & Dinner">Lunch &amp; Dinner</option>
-                            </select>
-                        </div>
-                        <div class="md:col-span-2">
-                            <label class="block text-xs font-semibold mb-1">Delivery Address (Erode) *</label>
-                            <textarea v-model="form.delivery_address" required rows="2" class="w-full border rounded-lg px-3 py-2"></textarea>
-                        </div>
-
-                        <!-- Dual Payment Choice -->
-                        <div class="md:col-span-2 p-4 rounded-xl bg-slate-50 border">
-                            <div class="text-xs font-bold text-heading mb-2">Choose Payment Method</div>
-                            <div class="flex flex-wrap gap-4 text-xs mb-3">
-                                <label class="flex items-center gap-2 cursor-pointer">
-                                    <input type="radio" v-model="form.payment_method" value="upi_qr" />
-                                    Scan Admin UPI QR Code (Instant in Portal)
-                                </label>
-                                <label class="flex items-center gap-2 cursor-pointer">
-                                    <input type="radio" v-model="form.payment_method" value="gateway" />
-                                    Pay via Zolo Food Gateway (Razorpay / UPI / Card)
-                                </label>
-                            </div>
-                            <div v-if="form.payment_method === 'upi_qr'" class="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
-                                <div>
-                                    <label class="block font-semibold mb-1">UTR / Transaction Reference (if already paid)</label>
-                                    <input v-model="form.utr_reference" type="text" placeholder="e.g. UTR435190..." class="w-full border rounded-lg px-3 py-2 bg-white" />
-                                </div>
-                                <div>
-                                    <label class="block font-semibold mb-1">Upload Payment Screenshot (optional)</label>
-                                    <input type="file" @change="e => proofFile = e.target.files?.[0] || null" accept="image/*" class="w-full border rounded-lg px-2 py-1.5 bg-white" />
-                                </div>
-                            </div>
-                        </div>
-
-                        <div class="md:col-span-2">
-                            <button type="submit" :disabled="busy"
-                                class="w-full md:w-auto px-6 py-3 rounded-full bg-primary text-white font-semibold hover:opacity-90">
-                                {{ form.payment_method === 'gateway' ? 'Complete Onboarding & Pay Now' : 'Submit Plan & UPI Details' }}
-                            </button>
-                        </div>
-                    </form>
-                </div>
-
-                <!-- Sidebar: Admin UPI QR & Plan Summary -->
-                <div class="space-y-4">
-                    <div class="bg-white rounded-2xl p-5 shadow-xs text-center">
-                        <h3 class="text-sm font-bold text-heading mb-1">Scan &amp; Pay via Admin UPI QR</h3>
-                        <p class="text-xs text-paragraph mb-3">UPI ID: <b>{{ settings.upi_id || 'fitpanther@upi' }}</b></p>
-                        <img v-if="settings.upi_qr_url" :src="settings.upi_qr_url" alt="Admin UPI QR"
-                            class="w-48 h-48 mx-auto border rounded-xl p-2 bg-white object-contain" />
-                        <p class="text-[11px] text-paragraph mt-3">
-                            After scanning, enter your UTR or upload screenshot. Sales/Admin activates your meals in 1 click.
+                        <h2 class="text-2xl md:text-3xl font-extrabold tracking-tight mt-1">
+                            FITPANTHER PRICE CALCULATOR
+                        </h2>
+                        <p class="text-xs md:text-sm text-purple-200 mt-1">
+                            Configure your meal count and subscription duration to calculate your exact cost and savings instantly.
                         </p>
                     </div>
-                    <div class="bg-white rounded-2xl p-5 shadow-xs">
-                        <h3 class="text-sm font-bold text-heading mb-2">Available Plans</h3>
-                        <div v-for="p in plans" :key="p.code" class="flex items-center justify-between py-2 border-b last:border-0 text-xs">
+
+                    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+                        <!-- LEFT CONTROLS -->
+                        <div class="lg:col-span-7 space-y-6">
+                            <!-- 1. SUBSCRIPTION FORMAT -->
                             <div>
-                                <div class="font-semibold">{{ p.name }}</div>
-                                <div class="text-paragraph">{{ p.days }} days</div>
+                                <div class="text-xs font-bold uppercase tracking-wider text-purple-100 mb-3">
+                                    1. Select Subscription Format
+                                </div>
+                                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                                    <button
+                                        v-for="p in displayPlans"
+                                        :key="p.code"
+                                        type="button"
+                                        @click="selectCalculatorPlan(p)"
+                                        :class="selectedPlanCode === p.code
+                                            ? 'border-[#FACC15] bg-white/15 ring-1 ring-[#FACC15]'
+                                            : 'border-purple-400/35 bg-white/5 hover:bg-white/10'"
+                                        class="text-left p-4 rounded-2xl border transition relative">
+                                        <span v-if="p.badge"
+                                            class="inline-block px-2 py-0.5 rounded-full text-[10px] font-bold mb-1.5 bg-[#FACC15] text-[#1A0B2E]">
+                                            {{ p.badge }}
+                                        </span>
+                                        <div class="text-xs font-extrabold uppercase text-white">
+                                            {{ p.name }}
+                                        </div>
+                                        <div class="text-base font-extrabold text-[#FACC15] mt-1">
+                                            ₹{{ p.rate_per_meal }}/meal
+                                        </div>
+                                        <div class="text-[11px] text-purple-200 mt-0.5">
+                                            {{ p.days }} days default
+                                        </div>
+                                    </button>
+                                </div>
                             </div>
-                            <div class="font-bold text-primary">₹{{ p.rate_per_meal }}/meal</div>
+
+                            <!-- 2. MEALS PER DAY -->
+                            <div>
+                                <div class="text-xs font-bold uppercase tracking-wider text-purple-100 mb-3">
+                                    2. Meals Per Day
+                                </div>
+                                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                    <button
+                                        type="button"
+                                        @click="setMealsPerDay('1 Meal/Day')"
+                                        :class="form.meals_per_day === '1 Meal/Day'
+                                            ? 'border-[#FACC15] bg-white/15'
+                                            : 'border-purple-400/35 bg-white/5 hover:bg-white/10'"
+                                        class="text-left p-4 rounded-2xl border transition">
+                                        <div class="text-xs font-extrabold uppercase text-white">1 Meal / Day</div>
+                                        <div class="text-[11px] text-purple-200 mt-0.5">Lunch OR Dinner</div>
+                                    </button>
+                                    <button
+                                        type="button"
+                                        @click="setMealsPerDay('2 Meal/Day')"
+                                        :class="form.meals_per_day === '2 Meal/Day'
+                                            ? 'border-[#FACC15] bg-white/15'
+                                            : 'border-purple-400/35 bg-white/5 hover:bg-white/10'"
+                                        class="text-left p-4 rounded-2xl border transition">
+                                        <div class="text-xs font-extrabold uppercase text-white">2 Meals / Day</div>
+                                        <div class="text-[11px] text-purple-200 mt-0.5">Lunch AND Dinner</div>
+                                    </button>
+                                </div>
+                            </div>
+
+                            <!-- 3. SUBSCRIPTION DAYS SLIDER -->
+                            <div>
+                                <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+                                    <div class="text-xs font-bold uppercase tracking-wider text-purple-100">
+                                        3. Subscription Days: <span class="text-[#FACC15]">{{ form.duration_days }} Days</span>
+                                    </div>
+                                    <div class="flex items-center gap-1.5">
+                                        <button type="button" @click="stepDays(-1)"
+                                            class="w-7 h-7 rounded-lg bg-white/15 hover:bg-white/25 font-bold text-sm">-</button>
+                                        <button type="button" @click="stepDays(1)"
+                                            class="w-7 h-7 rounded-lg bg-white/15 hover:bg-white/25 font-bold text-sm">+</button>
+                                    </div>
+                                </div>
+                                <input
+                                    v-model.number="form.duration_days"
+                                    type="range"
+                                    :min="sliderMin"
+                                    :max="sliderMax"
+                                    class="w-full accent-[#FACC15] cursor-pointer" />
+                                <div class="flex justify-between text-[11px] text-purple-200 mt-1">
+                                    <span>{{ sliderMin }} Days</span>
+                                    <div class="flex gap-2">
+                                        <button v-for="q in quickDayPresets" :key="q" type="button"
+                                            @click="setDays(q)"
+                                            :class="Number(form.duration_days) === q ? 'bg-[#FACC15] text-[#1A0B2E]' : 'bg-white/10 text-purple-100'"
+                                            class="px-2 py-0.5 rounded font-bold">
+                                            {{ q }}d
+                                        </button>
+                                    </div>
+                                    <span>{{ sliderMax }} Days</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- RIGHT COST BREAKDOWN CARD -->
+                        <div class="lg:col-span-5 rounded-2xl p-5 bg-white/10 border border-purple-300/20 space-y-4">
+                            <div class="text-xs font-extrabold uppercase tracking-wider text-[#FACC15]">
+                                Cost Breakdown
+                            </div>
+                            <div class="space-y-2.5 text-xs">
+                                <div class="flex justify-between border-b border-white/10 pb-2">
+                                    <span class="text-purple-200">SELECTED PLAN</span>
+                                    <span class="font-bold text-[#FACC15] uppercase">{{ activePlan?.name || "Custom Plan" }}</span>
+                                </div>
+                                <div class="flex justify-between border-b border-white/10 pb-2">
+                                    <span class="text-purple-200">RATE PER MEAL</span>
+                                    <span class="font-bold text-[#FACC15]">₹{{ activeRatePerMeal }}</span>
+                                </div>
+                                <div class="flex justify-between border-b border-white/10 pb-2">
+                                    <span class="text-purple-200">TOTAL MEALS COUNT</span>
+                                    <span class="font-bold text-[#FACC15]">{{ totalMealsCount }} MEALS</span>
+                                </div>
+                                <div class="flex justify-between border-b border-white/10 pb-2 items-center">
+                                    <span class="text-purple-200">PROMO CODE</span>
+                                    <div class="flex gap-1.5">
+                                        <input v-model="form.promo_code" type="text" placeholder="PURPLE15"
+                                            class="w-24 px-2 py-1 rounded bg-white/15 border border-purple-300/30 text-white placeholder-purple-300 text-[11px] uppercase" />
+                                        <button type="button" @click="applyDefaultPromo"
+                                            class="px-2 py-1 rounded bg-[#FACC15] text-[#1A0B2E] font-bold text-[10px]">
+                                            APPLY
+                                        </button>
+                                    </div>
+                                </div>
+                                <div class="flex justify-between items-baseline border-b border-white/10 pb-2">
+                                    <span class="text-purple-200">TOTAL PRICE</span>
+                                    <span class="text-2xl font-extrabold text-white">₹{{ finalTotalAmount.toLocaleString("en-IN") }}</span>
+                                </div>
+                                <div class="flex justify-between items-center">
+                                    <span class="text-purple-200">TOTAL SAVINGS</span>
+                                    <span class="text-sm font-bold text-emerald-400">₹{{ totalSavingsAmount.toLocaleString("en-IN") }}</span>
+                                </div>
+                            </div>
+                            <button type="button" @click="scrollToForm"
+                                class="w-full py-3 rounded-xl bg-[#FACC15] text-[#1A0B2E] font-extrabold text-xs uppercase tracking-wide hover:opacity-95 transition">
+                                Continue With {{ totalMealsCount }} Meals • ₹{{ finalTotalAmount.toLocaleString("en-IN") }}
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ONBOARDING FORM + HEALTH PROFILE + QR + SUPPORT -->
+                <div ref="onboardingFormCard" class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                    <div class="lg:col-span-2 bg-white rounded-2xl p-6 shadow-xs border border-purple-100">
+                        <h2 class="text-lg font-bold text-[#1A0B2E] mb-1">Start Your Fit Panther Trial or Meal Plan</h2>
+                        <p class="text-xs text-paragraph mb-5">
+                            14 health &amp; dietitian onboarding fields synced directly to the Fit Panther Erode kitchen.
+                        </p>
+
+                        <form @submit.prevent="submitOnboarding" class="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
+                            <div>
+                                <label class="block text-xs font-semibold mb-1">Name *</label>
+                                <input v-model="form.name" required type="text" class="w-full border rounded-lg px-3 py-2" />
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold mb-1">Phone Number *</label>
+                                <input v-model="form.phone" required type="text" placeholder="10-digit mobile" class="w-full border rounded-lg px-3 py-2" />
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold mb-1">Age *</label>
+                                <input v-model="form.age" required type="number" class="w-full border rounded-lg px-3 py-2" />
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold mb-1">Gender *</label>
+                                <select v-model="form.gender" class="w-full border rounded-lg px-3 py-2">
+                                    <option value="MALE">MALE</option>
+                                    <option value="FEMALE">FEMALE</option>
+                                    <option value="PREFER NOT TO SAY">PREFER NOT TO SAY</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold mb-1">Fitness Goal *</label>
+                                <select v-model="form.fitness_goal" class="w-full border rounded-lg px-3 py-2">
+                                    <option value="Weight Loss">Weight Loss</option>
+                                    <option value="Hitting my daily protein requirement">Hitting my daily protein requirement</option>
+                                    <option value="Eating Healthy">Eating Healthy</option>
+                                    <option value="Gaining weight / Bulking">Gaining weight / Bulking</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold mb-1">Height &amp; Weight *</label>
+                                <input v-model="form.height_weight_raw" required type="text" placeholder="e.g. 175 cm / 72 kg" class="w-full border rounded-lg px-3 py-2" />
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold mb-1">Meal Preference *</label>
+                                <select v-model="form.meal_preference" class="w-full border rounded-lg px-3 py-2">
+                                    <option value="Non-Veg">Non-Veg</option>
+                                    <option value="Veg">Veg</option>
+                                    <option value="Both">Both</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold mb-1">Medical Conditions *</label>
+                                <select v-model="form.medical_conditions" class="w-full border rounded-lg px-3 py-2">
+                                    <option value="Nothing">Nothing</option>
+                                    <option value="Diabetes (Sugar)">Diabetes (Sugar)</option>
+                                    <option value="Thyroid Issues">Thyroid Issues</option>
+                                    <option value="Blood Pressure (High/Low)">Blood Pressure (High/Low)</option>
+                                    <option value="Lactose Intolerance / Milk Allergy">Lactose Intolerance / Milk Allergy</option>
+                                    <option value="Gastric / Acidity / Ulcer Problems">Gastric / Acidity / Ulcer Problems</option>
+                                </select>
+                            </div>
+                            <div class="md:col-span-2">
+                                <label class="block text-xs font-semibold mb-1">Any Allergies &amp; Foods to Avoid *</label>
+                                <input v-model="form.allergies_avoid" required type="text" placeholder="e.g., nuts, milk, gluten, seafood, eggs, spicy foods (or None)" class="w-full border rounded-lg px-3 py-2" />
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold mb-1">Starting Date *</label>
+                                <input v-model="form.start_date" required type="date" class="w-full border rounded-lg px-3 py-2" />
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold mb-1">Selected Duration (Days) *</label>
+                                <input v-model.number="form.duration_days" required type="number" :min="sliderMin" :max="sliderMax" class="w-full border rounded-lg px-3 py-2" />
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold mb-1">Meal Plan *</label>
+                                <select v-model="form.meals_per_day" @change="setMealsPerDay(form.meals_per_day)" class="w-full border rounded-lg px-3 py-2">
+                                    <option value="1 Meal/Day">1 Meal/Day</option>
+                                    <option value="2 Meal/Day">2 Meal/Day</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold mb-1">Meal Type *</label>
+                                <select v-model="form.meal_slot" class="w-full border rounded-lg px-3 py-2">
+                                    <option value="Lunch">Lunch</option>
+                                    <option value="Dinner">Dinner</option>
+                                    <option value="Lunch & Dinner">Lunch &amp; Dinner</option>
+                                </select>
+                            </div>
+                            <div class="md:col-span-2">
+                                <label class="block text-xs font-semibold mb-1">Delivery Address (Erode {{ settings.delivery_radius_km || 20 }}km Radius) *</label>
+                                <textarea v-model="form.delivery_address" required rows="2" class="w-full border rounded-lg px-3 py-2"></textarea>
+                            </div>
+
+                            <!-- Dual Payment Choice -->
+                            <div class="md:col-span-2 p-4 rounded-xl bg-[#F5F0FF] border border-purple-200">
+                                <div class="text-xs font-bold text-[#1A0B2E] mb-2">Choose Payment Method</div>
+                                <div class="flex flex-wrap gap-4 text-xs mb-3">
+                                    <label class="flex items-center gap-2 cursor-pointer">
+                                        <input type="radio" v-model="form.payment_method" value="upi_qr" />
+                                        Scan Admin UPI QR Code (Instant in Portal)
+                                    </label>
+                                    <label class="flex items-center gap-2 cursor-pointer">
+                                        <input type="radio" v-model="form.payment_method" value="gateway" />
+                                        Pay via Fit Panther Gateway (Razorpay / UPI / Card)
+                                    </label>
+                                </div>
+                                <div v-if="form.payment_method === 'upi_qr'" class="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
+                                    <div>
+                                        <label class="block font-semibold mb-1">UTR / Transaction Reference (if already paid)</label>
+                                        <input v-model="form.utr_reference" type="text" placeholder="e.g. UTR435190..." class="w-full border rounded-lg px-3 py-2 bg-white" />
+                                    </div>
+                                    <div>
+                                        <label class="block font-semibold mb-1">Upload Payment Screenshot (optional)</label>
+                                        <input type="file" @change="e => proofFile = e.target.files?.[0] || null" accept="image/*" class="w-full border rounded-lg px-2 py-1.5 bg-white" />
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="md:col-span-2 flex flex-wrap items-center justify-between gap-3">
+                                <div class="text-xs text-paragraph">
+                                    Calculated Total: <b class="text-base text-[#5B21B6]">₹{{ finalTotalAmount.toLocaleString("en-IN") }}</b>
+                                    <span v-if="totalSavingsAmount > 0" class="ml-1 text-emerald-600 font-semibold">(Save ₹{{ totalSavingsAmount }})</span>
+                                </div>
+                                <button type="submit" :disabled="busy"
+                                    class="w-full md:w-auto px-6 py-3 rounded-full bg-[#5B21B6] text-white font-semibold hover:bg-[#43126B]">
+                                    {{ form.payment_method === 'gateway' ? 'Complete Onboarding & Pay Now' : 'Submit Plan & UPI Details' }}
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+
+                    <!-- SIDEBAR: NUTRITION SNAPSHOT, ADMIN UPI QR & SUPPORT -->
+                    <div class="space-y-4">
+                        <!-- LIVE NUTRITION & BMI INSIGHT -->
+                        <div class="rounded-2xl p-5 bg-white border border-purple-100 shadow-xs space-y-2">
+                            <div class="text-[11px] font-bold uppercase tracking-wider text-[#5B21B6]">
+                                Your Live Nutrition Target
+                            </div>
+                            <div class="grid grid-cols-2 gap-2 text-center pt-1">
+                                <div class="p-3 rounded-xl bg-[#F5F0FF]">
+                                    <div class="text-lg font-extrabold text-[#1A0B2E]">{{ nutritionStats.bmi || "--" }}</div>
+                                    <div class="text-[11px] text-paragraph">Estimated BMI</div>
+                                </div>
+                                <div class="p-3 rounded-xl bg-[#F5F0FF]">
+                                    <div class="text-lg font-extrabold text-[#5B21B6]">{{ nutritionStats.proteinTarget }}g</div>
+                                    <div class="text-[11px] text-paragraph">Daily Protein</div>
+                                </div>
+                            </div>
+                            <div class="text-[11px] text-paragraph pt-1">
+                                Goal: <b>{{ form.fitness_goal }}</b> • {{ nutritionStats.calorieGuide }}
+                            </div>
+                        </div>
+
+                        <!-- ADMIN UPI QR -->
+                        <div class="bg-white rounded-2xl p-5 shadow-xs border border-purple-100 text-center">
+                            <h3 class="text-sm font-bold text-[#1A0B2E] mb-1">Scan &amp; Pay via Admin UPI QR</h3>
+                            <p class="text-xs text-paragraph mb-3">UPI ID: <b>{{ settings.upi_id || 'fitpanther@upi' }}</b></p>
+                            <img v-if="settings.upi_qr_url" :src="settings.upi_qr_url" alt="Admin UPI QR"
+                                class="w-44 h-44 mx-auto border rounded-xl p-2 bg-white object-contain" />
+                            <p class="text-[11px] text-paragraph mt-3">
+                                After scanning, enter your UTR or upload screenshot. Sales/Admin activates your meals in 1 click.
+                            </p>
+                        </div>
+
+                        <!-- TODAY'S MENU PREVIEW -->
+                        <div class="bg-white rounded-2xl p-5 shadow-xs border border-purple-100">
+                            <div class="flex items-center justify-between mb-2">
+                                <h3 class="text-sm font-bold text-[#1A0B2E]">Today's Kitchen Highlights</h3>
+                                <button type="button" @click="tab = 'menu'" class="text-xs font-bold text-[#5B21B6]">Full Menu</button>
+                            </div>
+                            <div v-for="m in todayMenuHighlights" :key="m.id" class="py-2 border-b last:border-0 text-xs flex justify-between gap-2">
+                                <div>
+                                    <div class="font-semibold text-[#1A0B2E]">{{ m.meal_name }}</div>
+                                    <div class="text-[11px] text-paragraph">{{ m.meal_slot }} • {{ m.meal_preference }}</div>
+                                </div>
+                                <div class="text-right font-bold text-[#5B21B6]">
+                                    {{ m.calories_kcal }} kcal<br />
+                                    <span class="text-[10px] text-paragraph">{{ m.protein_g }}g P</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- ERODE KITCHEN SUPPORT CARD -->
+                        <div class="rounded-2xl p-5 border border-purple-200 bg-[#EDE9FE]/60 space-y-2 text-xs">
+                            <div class="font-bold uppercase tracking-wider text-[#5B21B6]">
+                                Support &amp; {{ settings.delivery_radius_km || 20 }}km Delivery Zone
+                            </div>
+                            <div><b>WhatsApp / Call:</b> {{ settings.support_phone || '+91 91765 43210' }}</div>
+                            <div><b>Nutritionist:</b> {{ settings.support_email || 'nutrition@fitpanther.com' }}</div>
+                            <div><b>Kitchen:</b> {{ settings.kitchen_address || '789 Perundurai Road, Erode, Tamil Nadu 638011' }}</div>
                         </div>
                     </div>
                 </div>
             </div>
 
             <!-- TAB 2: MY SUBSCRIPTION & SKIP/PAUSE -->
-            <div v-if="tab === 'my'" class="bg-white rounded-2xl p-6 shadow-xs">
+            <div v-if="tab === 'my'" class="bg-white rounded-2xl p-6 shadow-xs border border-purple-100">
                 <div v-if="!logged" class="text-center py-8">
                     <p class="text-sm text-paragraph mb-4">Log in with your customer account (demo: <code>customer@example.com</code> / <code>123456</code>) to manage meals and skips.</p>
-                    <router-link :to="{ name: 'auth.login' }" class="px-6 py-2.5 rounded-full bg-primary text-white text-sm font-semibold">
+                    <router-link :to="{ name: 'auth.login' }" class="px-6 py-2.5 rounded-full bg-[#5B21B6] text-white text-sm font-semibold">
                         Log In
                     </router-link>
                 </div>
@@ -195,16 +407,16 @@
                     No active subscription found yet. Start a Trial or Meal Plan in the first tab.
                 </div>
                 <div v-else class="space-y-6">
-                    <div v-for="sub in mySubs" :key="sub.id" class="border rounded-2xl p-5">
+                    <div v-for="sub in mySubs" :key="sub.id" class="border border-purple-200 rounded-2xl p-5">
                         <div class="flex flex-wrap items-center justify-between gap-3 border-b pb-4">
                             <div>
-                                <span class="px-2.5 py-0.5 rounded-full text-xs font-bold uppercase bg-pink-100 text-primary">
+                                <span class="px-2.5 py-0.5 rounded-full text-xs font-bold uppercase bg-[#EDE9FE] text-[#5B21B6]">
                                     {{ sub.is_trial ? 'Trial Plan' : sub.plan_code }}
                                 </span>
                                 <span class="ml-2 px-2.5 py-0.5 rounded-full text-xs font-bold uppercase bg-emerald-100 text-emerald-700">
                                     {{ sub.status }}
                                 </span>
-                                <h3 class="text-lg font-bold text-heading mt-1">
+                                <h3 class="text-lg font-bold text-[#1A0B2E] mt-1">
                                     {{ sub.meals_remaining }} of {{ sub.total_meals }} Meals Remaining
                                 </h3>
                                 <p class="text-xs text-paragraph">
@@ -223,12 +435,12 @@
                         <div v-if="sub.payment_status !== 'paid'" class="mt-4 p-4 rounded-xl bg-amber-50 border border-amber-200 flex flex-wrap items-center justify-between gap-4">
                             <div class="text-xs">
                                 <div class="font-bold text-amber-900">Payment {{ sub.payment_status }} — ₹{{ sub.total_amount }}</div>
-                                <div>Scan Admin UPI QR ({{ settings.upi_id }}) or pay via Zolo Food Gateway.</div>
+                                <div>Scan Admin UPI QR ({{ settings.upi_id }}) or pay via Fit Panther Gateway.</div>
                             </div>
                             <div class="flex flex-wrap gap-2 items-center text-xs">
                                 <input v-model="utrBySub[sub.id]" type="text" placeholder="Enter UTR No." class="border rounded-lg px-2.5 py-1.5 bg-white" />
-                                <button @click="submitPortalQr(sub)" class="px-3 py-1.5 rounded-lg bg-heading text-white font-semibold">Submit UTR</button>
-                                <button @click="payViaGateway(sub)" class="px-3 py-1.5 rounded-lg bg-primary text-white font-semibold">Pay via Gateway</button>
+                                <button @click="submitPortalQr(sub)" class="px-3 py-1.5 rounded-lg bg-[#1A0B2E] text-white font-semibold">Submit UTR</button>
+                                <button @click="payViaGateway(sub)" class="px-3 py-1.5 rounded-lg bg-[#5B21B6] text-white font-semibold">Pay via Gateway</button>
                             </div>
                         </div>
 
@@ -237,9 +449,9 @@
                             <div v-for="d in sub.daily_deliveries.slice(0, 12)" :key="d.id"
                                 class="p-3 rounded-xl border text-xs flex items-center justify-between">
                                 <div>
-                                    <div class="font-bold text-heading">{{ d.delivery_date }} • {{ d.meal_slot }}</div>
+                                    <div class="font-bold text-[#1A0B2E]">{{ d.delivery_date }} • {{ d.meal_slot }}</div>
                                     <div class="uppercase text-[10px] font-semibold mt-0.5"
-                                        :class="d.status === 'skipped' ? 'text-red-600' : (d.status === 'delivered' ? 'text-emerald-600' : 'text-sky-700')">
+                                        :class="d.status === 'skipped' ? 'text-red-600' : (d.status === 'delivered' ? 'text-emerald-600' : 'text-[#5B21B6]')">
                                         {{ d.status }}
                                     </div>
                                 </div>
@@ -254,24 +466,24 @@
             </div>
 
             <!-- TAB 3: 4-WEEK ROTATING MENU -->
-            <div v-if="tab === 'menu'" class="bg-white rounded-2xl p-6 shadow-xs">
+            <div v-if="tab === 'menu'" class="bg-white rounded-2xl p-6 shadow-xs border border-purple-100">
                 <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
-                    <h2 class="text-lg font-bold text-heading">4-Week Rotating Menu</h2>
+                    <h2 class="text-lg font-bold text-[#1A0B2E]">4-Week Rotating Menu</h2>
                     <div class="flex gap-2">
                         <button v-for="w in [1,2,3,4]" :key="w" @click="selectedWeek = w"
-                            :class="selectedWeek === w ? 'bg-primary text-white' : 'bg-gray-100 text-heading'"
+                            :class="selectedWeek === w ? 'bg-[#5B21B6] text-white' : 'bg-[#F5F0FF] text-[#1A0B2E]'"
                             class="px-3 py-1.5 rounded-full text-xs font-semibold">
                             Week {{ w }}
                         </button>
                     </div>
                 </div>
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
-                    <div v-for="m in weekMenu" :key="m.id" class="p-3.5 rounded-xl border text-xs flex items-center justify-between">
+                    <div v-for="m in weekMenu" :key="m.id" class="p-3.5 rounded-xl border border-purple-100 text-xs flex items-center justify-between">
                         <div>
-                            <div class="font-bold text-heading">{{ m.meal_name }}</div>
+                            <div class="font-bold text-[#1A0B2E]">{{ m.meal_name }}</div>
                             <div class="text-paragraph">Day {{ m.day_of_week }} • {{ m.meal_slot }} • {{ m.meal_preference }}</div>
                         </div>
-                        <div class="text-right font-semibold text-primary">
+                        <div class="text-right font-semibold text-[#5B21B6]">
                             {{ m.calories_kcal }} kcal<br />
                             <span class="text-[11px] text-paragraph">{{ m.protein_g }}g P • {{ m.carbs_g }}g C • {{ m.fat_g }}g F</span>
                         </div>
@@ -291,7 +503,7 @@ export default {
         return {
             tab: "onboard",
             portalTabs: [
-                { key: "onboard", label: "Start Trial / Plan" },
+                { key: "onboard", label: "Calculator & Start Plan" },
                 { key: "my", label: "My Plan & Skip Meals" },
                 { key: "menu", label: "4-Week Rotating Menu" },
             ],
@@ -300,6 +512,7 @@ export default {
             noticeError: false,
             settings: {},
             plans: [],
+            selectedPlanCode: "monthly",
             rotatingMenu: [],
             selectedWeek: 1,
             mySubs: [],
@@ -317,11 +530,12 @@ export default {
                 medical_conditions: "Nothing",
                 start_date: new Date().toISOString().slice(0, 10),
                 meals_per_day: "1 Meal/Day",
-                duration_days: 4,
+                duration_days: 24,
                 meal_slot: "Lunch",
                 delivery_address: "",
                 payment_method: "upi_qr",
                 utr_reference: "",
+                promo_code: "",
             },
         };
     },
@@ -329,8 +543,94 @@ export default {
         logged() {
             return this.$store.getters.authStatus;
         },
+        sliderMin() {
+            return Number(this.settings.slider_min_days || 1);
+        },
+        sliderMax() {
+            return Number(this.settings.slider_max_days || 90);
+        },
+        quickDayPresets() {
+            const presets = [4, 7, 14, 24, 30, 60].filter((d) => d >= this.sliderMin && d <= this.sliderMax);
+            return presets.length ? presets : [this.sliderMin, this.sliderMax];
+        },
+        displayPlans() {
+            if (Array.isArray(this.plans) && this.plans.length > 0) {
+                return this.plans;
+            }
+            return [
+                { code: "trial", name: "Trial Plan", days: 4, rate_per_meal: Number(this.settings.trial_rate_per_meal || 250), badge: "Starter" },
+                { code: "weekly", name: "Weekly Plan", days: 7, rate_per_meal: Number(this.settings.weekly_rate_per_meal || 220), badge: "Save 12%" },
+                { code: "monthly", name: "Monthly Plan", days: 24, rate_per_meal: Number(this.settings.monthly_rate_per_meal || 200), badge: "Best Value" },
+            ];
+        },
+        activePlan() {
+            return this.displayPlans.find((p) => p.code === this.selectedPlanCode) || this.displayPlans[0];
+        },
+        activeRatePerMeal() {
+            const custom = this.activePlan?.rate_per_meal;
+            if (custom) return Number(custom);
+            const d = Number(this.form.duration_days || 4);
+            if (d <= 4) return Number(this.settings.trial_rate_per_meal || 250);
+            if (d <= 12) return Number(this.settings.weekly_rate_per_meal || 220);
+            if (d <= 20) return Number(this.settings.biweekly_rate_per_meal || 210);
+            return Number(this.settings.monthly_rate_per_meal || 200);
+        },
+        mealsPerDayInt() {
+            return String(this.form.meals_per_day).includes("2") ? 2 : 1;
+        },
+        totalMealsCount() {
+            return Math.max(1, Number(this.form.duration_days || 1)) * this.mealsPerDayInt;
+        },
+        grossAmount() {
+            return Math.round(this.totalMealsCount * this.activeRatePerMeal);
+        },
+        promoDiscountAmount() {
+            const code = (this.form.promo_code || "").trim().toUpperCase();
+            const expected = (this.settings.promo_code || "PURPLE15").trim().toUpperCase();
+            const pct = Number(this.settings.promo_discount_percent || 15);
+            if (code && code === expected && pct > 0) {
+                return Math.round((this.grossAmount * pct) / 100);
+            }
+            return 0;
+        },
+        finalTotalAmount() {
+            return Math.max(0, this.grossAmount - this.promoDiscountAmount);
+        },
+        totalSavingsAmount() {
+            const baseline = Number(this.settings.trial_rate_per_meal || 250);
+            const tierSavings = Math.max(0, Math.round((baseline - this.activeRatePerMeal) * this.totalMealsCount));
+            return tierSavings + this.promoDiscountAmount;
+        },
         weekMenu() {
             return this.rotatingMenu.filter((m) => Number(m.week_number) === this.selectedWeek);
+        },
+        todayMenuHighlights() {
+            return this.rotatingMenu.slice(0, 4);
+        },
+        nutritionStats() {
+            const matches = String(this.form.height_weight_raw || "").match(/(\d+(?:\.\d+)?)/g) || [];
+            const heightCm = matches[0] ? Number(matches[0]) : 175;
+            const weightKg = matches[1] ? Number(matches[1]) : 72;
+            const hMeters = heightCm > 3 ? heightCm / 100 : 1.75;
+            const bmi = hMeters > 0 ? (weightKg / (hMeters * hMeters)).toFixed(1) : null;
+            const goal = String(this.form.fitness_goal || "").toLowerCase();
+            let multiplier = 1.4;
+            let calorieGuide = "Balanced 1,850 kcal/day maintenance target";
+            if (goal.includes("weight loss")) {
+                multiplier = 1.6;
+                calorieGuide = "Deficit 1,450 kcal/day high-satiety target";
+            } else if (goal.includes("bulk") || goal.includes("gaining")) {
+                multiplier = 2.0;
+                calorieGuide = "Surplus 2,350 kcal/day lean mass target";
+            } else if (goal.includes("protein")) {
+                multiplier = 1.9;
+                calorieGuide = "High-protein 1,950 kcal/day performance target";
+            }
+            return {
+                bmi,
+                proteinTarget: Math.round(weightKg * multiplier),
+                calorieGuide,
+            };
         },
     },
     mounted() {
@@ -344,13 +644,41 @@ export default {
             this.notice = msg;
             this.noticeError = isError;
         },
+        selectCalculatorPlan(plan) {
+            this.selectedPlanCode = plan.code;
+            if (plan.days) {
+                this.form.duration_days = Math.min(this.sliderMax, Math.max(this.sliderMin, Number(plan.days)));
+            }
+        },
+        setMealsPerDay(val) {
+            this.form.meals_per_day = val;
+            if (String(val).includes("2")) {
+                this.form.meal_slot = "Lunch & Dinner";
+            } else if (this.form.meal_slot === "Lunch & Dinner") {
+                this.form.meal_slot = "Lunch";
+            }
+        },
+        setDays(days) {
+            this.form.duration_days = Math.min(this.sliderMax, Math.max(this.sliderMin, Number(days)));
+        },
+        stepDays(delta) {
+            this.setDays(Number(this.form.duration_days || this.sliderMin) + delta);
+        },
+        applyDefaultPromo() {
+            this.form.promo_code = this.settings.promo_code || "PURPLE15";
+        },
+        scrollToForm() {
+            this.$refs.onboardingFormCard?.scrollIntoView({ behavior: "smooth", block: "start" });
+        },
         async loadConfig() {
             const res = await axios.get("frontend/meal-subscriptions/config");
             this.settings = res.data.data.settings || {};
             this.plans = res.data.data.plans || [];
             this.rotatingMenu = res.data.data.rotating_menu || [];
-            if (this.settings.default_trial_days) {
-                this.form.duration_days = this.settings.default_trial_days;
+            const preferred = this.displayPlans.find((p) => p.code === "monthly") || this.displayPlans[0];
+            if (preferred) {
+                this.selectedPlanCode = preferred.code;
+                this.form.duration_days = preferred.days || this.settings.default_trial_days || 24;
             }
         },
         async loadMySubscriptions() {
@@ -366,15 +694,16 @@ export default {
             try {
                 const fd = new FormData();
                 Object.entries(this.form).forEach(([k, v]) => {
-                    if (v !== null && v !== undefined) fd.append(k, v);
+                    if (v !== null && v !== undefined && v !== "") fd.append(k, v);
                 });
+                fd.append("plan_code", this.selectedPlanCode || "");
                 if (this.proofFile) {
                     fd.append("payment_proof", this.proofFile);
                 }
                 const res = await axios.post("frontend/meal-subscriptions/onboard", fd);
                 this.flash(
                     this.form.payment_method === "gateway"
-                        ? "Subscription activated via gateway!"
+                        ? "Subscription activated via Fit Panther gateway!"
                         : "Onboarding submitted! Admin will verify your UPI QR payment shortly."
                 );
                 if (this.logged) {

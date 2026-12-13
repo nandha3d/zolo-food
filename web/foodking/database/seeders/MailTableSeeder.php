@@ -27,7 +27,7 @@ class MailTableSeeder extends Seeder
             'mail_username'   => $envService->getValue('DEMO') ? 'noreply@food.animazon.in' : '',
             'mail_password'   => $envService->getValue('DEMO') ? '' : '',
             'mail_encryption' => $envService->getValue('DEMO') ? 'ssl' : '',
-            'mail_from_name'  => $envService->getValue('DEMO') ? 'Zolo Food' : '',
+            'mail_from_name'  => $envService->getValue('DEMO') ? 'Fit Panther' : '',
             'mail_from_email' => $envService->getValue('DEMO') ? 'noreply@food.animazon.in' : ''
         ]);
 
@@ -38,7 +38,7 @@ class MailTableSeeder extends Seeder
             'MAIL_USERNAME'     => $envService->getValue('DEMO') ? 'noreply@food.animazon.in' : '',
             'MAIL_PASSWORD'     => $envService->getValue('DEMO') ? '' : '',
             'MAIL_ENCRYPTION'   => $envService->getValue('DEMO') ? 'ssl' : '',
-            'MAIL_FROM_NAME'    => $envService->getValue('DEMO') ? 'Zolo Food' : '',
+            'MAIL_FROM_NAME'    => $envService->getValue('DEMO') ? 'Fit Panther' : '',
             'MAIL_FROM_ADDRESS' => $envService->getValue('DEMO') ? 'noreply@food.animazon.in' : ''
         ]);
         Artisan::call('optimize:clear');

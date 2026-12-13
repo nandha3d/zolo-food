@@ -29,11 +29,13 @@ module.exports = {
               "lab": ["'Lab'"]
           },
           colors: {
-              "heading": "#1F1F39",
+              "heading": "#1A0B2E",
               "paragraph": "#6E7191",
               "placeholder": "#A0A3BD",
-              "primary": "rgb(255 0 107 / <alpha-value>)",
-              "primary-light": "rgb(220 234 255 / <alpha-value>)",
+              "primary": "rgb(91 33 182 / <alpha-value>)",
+              "primary-light": "rgb(245 240 255 / <alpha-value>)",
+              "accent-gold": "#FACC15",
+              "deep-purple": "#2A0845",
           },
           boxShadow: {
               "sidebar": "15px 0px 25px 0px rgba(0, 0, 0, 0.08)",

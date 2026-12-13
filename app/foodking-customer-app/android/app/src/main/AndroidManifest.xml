@@ -9,7 +9,7 @@
 
 
    <application
-        android:label="Zolo Food"
+        android:label="Fit Panther"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
         <activity

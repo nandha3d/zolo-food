@@ -38,15 +38,17 @@ class MealPlanController extends GetxController {
     text: 'VOC Park Road, Erode 638001',
   );
   final TextEditingController utrCtrl = TextEditingController();
+  final TextEditingController promoCodeCtrl = TextEditingController();
 
-  String selectedPlanCode = 'trial';
+  String selectedPlanCode = 'monthly';
   String selectedGender = 'MALE';
   String selectedGoal = 'Hitting my daily protein requirement';
   String selectedPreference = 'Non-Veg';
   List<String> selectedMedicalConditions = ['Nothing'];
   DateTime selectedStartDate = DateTime.now().add(const Duration(days: 1));
   String selectedMealsPerDay = '1 Meal/Day';
-  String selectedDuration = '4 Days';
+  String selectedDuration = '24 Days';
+  int customDays = 24;
   String selectedMealType = 'Lunch';
   String selectedPaymentMethod = 'upi_qr';
   XFile? selectedProofFile;
@@ -68,6 +70,28 @@ class MealPlanController extends GetxController {
       (settings['dinner_delivery_window'] ?? '7:00 PM - 9:00 PM').toString();
   String get upiId => (settings['upi_id'] ?? 'fitpanther@upi').toString();
   String get upiQrUrl => (settings['upi_qr_url'] ?? '').toString();
+  String get promoBannerText =>
+      (settings['promo_banner_text'] ??
+              'Get 15% off your first order! Use code:')
+          .toString();
+  String get promoCodeExpected =>
+      (settings['promo_code'] ?? 'PURPLE15').toString();
+  int get promoDiscountPercent =>
+      int.tryParse('${settings['promo_discount_percent'] ?? 15}') ?? 15;
+  int get sliderMinDays =>
+      int.tryParse('${settings['slider_min_days'] ?? 1}') ?? 1;
+  int get sliderMaxDays =>
+      int.tryParse('${settings['slider_max_days'] ?? 90}') ?? 90;
+  int get deliveryRadiusKm =>
+      int.tryParse('${settings['delivery_radius_km'] ?? 20}') ?? 20;
+  String get supportPhone =>
+      (settings['support_phone'] ?? '+91 91765 43210').toString();
+  String get supportEmail =>
+      (settings['support_email'] ?? 'nutrition@fitpanther.com').toString();
+  String get kitchenAddress =>
+      (settings['kitchen_address'] ??
+              '789 Perundurai Road, Erode, Tamil Nadu 638011')
+          .toString();
 
   int get defaultTrialDays =>
       int.tryParse('${settings['default_trial_days'] ?? 4}') ?? 4;
@@ -80,10 +104,8 @@ class MealPlanController extends GetxController {
     return mySubscriptions.first;
   }
 
-  int get computedDurationDays {
-    final m = RegExp(r'(\d+)').firstMatch(selectedDuration);
-    return int.tryParse(m?.group(1) ?? '4') ?? defaultTrialDays;
-  }
+  int get computedDurationDays =>
+      customDays.clamp(sliderMinDays, sliderMaxDays);
 
   int get computedMealsPerDay =>
       selectedMealType == 'Lunch & Dinner' || selectedMealsPerDay.contains('2')
@@ -92,6 +114,9 @@ class MealPlanController extends GetxController {
 
   int get computedTotalMeals => computedDurationDays * computedMealsPerDay;
 
+  double get baselineRatePerMeal =>
+      double.tryParse('${settings['trial_rate_per_meal'] ?? 250}') ?? 250;
+
   double get computedRatePerMeal {
     for (final p in plans) {
       if (p['code'] == selectedPlanCode) {
@@ -99,13 +124,95 @@ class MealPlanController extends GetxController {
         if (rate != null && rate > 0) return rate;
       }
     }
-    if (selectedPlanCode == 'trial') return 250;
-    if (computedDurationDays >= 30) return 200;
-    if (computedDurationDays >= 14) return 210;
-    return 220;
+    if (selectedPlanCode == 'trial' || computedDurationDays <= 4) {
+      return double.tryParse('${settings['trial_rate_per_meal'] ?? 250}') ?? 250;
+    }
+    if (computedDurationDays >= 24) {
+      return double.tryParse('${settings['monthly_rate_per_meal'] ?? 200}') ?? 200;
+    }
+    if (computedDurationDays >= 14) {
+      return double.tryParse('${settings['biweekly_rate_per_meal'] ?? 210}') ?? 210;
+    }
+    return double.tryParse('${settings['weekly_rate_per_meal'] ?? 220}') ?? 220;
   }
 
-  double get computedTotalAmount => computedTotalMeals * computedRatePerMeal;
+  double get computedGrossAmount => computedTotalMeals * computedRatePerMeal;
+
+  double get computedPromoDiscount {
+    final code = promoCodeCtrl.text.trim().toUpperCase();
+    final expected = promoCodeExpected.trim().toUpperCase();
+    if (code.isNotEmpty && code == expected && promoDiscountPercent > 0) {
+      return (computedGrossAmount * promoDiscountPercent / 100).roundToDouble();
+    }
+    return 0;
+  }
+
+  double get computedTotalAmount =>
+      (computedGrossAmount - computedPromoDiscount).clamp(0, double.infinity);
+
+  double get computedSavingsAmount {
+    final tierSavings =
+        ((baselineRatePerMeal - computedRatePerMeal) * computedTotalMeals)
+            .clamp(0, double.infinity);
+    return tierSavings + computedPromoDiscount;
+  }
+
+  String get selectedPlanTitle {
+    for (final p in plans) {
+      if (p['code'] == selectedPlanCode) {
+        return (p['name'] ?? 'Fit Panther Plan').toString();
+      }
+    }
+    return 'Monthly Plan';
+  }
+
+  double? get estimatedBmi {
+    final nums = RegExp(r'(\d+(?:\.\d+)?)')
+        .allMatches(heightWeightCtrl.text)
+        .map((m) => double.tryParse(m.group(1) ?? ''))
+        .whereType<double>()
+        .toList();
+    if (nums.length < 2) return null;
+    final hMeters = nums[0] > 3 ? nums[0] / 100.0 : nums[0];
+    if (hMeters <= 0) return null;
+    return nums[1] / (hMeters * hMeters);
+  }
+
+  int get dailyProteinTargetG {
+    final nums = RegExp(r'(\d+(?:\.\d+)?)')
+        .allMatches(heightWeightCtrl.text)
+        .map((m) => double.tryParse(m.group(1) ?? ''))
+        .whereType<double>()
+        .toList();
+    final weight = nums.length >= 2 ? nums[1] : 72.0;
+    final goal = selectedGoal.toLowerCase();
+    var mult = 1.5;
+    if (goal.contains('weight loss')) {
+      mult = 1.6;
+    } else if (goal.contains('bulk') || goal.contains('gaining')) {
+      mult = 2.0;
+    } else if (goal.contains('protein')) {
+      mult = 1.9;
+    }
+    return (weight * mult).round();
+  }
+
+  String get calorieGuide {
+    final goal = selectedGoal.toLowerCase();
+    if (goal.contains('weight loss')) {
+      return 'Deficit ~1,450 kcal/day fat-burn macro split';
+    }
+    if (goal.contains('bulk') || goal.contains('gaining')) {
+      return 'Surplus ~2,350 kcal/day lean muscle macro split';
+    }
+    if (goal.contains('protein')) {
+      return 'High-Protein ~1,950 kcal/day performance split';
+    }
+    return 'Balanced ~1,850 kcal/day clean eating split';
+  }
+
+  List<Map<String, dynamic>> get todayMenuHighlights =>
+      rotatingMenu.take(5).toList();
 
   @override
   void onInit() {
@@ -131,15 +238,18 @@ class MealPlanController extends GetxController {
   void selectPlan(Map<String, dynamic> plan) {
     selectedPlanCode = (plan['code'] ?? 'trial').toString();
     final days = int.tryParse('${plan['days'] ?? 4}') ?? 4;
-    if (days <= 4) {
-      selectedDuration = '$days Days';
-    } else if (days <= 7) {
-      selectedDuration = '7 Days';
-    } else if (days <= 14) {
-      selectedDuration = '14 Days';
-    } else {
-      selectedDuration = '30 Days';
-    }
+    setDurationDays(days);
+  }
+
+  void setDurationDays(int days) {
+    final clamped = days.clamp(sliderMinDays, sliderMaxDays);
+    customDays = clamped;
+    selectedDuration = '$clamped Days';
+    update();
+  }
+
+  void applyDefaultPromo() {
+    promoCodeCtrl.text = promoCodeExpected;
     update();
   }
 
@@ -232,6 +342,20 @@ class MealPlanController extends GetxController {
             (e) => Map<String, dynamic>.from(e as Map),
           ),
         );
+        if (plans.isNotEmpty) {
+          final hasCurrent =
+              plans.any((p) => p['code'] == selectedPlanCode);
+          if (!hasCurrent) {
+            final pref = plans.firstWhere(
+              (p) => p['code'] == 'monthly',
+              orElse: () => plans.first,
+            );
+            selectedPlanCode = (pref['code'] ?? 'monthly').toString();
+            final d = int.tryParse('${pref['days'] ?? 24}') ?? 24;
+            customDays = d.clamp(sliderMinDays, sliderMaxDays);
+            selectedDuration = '$customDays Days';
+          }
+        }
       }
     } catch (_) {
       // keep silent; UI shows retry
@@ -322,13 +446,17 @@ class MealPlanController extends GetxController {
         'medical_conditions': medicalStr,
         'start_date': startStr,
         'meal_plan': selectedMealsPerDay,
-        'duration': selectedDuration,
+        'duration': '$computedDurationDays Days',
+        'duration_days': '$computedDurationDays',
         'meal_slot': selectedMealType,
         'delivery_address': addressCtrl.text.trim(),
         'plan_code': selectedPlanCode,
         'is_trial': selectedPlanCode == 'trial' ? '1' : '0',
         'payment_method': selectedPaymentMethod,
       };
+      if (promoCodeCtrl.text.trim().isNotEmpty) {
+        fields['promo_code'] = promoCodeCtrl.text.trim().toUpperCase();
+      }
       if (selectedPaymentMethod == 'gateway') {
         fields['payment_reference'] =
             'APP-GW-${DateTime.now().millisecondsSinceEpoch}';
@@ -459,7 +587,7 @@ class MealPlanController extends GetxController {
     int subscriptionId, {
     required String skipDate,
     required String mealSlot,
-    String reason = 'Skipped from Zolo Food mobile app',
+    String reason = 'Skipped from Fit Panther mobile app',
   }) async {
     submitting = true;
     update();

@@ -22,7 +22,7 @@ class PageTableSeeder extends Seeder
                 [
                     'title'           => 'Cookies Policy',
                     'slug'            => 'cookies-policy',
-                    'description'     => "This Cookies Policy explains how Zolo Food (“us”, “we” or “our”) collects, uses, stores, shares and uses cookies on its website. We provide information on how cookies and similar technologies work, their purpose, use, and duration, how We process and store them, and how you can control them. You can also find all the necessary information regarding your rights on the use of Cookies on this website and how you can exercise them.
+                    'description'     => "This Cookies Policy explains how Fit Panther (“us”, “we” or “our”) collects, uses, stores, shares and uses cookies on its website. We provide information on how cookies and similar technologies work, their purpose, use, and duration, how We process and store them, and how you can control them. You can also find all the necessary information regarding your rights on the use of Cookies on this website and how you can exercise them.
 
 COOKIES AND SIMILAR TECHNOLOGIES
 
@@ -61,7 +61,7 @@ Session cookies are temporary cookies and are automatically deleted when the use
 
 HOW TO CONTROL COOKIES ON THIS WEBSITE
 
-Zolo Food will only set cookies after you have provided your consent to the use of cookies through the cookies banner upon your visit to our website. For Necessary cookies, we do not need your consent.
+Fit Panther will only set cookies after you have provided your consent to the use of cookies through the cookies banner upon your visit to our website. For Necessary cookies, we do not need your consent.
 
 You have the right to withdraw your consent or change your preferences regarding the use of cookies at any time. You can do this by accessing our Cookies banner through the “Cookie Settings” button.
 
@@ -79,7 +79,7 @@ If you have a concern about the way we are collecting or using cookies, you shou
                 [
                     'title'           => 'About Us',
                     'slug'            => 'about-us',
-                    'description'     => "Who We Are: Zolo Food is a modern restaurant ordering and food delivery platform built to connect hungry guests with fresh, hot meals delivered fast. Our Goal: We focus on delivering high-quality, great-tasting food with seamless online ordering, live order tracking, and reliable doorstep delivery.",
+                    'description'     => "Who We Are: Fit Panther is a modern macro-counted healthy meal subscription and food delivery platform built to connect customers with fresh, chef-cooked meals delivered fast. Our Goal: We focus on delivering high-quality, great-tasting food with seamless online ordering, live order tracking, and reliable doorstep delivery.",
                     'menu_section_id' => 2,
                     'template_id'     => 0,
                     'status'          => Status::ACTIVE,
@@ -89,7 +89,7 @@ If you have a concern about the way we are collecting or using cookies, you shou
                 [
                     'title'           => 'Contact Us',
                     'slug'            => 'contact-us',
-                    'description'     => "Every day, more than 1000 guests visit Zolo Food restaurants around the city. And they do so because our restaurants are known for serving high-quality, great-tasting, and affordable food. Our commitment to premium ingredients, signature recipes, and friendly dining experiences is what has defined our brand for more than 5 successful years.",
+                    'description'     => "Every day, more than 1000 guests visit Fit Panther kitchens and order daily healthy meals around the city. And they do so because our kitchens are known for serving high-quality, great-tasting, macro-counted food. Our commitment to premium ingredients, signature recipes, and health-focused dining experiences is what has defined our brand.",
                     'menu_section_id' => 2,
                     'template_id'     => 1,
                     'status'          => Status::ACTIVE,

@@ -23,10 +23,10 @@ class SocialMediaTableSeeder extends Seeder
         $envService = new EnvEditor();
 
         Settings::group('social_media')->set([
-            'social_media_facebook'  => $envService->getValue('DEMO') ? 'https://www.facebook.com/zolofood/' : '',
-            'social_media_youtube'   => $envService->getValue('DEMO') ? 'https://www.youtube.com/@zolofood' : '',
-            'social_media_instagram' => $envService->getValue('DEMO') ? 'https://www.instagram.com/zolofood' : '',
-            'social_media_twitter'   => $envService->getValue('DEMO') ? 'https://twitter.com/zolofood' : ''
+            'social_media_facebook'  => $envService->getValue('DEMO') ? 'https://www.facebook.com/fitpanther/' : '',
+            'social_media_youtube'   => $envService->getValue('DEMO') ? 'https://www.youtube.com/@fitpanther' : '',
+            'social_media_instagram' => $envService->getValue('DEMO') ? 'https://www.instagram.com/fitpanther' : '',
+            'social_media_twitter'   => $envService->getValue('DEMO') ? 'https://twitter.com/fitpanther' : ''
         ]);
     }
 }

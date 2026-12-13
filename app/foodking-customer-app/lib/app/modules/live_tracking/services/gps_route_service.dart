@@ -255,7 +255,7 @@ class GpsRouteService {
     canvas.drawCircle(
       center,
       50,
-      Paint()..color = const Color(0x33FF006B),
+      Paint()..color = const Color(0x335B21B6),
     );
     canvas.drawCircle(
       center,
@@ -265,7 +265,7 @@ class GpsRouteService {
     canvas.drawCircle(
       center,
       30,
-      Paint()..color = const Color(0xFFFF006B),
+      Paint()..color = const Color(0xFF5B21B6),
     );
 
     final path = Path()

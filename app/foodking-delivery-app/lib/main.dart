@@ -49,7 +49,7 @@ void main() async {
       designSize: const Size(360, 800),
       builder: ((context, child) => GetMaterialApp(
         debugShowCheckedModeBanner: false,
-        title: "Zolo Food Delivery",
+        title: "Fit Panther Delivery",
         translations: Languages(),
         theme: ThemeData(useMaterial3: false),
         locale: langValue,

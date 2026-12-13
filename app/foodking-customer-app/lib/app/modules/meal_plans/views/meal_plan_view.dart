@@ -4,6 +4,7 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:get/get.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:url_launcher/url_launcher.dart';
 import '../../../../util/constant.dart';
 import '../../../../util/style.dart';
 import '../../auth/views/login_view.dart';
@@ -19,6 +20,7 @@ class MealPlanView extends StatefulWidget {
 }
 
 class _MealPlanViewState extends State<MealPlanView> {
+  final GlobalKey _formSectionKey = GlobalKey();
   static const List<String> _goals = [
     'Weight Loss',
     'Hitting my daily protein requirement',
@@ -41,12 +43,7 @@ class _MealPlanViewState extends State<MealPlanView> {
     'Gastric / Acidity / Ulcer Problems',
   ];
 
-  static const List<String> _durations = [
-    '4 Days',
-    '7 Days',
-    '14 Days',
-    '30 Days',
-  ];
+  static const List<int> _quickDayPresets = [4, 7, 14, 24, 30, 60];
 
   static const List<String> _dayNames = [
     '',
@@ -105,7 +102,7 @@ class _MealPlanViewState extends State<MealPlanView> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'FitPanther Meal Plans',
+                      'Fit Panther Meal Plans',
                       style: fontBoldWithColorBlack.copyWith(fontSize: 15.sp),
                     ),
                     Text(
@@ -189,111 +186,26 @@ class _MealPlanViewState extends State<MealPlanView> {
     );
   }
 
-  // ---------------- TAB 1: SUBSCRIBE & ONBOARD ----------------
+  // ---------------- TAB 1: FITPANTHER CALCULATOR & SUBSCRIBE ----------------
   Widget _buildSubscribeTab(BuildContext context, MealPlanController c) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
+        _buildPromoBar(c),
+        SizedBox(height: 10.h),
+        _buildPriceCalculatorCard(c),
+        SizedBox(height: 12.h),
+        _buildNutritionInsightCard(c),
+        SizedBox(height: 12.h),
+        _buildTodayMenuCarousel(c),
+        SizedBox(height: 12.h),
         _buildInfoBanner(c),
         SizedBox(height: 12.h),
-        Text('Choose Plan Tier', style: fontBoldWithColorBlack),
-        SizedBox(height: 8.h),
-        if (c.configLoading && c.plans.isEmpty)
-          const Center(child: Padding(
-            padding: EdgeInsets.all(16),
-            child: CircularProgressIndicator(),
-          ))
-        else
-          SizedBox(
-            height: 112.h,
-            child: ListView.separated(
-              scrollDirection: Axis.horizontal,
-              itemCount: c.plans.length,
-              separatorBuilder: (ctx, i) => SizedBox(width: 10.w),
-              itemBuilder: (_, idx) {
-                final plan = c.plans[idx];
-                final selected = c.selectedPlanCode == plan['code'];
-                return GestureDetector(
-                  onTap: () => c.selectPlan(plan),
-                  child: Container(
-                    width: 152.w,
-                    padding: EdgeInsets.all(10.r),
-                    decoration: BoxDecoration(
-                      color: selected ? AppColor.addNewBtnColor : Colors.white,
-                      borderRadius: BorderRadius.circular(14.r),
-                      border: Border.all(
-                        color: selected
-                            ? AppColor.primaryColor
-                            : AppColor.dividerColor,
-                        width: selected ? 1.6 : 1,
-                      ),
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            Container(
-                              padding: EdgeInsets.symmetric(
-                                horizontal: 6.w,
-                                vertical: 2.h,
-                              ),
-                              decoration: BoxDecoration(
-                                color: plan['is_trial'] == true
-                                    ? AppColor.pending
-                                    : AppColor.preparing,
-                                borderRadius: BorderRadius.circular(6.r),
-                              ),
-                              child: Text(
-                                '${plan['badge'] ?? 'Plan'}',
-                                style: TextStyle(
-                                  fontSize: 9.sp,
-                                  fontWeight: FontWeight.w600,
-                                  color: plan['is_trial'] == true
-                                      ? AppColor.pendingText
-                                      : AppColor.preparingText,
-                                ),
-                              ),
-                            ),
-                            Text(
-                              '${plan['days']}d',
-                              style: fontSizeSmallGray,
-                            ),
-                          ],
-                        ),
-                        Text(
-                          '${plan['name']}',
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            fontFamily: 'Rubik',
-                            fontSize: 12.sp,
-                            fontWeight: FontWeight.w600,
-                            color: AppColor.fontColor,
-                          ),
-                        ),
-                        Text(
-                          '₹${plan['rate_per_meal']}/meal',
-                          style: TextStyle(
-                            fontFamily: 'Rubik',
-                            fontSize: 13.sp,
-                            fontWeight: FontWeight.w700,
-                            color: AppColor.primaryColor,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                );
-              },
-            ),
-          ),
-        SizedBox(height: 14.h),
-        _sectionCard(
-          title: '1. Health & Nutrition Profile (14 Fields)',
-          children: [
+        Container(
+          key: _formSectionKey,
+          child: _sectionCard(
+            title: '1. Health & Nutrition Profile (14 Fields)',
+            children: [
             _textInput('Full Name *', c.nameCtrl, hint: 'Karthik Raja'),
             SizedBox(height: 10.h),
             Row(
@@ -390,6 +302,7 @@ class _MealPlanViewState extends State<MealPlanView> {
               }).toList(),
             ),
           ],
+          ),
         ),
         SizedBox(height: 12.h),
         _sectionCard(
@@ -433,21 +346,37 @@ class _MealPlanViewState extends State<MealPlanView> {
               ),
             ),
             SizedBox(height: 10.h),
+            _label('Selected Duration: ${c.computedDurationDays} Days (Synced with Calculator)'),
+            Wrap(
+              spacing: 6.w,
+              runSpacing: 6.h,
+              children: _quickDayPresets
+                  .where((d) => d >= c.sliderMinDays && d <= c.sliderMaxDays)
+                  .map((d) {
+                    final active = c.computedDurationDays == d;
+                    return ChoiceChip(
+                      selected: active,
+                      label: Text(
+                        '$d Days',
+                        style: TextStyle(
+                          fontSize: 10.sp,
+                          fontWeight: FontWeight.w600,
+                          color: active ? Colors.white : AppColor.fontColor,
+                        ),
+                      ),
+                      selectedColor: AppColor.primaryColor,
+                      backgroundColor: AppColor.itembg,
+                      onSelected: (_) => c.setDurationDays(d),
+                    );
+                  })
+                  .toList(),
+            ),
+            SizedBox(height: 10.h),
             _label('Meal Plan'),
             _chipGroup(
               options: const ['1 Meal/Day', '2 Meal/Day'],
               selected: c.selectedMealsPerDay,
               onSelect: c.setMealsPerDay,
-            ),
-            SizedBox(height: 10.h),
-            _label('Duration'),
-            _chipGroup(
-              options: _durations,
-              selected: c.selectedDuration,
-              onSelect: (v) {
-                c.selectedDuration = v;
-                c.update();
-              },
             ),
             SizedBox(height: 10.h),
             _label('Meal Type'),
@@ -458,22 +387,24 @@ class _MealPlanViewState extends State<MealPlanView> {
             ),
             SizedBox(height: 10.h),
             _textInput(
-              'Erode Delivery Address *',
+              'Erode Delivery Address (${c.deliveryRadiusKm}km Radius) *',
               c.addressCtrl,
-              hint: 'Door No, Street, Landmark, Erode 638001',
+              hint: 'Door No, Street, Landmark, Erode 638011',
               maxLines: 2,
             ),
           ],
         ),
         SizedBox(height: 12.h),
         _buildPaymentCard(c),
+        SizedBox(height: 12.h),
+        _buildSupportCard(c),
         SizedBox(height: 14.h),
         SizedBox(
           width: double.infinity,
-          height: 48.h,
+          height: 50.h,
           child: ElevatedButton(
             style: ElevatedButton.styleFrom(
-              backgroundColor: AppColor.primaryColor,
+              backgroundColor: AppColor.accentGold,
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(14.r),
               ),
@@ -486,21 +417,730 @@ class _MealPlanViewState extends State<MealPlanView> {
                     width: 20,
                     child: CircularProgressIndicator(
                       strokeWidth: 2,
-                      color: Colors.white,
+                      color: AppColor.deepPurple,
                     ),
                   )
                 : Text(
                     c.selectedPaymentMethod == 'gateway'
-                        ? 'Pay ₹${c.computedTotalAmount.toStringAsFixed(0)} & Activate Plan'
-                        : 'Submit Plan & UPI Details (₹${c.computedTotalAmount.toStringAsFixed(0)})',
+                        ? 'PAY ₹${c.computedTotalAmount.toStringAsFixed(0)} & ACTIVATE PLAN'
+                        : 'SUBMIT PLAN & UPI DETAILS (₹${c.computedTotalAmount.toStringAsFixed(0)})',
                     style: TextStyle(
                       fontFamily: 'Rubik',
                       fontSize: 13.sp,
-                      fontWeight: FontWeight.w600,
-                      color: Colors.white,
+                      fontWeight: FontWeight.w800,
+                      color: AppColor.fontColor,
                     ),
                   ),
           ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildPromoBar(MealPlanController c) {
+    return Container(
+      width: double.infinity,
+      padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 8.h),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(12.r),
+        border: Border.all(color: AppColor.lavenderBadge),
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: Text(
+              c.promoBannerText,
+              style: TextStyle(
+                fontSize: 11.sp,
+                fontWeight: FontWeight.w600,
+                color: AppColor.fontColor,
+              ),
+            ),
+          ),
+          SizedBox(width: 8.w),
+          GestureDetector(
+            onTap: c.applyDefaultPromo,
+            child: Container(
+              padding: EdgeInsets.symmetric(horizontal: 9.w, vertical: 4.h),
+              decoration: BoxDecoration(
+                color: AppColor.accentGold,
+                borderRadius: BorderRadius.circular(6.r),
+              ),
+              child: Text(
+                c.promoCodeExpected,
+                style: TextStyle(
+                  fontSize: 10.sp,
+                  fontWeight: FontWeight.w800,
+                  color: AppColor.fontColor,
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildPriceCalculatorCard(MealPlanController c) {
+    final minD = c.sliderMinDays.toDouble();
+    final maxD = c.sliderMaxDays > c.sliderMinDays
+        ? c.sliderMaxDays.toDouble()
+        : (c.sliderMinDays + 30).toDouble();
+    final currentD = c.computedDurationDays.toDouble().clamp(minD, maxD);
+
+    return Container(
+      width: double.infinity,
+      padding: EdgeInsets.all(16.r),
+      decoration: BoxDecoration(
+        gradient: const LinearGradient(
+          colors: [AppColor.deepPurple, AppColor.deepPurpleMid],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ),
+        borderRadius: BorderRadius.circular(20.r),
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x332A0845),
+            blurRadius: 14,
+            offset: Offset(0, 6),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Center(
+            child: Column(
+              children: [
+                Text(
+                  'INTERACTIVE CALCULATOR',
+                  style: TextStyle(
+                    fontSize: 10.sp,
+                    letterSpacing: 1.5,
+                    fontWeight: FontWeight.w700,
+                    color: AppColor.accentGold,
+                  ),
+                ),
+                SizedBox(height: 3.h),
+                Text(
+                  'FITPANTHER PRICE CALCULATOR',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    fontFamily: 'Rubik',
+                    fontSize: 17.sp,
+                    fontWeight: FontWeight.w800,
+                    color: Colors.white,
+                  ),
+                ),
+                SizedBox(height: 4.h),
+                Text(
+                  'Configure your meal count & days slider to calculate your exact cost & savings.',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(fontSize: 10.5.sp, color: Colors.white70),
+                ),
+              ],
+            ),
+          ),
+          SizedBox(height: 14.h),
+          Text(
+            '1. SELECT SUBSCRIPTION FORMAT',
+            style: TextStyle(
+              fontSize: 10.5.sp,
+              fontWeight: FontWeight.w700,
+              color: Colors.white,
+            ),
+          ),
+          SizedBox(height: 8.h),
+          if (c.configLoading && c.plans.isEmpty)
+            const Center(
+              child: Padding(
+                padding: EdgeInsets.all(14),
+                child: CircularProgressIndicator(color: AppColor.accentGold),
+              ),
+            )
+          else
+            SizedBox(
+              height: 100.h,
+              child: ListView.separated(
+                scrollDirection: Axis.horizontal,
+                itemCount: c.plans.length,
+                separatorBuilder: (ctx, i) => SizedBox(width: 8.w),
+                itemBuilder: (_, idx) {
+                  final plan = c.plans[idx];
+                  final selected = c.selectedPlanCode == plan['code'];
+                  return GestureDetector(
+                    onTap: () => c.selectPlan(plan),
+                    child: Container(
+                      width: 140.w,
+                      padding: EdgeInsets.all(10.r),
+                      decoration: BoxDecoration(
+                        color: selected
+                            ? Colors.white.withOpacity(0.16)
+                            : Colors.white.withOpacity(0.06),
+                        borderRadius: BorderRadius.circular(14.r),
+                        border: Border.all(
+                          color: selected
+                              ? AppColor.accentGold
+                              : Colors.white24,
+                          width: selected ? 1.8 : 1,
+                        ),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              Container(
+                                padding: EdgeInsets.symmetric(
+                                  horizontal: 6.w,
+                                  vertical: 2.h,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: selected
+                                      ? AppColor.accentGold
+                                      : Colors.white12,
+                                  borderRadius: BorderRadius.circular(6.r),
+                                ),
+                                child: Text(
+                                  '${plan['badge'] ?? 'Plan'}',
+                                  style: TextStyle(
+                                    fontSize: 8.5.sp,
+                                    fontWeight: FontWeight.w700,
+                                    color: selected
+                                        ? AppColor.fontColor
+                                        : Colors.white,
+                                  ),
+                                ),
+                              ),
+                              Text(
+                                '${plan['days']}d',
+                                style: TextStyle(
+                                  fontSize: 10.sp,
+                                  color: Colors.white70,
+                                ),
+                              ),
+                            ],
+                          ),
+                          Text(
+                            '${plan['name']}'.toUpperCase(),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 11.sp,
+                              fontWeight: FontWeight.w700,
+                              color: Colors.white,
+                            ),
+                          ),
+                          Text(
+                            '₹${plan['rate_per_meal']}/meal',
+                            style: TextStyle(
+                              fontSize: 13.sp,
+                              fontWeight: FontWeight.w800,
+                              color: AppColor.accentGold,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  );
+                },
+              ),
+            ),
+          SizedBox(height: 14.h),
+          Text(
+            '2. MEALS PER DAY',
+            style: TextStyle(
+              fontSize: 10.5.sp,
+              fontWeight: FontWeight.w700,
+              color: Colors.white,
+            ),
+          ),
+          SizedBox(height: 8.h),
+          Row(
+            children: [
+              Expanded(
+                child: _calcMealsOptionCard(
+                  title: '1 MEAL / DAY',
+                  subtitle: 'Lunch OR Dinner',
+                  selected: c.computedMealsPerDay == 1,
+                  onTap: () => c.setMealsPerDay('1 Meal/Day'),
+                ),
+              ),
+              SizedBox(width: 8.w),
+              Expanded(
+                child: _calcMealsOptionCard(
+                  title: '2 MEALS / DAY',
+                  subtitle: 'Lunch AND Dinner',
+                  selected: c.computedMealsPerDay == 2,
+                  onTap: () => c.setMealsPerDay('2 Meal/Day'),
+                ),
+              ),
+            ],
+          ),
+          SizedBox(height: 14.h),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Expanded(
+                child: Text(
+                  '3. SUBSCRIPTION DAYS: ${c.computedDurationDays} DAYS',
+                  style: TextStyle(
+                    fontSize: 10.5.sp,
+                    fontWeight: FontWeight.w700,
+                    color: AppColor.accentGold,
+                  ),
+                ),
+              ),
+              Row(
+                children: [
+                  _dayStepBtn(
+                    Icons.remove,
+                    () => c.setDurationDays(c.computedDurationDays - 1),
+                  ),
+                  SizedBox(width: 6.w),
+                  _dayStepBtn(
+                    Icons.add,
+                    () => c.setDurationDays(c.computedDurationDays + 1),
+                  ),
+                ],
+              ),
+            ],
+          ),
+          SliderTheme(
+            data: SliderTheme.of(context).copyWith(
+              activeTrackColor: AppColor.accentGold,
+              inactiveTrackColor: Colors.white24,
+              thumbColor: AppColor.accentGold,
+              overlayColor: AppColor.accentGold.withOpacity(0.2),
+            ),
+            child: Slider(
+              min: minD,
+              max: maxD,
+              divisions: (maxD - minD).round().clamp(1, 180),
+              value: currentD,
+              onChanged: (val) => c.setDurationDays(val.round()),
+            ),
+          ),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text(
+                '${c.sliderMinDays} Days',
+                style: TextStyle(fontSize: 10.sp, color: Colors.white60),
+              ),
+              Text(
+                '${c.sliderMaxDays} Days',
+                style: TextStyle(fontSize: 10.sp, color: Colors.white60),
+              ),
+            ],
+          ),
+          SizedBox(height: 12.h),
+          Container(
+            padding: EdgeInsets.all(14.r),
+            decoration: BoxDecoration(
+              color: Colors.white.withOpacity(0.08),
+              borderRadius: BorderRadius.circular(14.r),
+              border: Border.all(color: Colors.white12),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'COST BREAKDOWN',
+                  style: TextStyle(
+                    fontSize: 10.5.sp,
+                    fontWeight: FontWeight.w800,
+                    color: AppColor.accentGold,
+                  ),
+                ),
+                SizedBox(height: 8.h),
+                _breakdownRow('SELECTED PLAN', c.selectedPlanTitle.toUpperCase()),
+                _breakdownRow(
+                  'RATE PER MEAL',
+                  '₹${c.computedRatePerMeal.toStringAsFixed(0)}',
+                ),
+                _breakdownRow('TOTAL MEALS COUNT', '${c.computedTotalMeals} MEALS'),
+                SizedBox(height: 6.h),
+                Row(
+                  children: [
+                    Expanded(
+                      child: SizedBox(
+                        height: 34.h,
+                        child: TextField(
+                          controller: c.promoCodeCtrl,
+                          onChanged: (_) => c.update(),
+                          style: TextStyle(color: Colors.white, fontSize: 11.sp),
+                          decoration: InputDecoration(
+                            hintText: 'Promo code (${c.promoCodeExpected})',
+                            hintStyle: TextStyle(
+                              color: Colors.white54,
+                              fontSize: 10.sp,
+                            ),
+                            isDense: true,
+                            filled: true,
+                            fillColor: Colors.white12,
+                            contentPadding: EdgeInsets.symmetric(
+                              horizontal: 10.w,
+                              vertical: 8.h,
+                            ),
+                            border: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(8.r),
+                              borderSide: BorderSide.none,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                    SizedBox(width: 6.w),
+                    ElevatedButton(
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: AppColor.accentGold,
+                        elevation: 0,
+                        minimumSize: Size(0, 34.h),
+                        padding: EdgeInsets.symmetric(horizontal: 12.w),
+                      ),
+                      onPressed: c.applyDefaultPromo,
+                      child: Text(
+                        'APPLY',
+                        style: TextStyle(
+                          fontSize: 10.sp,
+                          fontWeight: FontWeight.w800,
+                          color: AppColor.fontColor,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                SizedBox(height: 10.h),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Text(
+                      'TOTAL PRICE',
+                      style: TextStyle(fontSize: 11.sp, color: Colors.white70),
+                    ),
+                    Text(
+                      '₹${c.computedTotalAmount.toStringAsFixed(0)}',
+                      style: TextStyle(
+                        fontSize: 22.sp,
+                        fontWeight: FontWeight.w800,
+                        color: Colors.white,
+                      ),
+                    ),
+                  ],
+                ),
+                SizedBox(height: 4.h),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Text(
+                      'TOTAL SAVINGS',
+                      style: TextStyle(fontSize: 10.5.sp, color: Colors.white70),
+                    ),
+                    Text(
+                      '₹${c.computedSavingsAmount.toStringAsFixed(0)}',
+                      style: TextStyle(
+                        fontSize: 13.sp,
+                        fontWeight: FontWeight.w800,
+                        color: AppColor.emeraldSavings,
+                      ),
+                    ),
+                  ],
+                ),
+                SizedBox(height: 10.h),
+                SizedBox(
+                  width: double.infinity,
+                  height: 42.h,
+                  child: ElevatedButton(
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: AppColor.accentGold,
+                      elevation: 0,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(10.r),
+                      ),
+                    ),
+                    onPressed: () {
+                      final ctx = _formSectionKey.currentContext;
+                      if (ctx != null) {
+                        Scrollable.ensureVisible(
+                          ctx,
+                          duration: const Duration(milliseconds: 350),
+                        );
+                      }
+                    },
+                    child: Text(
+                      'PROCEED WITH ${c.computedTotalMeals} MEALS',
+                      style: TextStyle(
+                        fontSize: 11.5.sp,
+                        fontWeight: FontWeight.w800,
+                        color: AppColor.fontColor,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _calcMealsOptionCard({
+    required String title,
+    required String subtitle,
+    required bool selected,
+    required VoidCallback onTap,
+  }) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        padding: EdgeInsets.all(10.r),
+        decoration: BoxDecoration(
+          color: selected
+              ? Colors.white.withOpacity(0.16)
+              : Colors.white.withOpacity(0.06),
+          borderRadius: BorderRadius.circular(12.r),
+          border: Border.all(
+            color: selected ? AppColor.accentGold : Colors.white24,
+            width: selected ? 1.5 : 1,
+          ),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              title,
+              style: TextStyle(
+                fontSize: 11.sp,
+                fontWeight: FontWeight.w700,
+                color: Colors.white,
+              ),
+            ),
+            SizedBox(height: 2.h),
+            Text(
+              subtitle,
+              style: TextStyle(fontSize: 10.sp, color: Colors.white70),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _dayStepBtn(IconData icon, VoidCallback onTap) {
+    return InkWell(
+      onTap: onTap,
+      child: Container(
+        padding: EdgeInsets.all(5.r),
+        decoration: BoxDecoration(
+          color: Colors.white12,
+          borderRadius: BorderRadius.circular(6.r),
+        ),
+        child: Icon(icon, size: 15.sp, color: Colors.white),
+      ),
+    );
+  }
+
+  Widget _breakdownRow(String k, String v) {
+    return Padding(
+      padding: EdgeInsets.symmetric(vertical: 3.h),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          Text(k, style: TextStyle(fontSize: 10.sp, color: Colors.white70)),
+          Text(
+            v,
+            style: TextStyle(
+              fontSize: 10.5.sp,
+              fontWeight: FontWeight.w700,
+              color: AppColor.accentGold,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildNutritionInsightCard(MealPlanController c) {
+    final bmiStr = c.estimatedBmi != null
+        ? c.estimatedBmi!.toStringAsFixed(1)
+        : '--';
+    return _sectionCard(
+      title: 'Live Health & Macro Target',
+      children: [
+        Row(
+          children: [
+            Expanded(
+              child: Container(
+                padding: EdgeInsets.all(10.r),
+                decoration: BoxDecoration(
+                  color: AppColor.lavenderSurface,
+                  borderRadius: BorderRadius.circular(10.r),
+                ),
+                child: Column(
+                  children: [
+                    Text(
+                      bmiStr,
+                      style: TextStyle(
+                        fontSize: 18.sp,
+                        fontWeight: FontWeight.w800,
+                        color: AppColor.fontColor,
+                      ),
+                    ),
+                    Text('Estimated BMI', style: fontSizeSmallGray),
+                  ],
+                ),
+              ),
+            ),
+            SizedBox(width: 10.w),
+            Expanded(
+              child: Container(
+                padding: EdgeInsets.all(10.r),
+                decoration: BoxDecoration(
+                  color: AppColor.lavenderSurface,
+                  borderRadius: BorderRadius.circular(10.r),
+                ),
+                child: Column(
+                  children: [
+                    Text(
+                      '${c.dailyProteinTargetG}g / day',
+                      style: TextStyle(
+                        fontSize: 18.sp,
+                        fontWeight: FontWeight.w800,
+                        color: AppColor.primaryColor,
+                      ),
+                    ),
+                    Text('Protein Target', style: fontSizeSmallGray),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ),
+        SizedBox(height: 8.h),
+        Text(
+          '${c.selectedGoal} • ${c.calorieGuide}',
+          style: fontSizeSmallGray,
+        ),
+      ],
+    );
+  }
+
+  Widget _buildTodayMenuCarousel(MealPlanController c) {
+    final items = c.todayMenuHighlights;
+    if (items.isEmpty) return const SizedBox.shrink();
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Text('Today\'s Rotating Kitchen Menu', style: fontBoldWithColorBlack),
+            TextButton(
+              onPressed: () => c.setTab(2),
+              child: const Text(
+                'View All 4 Weeks',
+                style: TextStyle(color: AppColor.primaryColor),
+              ),
+            ),
+          ],
+        ),
+        SizedBox(
+          height: 92.h,
+          child: ListView.separated(
+            scrollDirection: Axis.horizontal,
+            itemCount: items.length,
+            separatorBuilder: (ctx, i) => SizedBox(width: 8.w),
+            itemBuilder: (_, idx) {
+              final m = items[idx];
+              return Container(
+                width: 185.w,
+                padding: EdgeInsets.all(10.r),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(12.r),
+                  border: Border.all(color: AppColor.dividerColor),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Text(
+                      '${m['meal_name'] ?? ''}',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: fontRegular.copyWith(fontWeight: FontWeight.w700),
+                    ),
+                    Text(
+                      '${m['meal_slot']} • ${m['meal_preference']}',
+                      style: fontSizeSmallGray,
+                    ),
+                    Text(
+                      '${m['calories_kcal']} kcal • ${m['protein_g']}g P',
+                      style: TextStyle(
+                        fontSize: 10.5.sp,
+                        fontWeight: FontWeight.w700,
+                        color: AppColor.primaryColor,
+                      ),
+                    ),
+                  ],
+                ),
+              );
+            },
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildSupportCard(MealPlanController c) {
+    final cleanPhone = c.supportPhone.replaceAll(RegExp(r'[^0-9+]'), '');
+    return _sectionCard(
+      title: 'Support & ${c.deliveryRadiusKm}km Erode Delivery Zone',
+      children: [
+        Text('Kitchen: ${c.kitchenAddress}', style: fontSizeSmallGray),
+        SizedBox(height: 4.h),
+        Text(
+          'Nutritionist Email: ${c.supportEmail}',
+          style: fontSizeSmallGray,
+        ),
+        SizedBox(height: 8.h),
+        Row(
+          children: [
+            Expanded(
+              child: OutlinedButton.icon(
+                onPressed: () => launchUrl(
+                  Uri.parse('tel:$cleanPhone'),
+                  mode: LaunchMode.externalApplication,
+                ),
+                icon: Icon(Icons.call, size: 15.sp, color: AppColor.primaryColor),
+                label: Text(
+                  c.supportPhone,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(fontSize: 10.5.sp, color: AppColor.fontColor),
+                ),
+              ),
+            ),
+            SizedBox(width: 8.w),
+            Expanded(
+              child: OutlinedButton.icon(
+                onPressed: () => launchUrl(
+                  Uri.parse('https://wa.me/${cleanPhone.replaceAll('+', '')}'),
+                  mode: LaunchMode.externalApplication,
+                ),
+                icon: Icon(Icons.chat, size: 15.sp, color: AppColor.emeraldSavings),
+                label: Text(
+                  'WhatsApp Order',
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(fontSize: 10.5.sp, color: AppColor.fontColor),
+                ),
+              ),
+            ),
+          ],
         ),
       ],
     );
@@ -511,7 +1151,7 @@ class _MealPlanViewState extends State<MealPlanView> {
       padding: EdgeInsets.all(12.r),
       decoration: BoxDecoration(
         gradient: const LinearGradient(
-          colors: [Color(0xff1F1F39), Color(0xff34234E)],
+          colors: [Color(0xff2A0845), Color(0xff5B21B6)],
         ),
         borderRadius: BorderRadius.circular(14.r),
       ),
@@ -644,7 +1284,7 @@ class _MealPlanViewState extends State<MealPlanView> {
         ] else ...[
           SizedBox(height: 10.h),
           Text(
-            'Pays via Zolo Food Online Gateway and immediately activates your daily meal schedule.',
+            'Pays via Fit Panther Online Gateway and immediately activates your daily meal schedule.',
             style: fontSizeSmallGray,
           ),
         ],
