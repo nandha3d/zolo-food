@@ -215,6 +215,18 @@ class MealPlanController extends GetxController {
   List<Map<String, dynamic>> get todayMenuHighlights =>
       rotatingMenu.take(5).toList();
 
+  List<Map<String, dynamic>> get uniquePlannerDishes {
+    final seen = <String>{};
+    final out = <Map<String, dynamic>>[];
+    for (final m in rotatingMenu) {
+      final key = '${m['meal_name']}|${m['meal_preference']}';
+      if (seen.add(key)) {
+        out.add(m);
+      }
+    }
+    return out;
+  }
+
   @override
   void onInit() {
     super.onInit();
@@ -681,6 +693,80 @@ class MealPlanController extends GetxController {
       }
     } catch (e) {
       customSnackbar('ERROR'.tr, 'Update failed: $e', AppColor.error);
+    } finally {
+      submitting = false;
+      update();
+    }
+  }
+
+  Future<void> customizePlannerMeal(
+    int subscriptionId, {
+    required int deliveryId,
+    int? rotatingMenuId,
+    String? notes,
+  }) async {
+    submitting = true;
+    update();
+    try {
+      final resp = await http.post(
+        Uri.parse(APIList.mealSubscriptionPlannerCustomize(subscriptionId)),
+        headers: _headers(includeAuth: true),
+        body: json.encode({
+          'delivery_id': deliveryId,
+          if (rotatingMenuId != null) 'rotating_menu_id': rotatingMenuId,
+          'customization_notes': notes ?? '',
+        }),
+      );
+      final decoded = json.decode(resp.body) as Map<String, dynamic>;
+      if (resp.statusCode == 200) {
+        await fetchMySubscriptions();
+        customSnackbar(
+          'SUCCESS'.tr,
+          (decoded['message'] ?? 'Meal updated in your planner.').toString(),
+          AppColor.success,
+        );
+      } else {
+        customSnackbar(
+          'ERROR'.tr,
+          (decoded['message'] ?? 'Cutoff passed for this slot.').toString(),
+          AppColor.error,
+        );
+      }
+    } catch (e) {
+      customSnackbar('ERROR'.tr, 'Could not customize meal: $e', AppColor.error);
+    } finally {
+      submitting = false;
+      update();
+    }
+  }
+
+  Future<void> autoPlanSchedule(int subscriptionId, String strategy) async {
+    submitting = true;
+    update();
+    try {
+      final resp = await http.post(
+        Uri.parse(APIList.mealSubscriptionAutoPlan(subscriptionId)),
+        headers: _headers(includeAuth: true),
+        body: json.encode({'strategy': strategy}),
+      );
+      final decoded = json.decode(resp.body) as Map<String, dynamic>;
+      if (resp.statusCode == 200) {
+        await fetchMySubscriptions();
+        customSnackbar(
+          'SUCCESS'.tr,
+          (decoded['message'] ?? 'Meal planner updated for your goal.')
+              .toString(),
+          AppColor.success,
+        );
+      } else {
+        customSnackbar(
+          'ERROR'.tr,
+          (decoded['message'] ?? 'Could not auto-plan meals.').toString(),
+          AppColor.error,
+        );
+      }
+    } catch (e) {
+      customSnackbar('ERROR'.tr, 'Auto-plan failed: $e', AppColor.error);
     } finally {
       submitting = false;
       update();

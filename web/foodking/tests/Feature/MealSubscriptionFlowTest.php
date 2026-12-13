@@ -371,4 +371,134 @@ class MealSubscriptionFlowTest extends TestCase
             ->assertJsonPath('data.meal_name', 'Foxtail Millet Pulao & Paneer')
             ->assertJsonPath('data.protein_g', 28);
     }
+
+    public function test_meal_planner_dish_swap_cutoff_and_goal_auto_plan(): void
+    {
+        $headers = ['x-api-key' => $this->apiKey];
+
+        $defaultDish = \App\Models\RotatingMenuSchedule::create([
+            'week_number'     => 1,
+            'day_of_week'     => 1,
+            'meal_slot'       => 'Lunch',
+            'meal_preference' => 'Non-Veg',
+            'meal_name'       => 'Chettinad Chicken & Red Rice',
+            'calories_kcal'   => 480,
+            'protein_g'       => 32,
+            'carbs_g'         => 48,
+            'fat_g'           => 14,
+            'fiber_g'         => 7,
+            'status'          => Status::ACTIVE,
+        ]);
+
+        $swapDish = \App\Models\RotatingMenuSchedule::create([
+            'week_number'     => 2,
+            'day_of_week'     => 3,
+            'meal_slot'       => 'Lunch',
+            'meal_preference' => 'Non-Veg',
+            'meal_name'       => 'Peri Peri Chicken & Foxtail Millet',
+            'calories_kcal'   => 510,
+            'protein_g'       => 44,
+            'carbs_g'         => 42,
+            'fat_g'           => 13,
+            'fiber_g'         => 8,
+            'status'          => Status::ACTIVE,
+        ]);
+
+        // Force past-cutoff timestamp today in IST (10:15 AM > 09:30 AM default lunch cutoff)
+        Carbon::setTestNow(Carbon::parse('2026-12-14 10:15:00', MealSubscriptionService::TZ));
+
+        $customer = User::create([
+            'name'     => 'Karthik Raja',
+            'email'    => 'karthik@example.com',
+            'username' => 'karthik99',
+            'phone'    => '9842209988',
+            'password' => Hash::make('123456'),
+            'status'   => Status::ACTIVE,
+        ]);
+        $customer->assignRole('Customer');
+
+        $onboardRes = $this->actingAs($customer, 'sanctum')->postJson('/api/frontend/meal-subscriptions/onboard', [
+            'name'             => 'Karthik Raja',
+            'email'            => 'karthik@example.com',
+            'phone'            => '9842209988',
+            'plan_code'        => 'trial',
+            'meal_preference'  => 'Non-Veg',
+            'meals_per_day'    => 1,
+            'duration_days'    => 4,
+            'meal_slot'        => 'Lunch',
+            'start_date'       => '2026-12-14',
+            'delivery_address' => 'Perundurai Road, Erode',
+            'payment_method'   => 'gateway',
+            'utr_reference'    => 'TEST-PLANNER-01',
+        ], $headers);
+
+        $onboardRes->assertStatus(201);
+        $subId = (int) $onboardRes->json('data.id');
+        $deliveries = $onboardRes->json('data.daily_deliveries');
+        $this->assertNotEmpty($deliveries);
+
+        $todayDelivery = collect($deliveries)->firstWhere('delivery_date', '2026-12-14');
+        $futureDelivery = collect($deliveries)->firstWhere('delivery_date', '2026-12-15');
+        $this->assertNotNull($todayDelivery);
+        $this->assertNotNull($futureDelivery);
+        $this->assertNotEmpty($futureDelivery['planned_meal_name']);
+
+        // 1. Customer cannot swap today's lunch after 09:30 AM cutoff
+        $cutoffFail = $this->actingAs($customer, 'sanctum')->postJson(
+            "/api/frontend/meal-subscriptions/{$subId}/planner/customize",
+            [
+                'delivery_id'      => $todayDelivery['id'],
+                'rotating_menu_id' => $swapDish->id,
+            ],
+            $headers
+        );
+        $cutoffFail->assertStatus(422);
+
+        // 2. Customer CAN swap tomorrow's meal + attach cooking note
+        $swapRes = $this->actingAs($customer, 'sanctum')->postJson(
+            "/api/frontend/meal-subscriptions/{$subId}/planner/customize",
+            [
+                'delivery_id'         => $futureDelivery['id'],
+                'rotating_menu_id'    => $swapDish->id,
+                'customization_notes' => 'Less spice, extra lime',
+            ],
+            $headers
+        );
+        $swapRes->assertStatus(200);
+        $updatedFuture = collect($swapRes->json('data.daily_deliveries'))->firstWhere('id', $futureDelivery['id']);
+        $this->assertSame('Peri Peri Chicken & Foxtail Millet', $updatedFuture['planned_meal_name']);
+        $this->assertSame('Less spice, extra lime', $updatedFuture['customization_notes']);
+        $this->assertTrue((bool) $updatedFuture['is_customized']);
+
+        // 3. Customer 1-click Auto-Plan (high_protein) rotates across top high-protein dishes for future days
+        $autoRes = $this->actingAs($customer, 'sanctum')->postJson(
+            "/api/frontend/meal-subscriptions/{$subId}/planner/auto-plan",
+            ['strategy' => 'high_protein'],
+            $headers
+        );
+        $autoRes->assertStatus(200);
+        $autoDeliveries = collect($autoRes->json('data.daily_deliveries'));
+        $autoDay2 = $autoDeliveries->firstWhere('delivery_date', '2026-12-15');
+        $autoDay3 = $autoDeliveries->firstWhere('delivery_date', '2026-12-16');
+        $this->assertSame('Goal Planner: High Protein', $autoDay2['customization_notes']);
+        $this->assertSame('Peri Peri Chicken & Foxtail Millet', $autoDay3['planned_meal_name']);
+        $this->assertSame('Goal Planner: High Protein', $autoDay3['customization_notes']);
+
+        // 4. Admin can override even today's past-cutoff box & swap dish + note
+        $adminSwap = $this->actingAs($this->admin, 'sanctum')->postJson(
+            "/api/admin/meal-subscriptions/{$subId}/planner/customize",
+            [
+                'delivery_id'         => $todayDelivery['id'],
+                'rotating_menu_id'    => $defaultDish->id,
+                'customization_notes' => 'Pack lukewarm per trainer call',
+            ],
+            $headers
+        );
+        $adminSwap->assertStatus(200);
+        $updatedToday = collect($adminSwap->json('data.daily_deliveries'))->firstWhere('id', $todayDelivery['id']);
+        $this->assertSame('Chettinad Chicken & Red Rice', $updatedToday['planned_meal_name']);
+        $this->assertSame('Pack lukewarm per trainer call', $updatedToday['customization_notes']);
+
+        Carbon::setTestNow();
+    }
 }

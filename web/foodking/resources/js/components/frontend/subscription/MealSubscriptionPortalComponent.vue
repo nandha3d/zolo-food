@@ -444,22 +444,146 @@
                             </div>
                         </div>
 
-                        <!-- Upcoming Scheduled Meals with Skip Lunch / Dinner -->
-                        <div class="mt-4 grid grid-cols-1 md:grid-cols-3 gap-3" v-if="sub.daily_deliveries?.length">
-                            <div v-for="d in sub.daily_deliveries.slice(0, 12)" :key="d.id"
-                                class="p-3 rounded-xl border text-xs flex items-center justify-between">
-                                <div>
-                                    <div class="font-bold text-[#1A0B2E]">{{ d.delivery_date }} • {{ d.meal_slot }}</div>
-                                    <div class="uppercase text-[10px] font-semibold mt-0.5"
-                                        :class="d.status === 'skipped' ? 'text-red-600' : (d.status === 'delivered' ? 'text-emerald-600' : 'text-[#5B21B6]')">
-                                        {{ d.status }}
+                        <!-- SUBSCRIPTION MEAL PLANNER ENGINE -->
+                        <div class="mt-5 space-y-4" v-if="sub.daily_deliveries?.length">
+                            <!-- PLANNER STATS & 1-CLICK GOAL AUTO-PLANNER -->
+                            <div class="p-4 rounded-2xl border border-purple-200 bg-[#F5F0FF] space-y-3">
+                                <div class="flex flex-wrap items-center justify-between gap-2">
+                                    <div>
+                                        <div class="text-[10px] font-extrabold uppercase tracking-widest text-[#5B21B6]">
+                                            Subscription Meal Planner
+                                        </div>
+                                        <div class="text-xs font-bold text-[#1A0B2E]">
+                                            Auto-plan your entire calendar by fitness goal or swap any dish before cutoff
+                                        </div>
+                                    </div>
+                                    <div class="flex flex-wrap gap-2 text-[11px] font-bold">
+                                        <span class="px-2.5 py-1 rounded-full bg-white text-[#5B21B6] border border-purple-200">
+                                            Avg {{ plannerStats(sub).avgCalories }} kcal/meal
+                                        </span>
+                                        <span class="px-2.5 py-1 rounded-full bg-white text-emerald-700 border border-emerald-200">
+                                            {{ plannerStats(sub).totalProtein }}g Total Protein
+                                        </span>
+                                        <span class="px-2.5 py-1 rounded-full bg-[#FACC15] text-[#1A0B2E]">
+                                            {{ plannerStats(sub).customCount }} Swapped
+                                        </span>
                                     </div>
                                 </div>
-                                <button v-if="d.status === 'scheduled'" @click="skipMyMeal(sub, d)"
-                                    class="px-2.5 py-1 rounded bg-red-50 text-red-700 border border-red-200 font-semibold hover:bg-red-100">
-                                    Skip {{ d.meal_slot }}
-                                </button>
+                                <div class="flex flex-wrap gap-1.5" v-if="sub.status === 'active' || sub.status === 'paused'">
+                                    <button v-for="st in plannerStrategies" :key="st.key"
+                                        @click="autoPlanSubscription(sub, st.key)"
+                                        :disabled="busy"
+                                        class="px-3 py-1.5 rounded-full text-[11px] font-bold bg-white hover:bg-[#5B21B6] hover:text-white text-[#1A0B2E] border border-purple-200 transition">
+                                        {{ st.label }}
+                                    </button>
+                                </div>
                             </div>
+
+                            <!-- DAY-BY-DAY MEAL PLANNER GRID -->
+                            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+                                <div v-for="d in sub.daily_deliveries" :key="d.id"
+                                    class="p-3.5 rounded-2xl border text-xs flex flex-col justify-between gap-2"
+                                    :class="d.is_customized ? 'border-[#5B21B6] bg-[#F5F0FF]/50' : 'border-purple-100 bg-white'">
+                                    <div>
+                                        <div class="flex items-center justify-between gap-1">
+                                            <div class="font-extrabold text-[#1A0B2E]">
+                                                {{ d.delivery_date }} • {{ d.meal_slot }}
+                                            </div>
+                                            <span class="uppercase text-[10px] font-bold px-2 py-0.5 rounded-full"
+                                                :class="d.status === 'skipped' ? 'bg-red-100 text-red-700' : (d.status === 'delivered' ? 'bg-emerald-100 text-emerald-700' : 'bg-[#EDE9FE] text-[#5B21B6]')">
+                                                {{ d.status }}
+                                            </span>
+                                        </div>
+                                        <div class="mt-1.5 font-bold text-[#1A0B2E] leading-snug">
+                                            {{ d.planned_meal_name || "Fit Panther Chef Daily Rotation" }}
+                                        </div>
+                                        <div class="mt-1 flex flex-wrap gap-1.5 text-[10px] font-semibold text-[#5B21B6]">
+                                            <span v-if="d.calories_kcal" class="px-1.5 py-0.5 rounded bg-white border border-purple-100">
+                                                {{ d.calories_kcal }} kcal
+                                            </span>
+                                            <span v-if="d.protein_g" class="px-1.5 py-0.5 rounded bg-white border border-purple-100">
+                                                {{ d.protein_g }}g P • {{ d.carbs_g }}g C • {{ d.fat_g }}g F
+                                            </span>
+                                            <span v-if="d.is_customized" class="px-1.5 py-0.5 rounded bg-[#FACC15] text-[#1A0B2E]">
+                                                SWAPPED
+                                            </span>
+                                        </div>
+                                        <div v-if="d.customization_notes" class="mt-1 text-[11px] text-indigo-700 font-medium">
+                                            Note: {{ d.customization_notes }}
+                                        </div>
+                                    </div>
+                                    <div v-if="d.status === 'scheduled' || d.status === 'paused'" class="flex gap-1.5 pt-2 border-t border-purple-100">
+                                        <button @click="openSwapModal(sub, d)"
+                                            class="flex-1 px-2.5 py-1.5 rounded-lg bg-[#5B21B6] text-white font-bold hover:opacity-90">
+                                            Swap Dish / Note
+                                        </button>
+                                        <button v-if="d.status === 'scheduled'" @click="skipMyMeal(sub, d)"
+                                            class="px-2.5 py-1.5 rounded-lg bg-red-50 text-red-700 border border-red-200 font-semibold hover:bg-red-100">
+                                            Skip
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- CUSTOMER MEAL SWAP MODAL -->
+                <div v-if="swapModal.open" class="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
+                    <div class="bg-white rounded-3xl max-w-2xl w-full p-6 shadow-2xl max-h-[90vh] flex flex-col gap-4">
+                        <div class="flex items-start justify-between gap-2">
+                            <div>
+                                <div class="text-[10px] font-extrabold uppercase tracking-wider text-[#5B21B6]">
+                                    Customize Meal Box
+                                </div>
+                                <h3 class="text-lg font-extrabold text-[#1A0B2E]">
+                                    {{ swapModal.delivery?.delivery_date }} • {{ swapModal.delivery?.meal_slot }}
+                                </h3>
+                            </div>
+                            <button @click="swapModal.open = false" class="text-sm font-bold px-2.5 py-1 rounded-lg bg-gray-100">✕</button>
+                        </div>
+                        <div class="flex flex-wrap gap-2 text-xs">
+                            <input v-model="swapModal.search" type="text" placeholder="Search dish (biryani, millet, paneer, tikka, ragi...)"
+                                class="flex-1 min-w-[200px] border rounded-xl px-3 py-2" />
+                            <select v-model="swapModal.prefFilter" class="border rounded-xl px-3 py-2">
+                                <option value="All">All Veg &amp; Non-Veg</option>
+                                <option value="Non-Veg">Non-Veg Only</option>
+                                <option value="Veg">Veg Only</option>
+                            </select>
+                        </div>
+                        <div class="flex-1 overflow-y-auto space-y-2 pr-1">
+                            <button
+                                v-for="m in swapMenuOptions"
+                                :key="m.id"
+                                type="button"
+                                @click="swapModal.selectedMenuId = m.id"
+                                :class="swapModal.selectedMenuId === m.id ? 'border-[#5B21B6] bg-[#F5F0FF] ring-1 ring-[#5B21B6]' : 'border-purple-100 bg-white'"
+                                class="w-full text-left p-3 rounded-xl border transition flex items-center justify-between gap-3 text-xs">
+                                <div>
+                                    <div class="font-bold text-[#1A0B2E]">{{ m.meal_name }}</div>
+                                    <div class="text-[11px] text-paragraph mt-0.5">
+                                        {{ m.meal_preference }} • {{ m.meal_slot }} • {{ m.allergen_info || "" }}
+                                    </div>
+                                </div>
+                                <div class="text-right font-bold text-[#5B21B6] shrink-0">
+                                    {{ m.calories_kcal }} kcal<br />
+                                    <span class="text-[10px] text-paragraph">{{ m.protein_g }}g P • {{ m.carbs_g }}g C • {{ m.fat_g }}g F</span>
+                                </div>
+                            </button>
+                        </div>
+                        <div class="text-xs">
+                            <label class="block font-bold mb-1 text-[#1A0B2E]">Kitchen Cooking / Prep Note (optional)</label>
+                            <input v-model="swapModal.notes" type="text" placeholder="e.g. Less oil, extra pepper, no onion/garlic..."
+                                class="w-full border rounded-xl px-3 py-2" />
+                        </div>
+                        <div class="flex justify-end gap-2">
+                            <button type="button" @click="swapModal.open = false" class="px-4 py-2 rounded-xl bg-gray-100 text-xs font-semibold">
+                                Cancel
+                            </button>
+                            <button type="button" @click="confirmSwapMeal" :disabled="busy"
+                                class="px-5 py-2 rounded-xl bg-[#5B21B6] text-white text-xs font-bold">
+                                Save Meal Selection
+                            </button>
                         </div>
                     </div>
                 </div>
@@ -614,9 +738,25 @@ export default {
             tab: "onboard",
             portalTabs: [
                 { key: "onboard", label: "Calculator & Start Plan" },
-                { key: "my", label: "My Plan & Skip Meals" },
+                { key: "my", label: "My Plan & Meal Planner" },
                 { key: "menu", label: "4-Week Rotating Menu" },
             ],
+            plannerStrategies: [
+                { key: "high_protein", label: "Auto-Fill: High Protein" },
+                { key: "low_carb_fat_burn", label: "Auto-Fill: Fat Burn Low-Cal" },
+                { key: "tamil_traditional", label: "Auto-Fill: Tamil Millet & Tiffin" },
+                { key: "pure_veg", label: "Auto-Fill: Pure Veg Clean" },
+                { key: "balanced", label: "Reset: Chef 4-Wk Rotation" },
+            ],
+            swapModal: {
+                open: false,
+                sub: null,
+                delivery: null,
+                selectedMenuId: null,
+                notes: "",
+                search: "",
+                prefFilter: "All",
+            },
             busy: false,
             notice: "",
             noticeError: false,
@@ -731,6 +871,22 @@ export default {
                     Number(m.day_of_week) === this.selectedDay &&
                     m.meal_preference === this.selectedMenuPref
             );
+        },
+        swapMenuOptions() {
+            const q = (this.swapModal.search || "").trim().toLowerCase();
+            const seen = new Set();
+            return this.rotatingMenu.filter((m) => {
+                if (this.swapModal.prefFilter !== "All" && m.meal_preference !== this.swapModal.prefFilter) {
+                    return false;
+                }
+                if (q && !String(m.meal_name || "").toLowerCase().includes(q)) {
+                    return false;
+                }
+                const key = `${m.meal_name}|${m.meal_preference}`;
+                if (seen.has(key)) return false;
+                seen.add(key);
+                return true;
+            });
         },
         todayMenuHighlights() {
             return this.rotatingMenu.slice(0, 4);
@@ -904,6 +1060,57 @@ export default {
                 });
                 this.flash("Subscription pause state updated.");
                 await this.loadMySubscriptions();
+            } finally {
+                this.busy = false;
+            }
+        },
+        plannerStats(sub) {
+            const rows = (sub.daily_deliveries || []).filter((d) => !["skipped", "cancelled"].includes(d.status));
+            const totalProtein = rows.reduce((s, d) => s + Number(d.protein_g || 0), 0);
+            const totalCal = rows.reduce((s, d) => s + Number(d.calories_kcal || 0), 0);
+            return {
+                avgCalories: rows.length ? Math.round(totalCal / rows.length) : 0,
+                totalProtein,
+                customCount: rows.filter((d) => !!d.is_customized).length,
+            };
+        },
+        openSwapModal(sub, delivery) {
+            this.swapModal = {
+                open: true,
+                sub,
+                delivery,
+                selectedMenuId: delivery.rotating_menu_id || null,
+                notes: delivery.customization_notes || "",
+                search: "",
+                prefFilter: delivery.meal_preference || sub.meal_preference === "Veg" ? "Veg" : "All",
+            };
+        },
+        async confirmSwapMeal() {
+            if (!this.swapModal.sub || !this.swapModal.delivery) return;
+            this.busy = true;
+            try {
+                await axios.post(`frontend/meal-subscriptions/${this.swapModal.sub.id}/planner/customize`, {
+                    delivery_id: this.swapModal.delivery.id,
+                    rotating_menu_id: this.swapModal.selectedMenuId,
+                    customization_notes: this.swapModal.notes,
+                });
+                this.swapModal.open = false;
+                this.flash("Meal updated in your subscription planner.");
+                await this.loadMySubscriptions();
+            } catch (e) {
+                this.flash(e.response?.data?.message || "Cutoff passed for customizing this meal.", true);
+            } finally {
+                this.busy = false;
+            }
+        },
+        async autoPlanSubscription(sub, strategy) {
+            this.busy = true;
+            try {
+                await axios.post(`frontend/meal-subscriptions/${sub.id}/planner/auto-plan`, { strategy });
+                this.flash("Meal planner schedule updated for your goal.");
+                await this.loadMySubscriptions();
+            } catch (e) {
+                this.flash(e.response?.data?.message || "Failed to auto-plan schedule.", true);
             } finally {
                 this.busy = false;
             }

@@ -751,6 +751,8 @@ Route::prefix('admin')->name('admin.')->middleware(['installed', 'apiKey', 'loca
         Route::post('/{mealSubscription}/verify-activate', [AdminMealSubscriptionController::class, 'verifyActivate']);
         Route::post('/{mealSubscription}/pause', [AdminMealSubscriptionController::class, 'togglePause']);
         Route::post('/{mealSubscription}/skip', [AdminMealSubscriptionController::class, 'skipMeal']);
+        Route::post('/{mealSubscription}/planner/customize', [AdminMealSubscriptionController::class, 'customizePlannerMeal']);
+        Route::post('/{mealSubscription}/planner/auto-plan', [AdminMealSubscriptionController::class, 'autoPlanSchedule']);
     });
 });
 
@@ -875,6 +877,8 @@ Route::prefix('frontend')->name('frontend.')->middleware(['installed', 'apiKey',
             Route::post('/{mealSubscription}/payment', [FrontendMealSubscriptionController::class, 'submitPayment']);
             Route::post('/{mealSubscription}/skip', [FrontendMealSubscriptionController::class, 'skipMeal']);
             Route::post('/{mealSubscription}/pause', [FrontendMealSubscriptionController::class, 'togglePause']);
+            Route::post('/{mealSubscription}/planner/customize', [FrontendMealSubscriptionController::class, 'customizePlannerMeal']);
+            Route::post('/{mealSubscription}/planner/auto-plan', [FrontendMealSubscriptionController::class, 'autoPlanMySchedule']);
             Route::get('/delivery-partner/list', [FrontendMealSubscriptionController::class, 'deliveryPartnerList']);
             Route::post('/delivery-partner/{delivery}/status', [FrontendMealSubscriptionController::class, 'deliveryPartnerStatus']);
         });

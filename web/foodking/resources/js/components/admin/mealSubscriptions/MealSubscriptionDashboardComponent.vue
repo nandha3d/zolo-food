@@ -164,6 +164,10 @@
                                         class="px-2.5 py-1 rounded bg-emerald-600 text-white font-semibold hover:bg-emerald-700">
                                         Verify &amp; Activate
                                     </button>
+                                    <button @click="openAdminPlanner(sub)"
+                                        class="px-2.5 py-1 rounded bg-purple-50 text-primary font-semibold border border-purple-200 hover:bg-purple-100">
+                                        Meal Planner
+                                    </button>
                                     <button @click="openOverrideModal(sub)"
                                         class="px-2.5 py-1 rounded bg-indigo-50 text-indigo-700 font-semibold border border-indigo-200 hover:bg-indigo-100">
                                         Edit Plan &amp; Overrides
@@ -229,7 +233,15 @@
                                 <div class="text-paragraph">{{ d.delivery_address }}</div>
                             </td>
                             <td class="db-table-body-td text-xs">
-                                <span class="font-semibold">{{ d.subscription?.meal_preference }}</span> • {{ d.subscription?.health_profile?.fitness_goal }}
+                                <span class="font-semibold">{{ d.meal_preference || d.subscription?.meal_preference }}</span> • {{ d.subscription?.health_profile?.fitness_goal }}
+                                <div v-if="d.planned_meal_name" class="mt-1 font-semibold text-heading">
+                                    Box: {{ d.planned_meal_name }}
+                                    <span v-if="d.calories_kcal" class="text-primary">({{ d.calories_kcal }} kcal / {{ d.protein_g }}g P)</span>
+                                    <span v-if="d.is_customized" class="ml-1 px-1.5 py-0.5 rounded bg-purple-100 text-primary text-[10px]">SWAPPED</span>
+                                </div>
+                                <div v-if="d.customization_notes" class="mt-0.5 text-[11px] text-indigo-700 font-medium">
+                                    Note: {{ d.customization_notes }}
+                                </div>
                                 <div v-if="d.allergy_flag" class="mt-1 px-2 py-1 rounded bg-red-100 text-red-800 font-bold">
                                     CUSTOM DIET: {{ d.subscription?.health_profile?.allergies_avoid }} | {{ d.subscription?.health_profile?.medical_conditions }}
                                 </div>
@@ -701,6 +713,65 @@
                 </form>
             </div>
         </div>
+
+        <!-- ADMIN SUBSCRIBER MEAL PLANNER MODAL -->
+        <div v-if="plannerModal.open" class="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
+            <div class="bg-white rounded-2xl max-w-4xl w-full p-6 shadow-2xl max-h-[90vh] flex flex-col gap-4">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                        <h3 class="text-lg font-bold text-heading">
+                            Subscription Meal Planner — {{ plannerModal.sub?.user?.name }}
+                        </h3>
+                        <p class="text-xs text-paragraph">
+                            {{ plannerModal.sub?.plan_code }} • {{ plannerModal.sub?.meal_preference }} • {{ plannerModal.sub?.meal_slot }} — Auto-plan whole schedule or swap individual boxes.
+                        </p>
+                    </div>
+                    <button @click="plannerModal.open = false" class="px-3 py-1 rounded-lg bg-gray-100 font-bold">✕</button>
+                </div>
+
+                <div class="flex flex-wrap gap-2 text-xs">
+                    <button v-for="st in adminPlannerStrategies" :key="st.key"
+                        @click="adminAutoPlan(st.key)" :disabled="busy"
+                        class="px-3 py-1.5 rounded-lg bg-purple-50 text-primary border border-purple-200 font-semibold hover:bg-primary hover:text-white transition">
+                        {{ st.label }}
+                    </button>
+                </div>
+
+                <div class="flex-1 overflow-y-auto space-y-2 pr-1">
+                    <div v-for="d in plannerModal.deliveries" :key="d.id"
+                        class="p-3 rounded-xl border text-xs grid grid-cols-1 md:grid-cols-12 gap-2 items-center"
+                        :class="d.is_customized ? 'bg-purple-50/40 border-purple-300' : 'bg-white'">
+                        <div class="md:col-span-3">
+                            <div class="font-bold text-heading">{{ d.delivery_date }} • {{ d.meal_slot }}</div>
+                            <span class="uppercase text-[10px] font-bold" :class="d.status === 'skipped' ? 'text-red-600' : 'text-emerald-700'">
+                                {{ d.status }}
+                            </span>
+                        </div>
+                        <div class="md:col-span-5">
+                            <select v-if="d.status === 'scheduled' || d.status === 'paused'"
+                                v-model="d._editMenuId"
+                                class="db-field-control text-xs h-8">
+                                <option v-for="m in uniquePlannerDishes" :key="m.id" :value="m.id">
+                                    {{ m.meal_preference }} • {{ m.meal_name }} ({{ m.calories_kcal }} kcal / {{ m.protein_g }}g P)
+                                </option>
+                            </select>
+                            <div v-else class="font-semibold text-heading">{{ d.planned_meal_name }}</div>
+                        </div>
+                        <div class="md:col-span-2">
+                            <input v-if="d.status === 'scheduled' || d.status === 'paused'"
+                                v-model="d._editNotes" type="text" placeholder="Prep note..." class="db-field-control text-xs h-8" />
+                        </div>
+                        <div class="md:col-span-2 text-right">
+                            <button v-if="d.status === 'scheduled' || d.status === 'paused'"
+                                @click="saveAdminPlannerRow(d)" :disabled="busy"
+                                class="px-3 py-1.5 rounded-lg bg-primary text-white font-semibold">
+                                Save Box
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
     </div>
 </template>
 
@@ -747,11 +818,32 @@ export default {
                 item: null,
                 form: {},
             },
+            plannerModal: {
+                open: false,
+                sub: null,
+                deliveries: [],
+            },
+            adminPlannerStrategies: [
+                { key: "high_protein", label: "Auto-Plan: High Protein" },
+                { key: "low_carb_fat_burn", label: "Auto-Plan: Fat Burn" },
+                { key: "tamil_traditional", label: "Auto-Plan: Tamil Traditional" },
+                { key: "pure_veg", label: "Auto-Plan: Pure Veg" },
+                { key: "balanced", label: "Reset 4-Wk Rotation" },
+            ],
         };
     },
     computed: {
         weekMenu() {
             return this.rotatingMenu.filter((m) => Number(m.week_number) === this.selectedWeek);
+        },
+        uniquePlannerDishes() {
+            const seen = new Set();
+            return this.rotatingMenu.filter((m) => {
+                const k = `${m.meal_name}|${m.meal_preference}`;
+                if (seen.has(k)) return false;
+                seen.add(k);
+                return true;
+            });
         },
     },
     mounted() {
@@ -1057,7 +1149,9 @@ export default {
                     (d) => `<div style="border:2px solid #111;padding:12px;margin:8px;width:340px;font-family:sans-serif;page-break-inside:avoid;">
                     <div style="font-size:16px;font-weight:bold;">FitPanther • ${d.meal_slot}</div>
                     <div><b>${d.user?.name || ""}</b> (+91 ${d.user?.phone || ""})</div>
-                    <div>Pref: ${d.subscription?.meal_preference || ""} | Goal: ${d.subscription?.health_profile?.fitness_goal || ""}</div>
+                    <div>Pref: ${d.meal_preference || d.subscription?.meal_preference || ""} | Goal: ${d.subscription?.health_profile?.fitness_goal || ""}</div>
+                    ${d.planned_meal_name ? `<div style="margin-top:4px;font-weight:bold;">Dish: ${d.planned_meal_name} (${d.calories_kcal || 0} kcal, ${d.protein_g || 0}g P)</div>` : ""}
+                    ${d.customization_notes ? `<div style="margin-top:2px;color:#4338ca;font-weight:bold;">Prep Note: ${d.customization_notes}</div>` : ""}
                     ${d.allergy_flag ? `<div style="color:#b91c1c;font-weight:bold;margin-top:4px;">ALLERGY/MED: ${d.subscription?.health_profile?.allergies_avoid || ""} | ${d.subscription?.health_profile?.medical_conditions || ""}</div>` : ""}
                     <div style="margin-top:6px;font-size:12px;">${d.delivery_address || ""}</div>
                 </div>`
@@ -1068,6 +1162,54 @@ export default {
                 w.document.write(`<html><body>${html || "<p>No active boxes for selected date.</p>"}</body></html>`);
                 w.document.close();
                 w.print();
+            }
+        },
+        async openAdminPlanner(sub) {
+            this.busy = true;
+            try {
+                const res = await axios.get(`admin/meal-subscriptions/${sub.id}`);
+                const full = res.data.data;
+                this.plannerModal = {
+                    open: true,
+                    sub: full,
+                    deliveries: (full.daily_deliveries || []).map((d) => ({
+                        ...d,
+                        _editMenuId: d.rotating_menu_id || (this.uniquePlannerDishes[0]?.id ?? null),
+                        _editNotes: d.customization_notes || "",
+                    })),
+                };
+            } finally {
+                this.busy = false;
+            }
+        },
+        async saveAdminPlannerRow(delivery) {
+            this.busy = true;
+            try {
+                await axios.post(`admin/meal-subscriptions/${this.plannerModal.sub.id}/planner/customize`, {
+                    delivery_id: delivery.id,
+                    rotating_menu_id: delivery._editMenuId,
+                    customization_notes: delivery._editNotes,
+                });
+                this.flash(`Updated ${delivery.delivery_date} ${delivery.meal_slot} dish.`);
+                await this.openAdminPlanner(this.plannerModal.sub);
+                await this.loadKitchenSheet();
+            } catch (e) {
+                this.flash(e.response?.data?.message || "Failed to update planner box.", true);
+            } finally {
+                this.busy = false;
+            }
+        },
+        async adminAutoPlan(strategy) {
+            this.busy = true;
+            try {
+                await axios.post(`admin/meal-subscriptions/${this.plannerModal.sub.id}/planner/auto-plan`, { strategy });
+                this.flash("Auto-planned all upcoming meals by strategy.");
+                await this.openAdminPlanner(this.plannerModal.sub);
+                await this.loadKitchenSheet();
+            } catch (e) {
+                this.flash(e.response?.data?.message || "Auto-plan failed.", true);
+            } finally {
+                this.busy = false;
             }
         },
     },

@@ -67,12 +67,64 @@ class MealSubscriptionController extends Controller
         }, 'skipRequests'])
             ->where('user_id', $request->user()->id)
             ->orderByDesc('id')
-            ->get();
+            ->get()
+            ->map(fn ($s) => $s->dailyDeliveries->contains(fn ($d) => empty($d->planned_meal_name))
+                ? $this->service->backfillPlannedDishes($s)
+                : $s
+            );
 
         return response()->json([
             'status' => true,
             'data'   => $subs,
         ]);
+    }
+
+    public function customizePlannerMeal(Request $request, MealSubscription $mealSubscription): JsonResponse
+    {
+        if ((int) $mealSubscription->user_id !== (int) $request->user()->id) {
+            return response()->json(['status' => false, 'message' => 'Forbidden.'], 403);
+        }
+
+        $data = $request->validate([
+            'delivery_id'         => 'required|integer',
+            'rotating_menu_id'    => 'nullable|integer|exists:rotating_menu_schedules,id',
+            'planned_meal_name'   => 'nullable|string|max:500',
+            'meal_preference'     => 'nullable|string|max:40',
+            'customization_notes' => 'nullable|string|max:255',
+        ]);
+
+        try {
+            $updated = $this->service->customizeDelivery($mealSubscription, (int) $data['delivery_id'], $data, false);
+            return response()->json([
+                'status'  => true,
+                'message' => 'Meal customized in your planner.',
+                'data'    => $updated,
+            ]);
+        } catch (Exception $e) {
+            return response()->json(['status' => false, 'message' => $e->getMessage()], 422);
+        }
+    }
+
+    public function autoPlanMySchedule(Request $request, MealSubscription $mealSubscription): JsonResponse
+    {
+        if ((int) $mealSubscription->user_id !== (int) $request->user()->id) {
+            return response()->json(['status' => false, 'message' => 'Forbidden.'], 403);
+        }
+
+        $data = $request->validate([
+            'strategy' => 'required|in:balanced,high_protein,low_carb_fat_burn,pure_veg,tamil_traditional',
+        ]);
+
+        try {
+            $updated = $this->service->autoPlanSchedule($mealSubscription, $data['strategy'], false);
+            return response()->json([
+                'status'  => true,
+                'message' => 'Your meal planner has been updated.',
+                'data'    => $updated,
+            ]);
+        } catch (Exception $e) {
+            return response()->json(['status' => false, 'message' => $e->getMessage()], 422);
+        }
     }
 
     public function submitPayment(Request $request, MealSubscription $mealSubscription): JsonResponse

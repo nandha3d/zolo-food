@@ -72,6 +72,10 @@ class APIList {
       "${baseUrl!}/api/frontend/meal-subscriptions/$id/skip";
   static String mealSubscriptionPause(int id) =>
       "${baseUrl!}/api/frontend/meal-subscriptions/$id/pause";
+  static String mealSubscriptionPlannerCustomize(int id) =>
+      "${baseUrl!}/api/frontend/meal-subscriptions/$id/planner/customize";
+  static String mealSubscriptionAutoPlan(int id) =>
+      "${baseUrl!}/api/frontend/meal-subscriptions/$id/planner/auto-plan";
   static String liveTracking({
     int? orderId,
     int? subscriptionId,

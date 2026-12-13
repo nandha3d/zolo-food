@@ -412,7 +412,8 @@ class MealSubscriptionService
                     ])->exists();
 
                     if (!$exists) {
-                        SubscriptionDailyDelivery::create([
+                        $mealAttrs = $this->resolveDefaultMenuForDate($sub, $cursor, $slot);
+                        SubscriptionDailyDelivery::create(array_merge([
                             'subscription_id'  => $sub->id,
                             'user_id'          => $sub->user_id,
                             'delivery_date'    => $cursor->toDateString(),
@@ -422,7 +423,7 @@ class MealSubscriptionService
                             'longitude'        => $sub->longitude,
                             'status'           => $sub->status === 'paused' ? 'paused' : 'scheduled',
                             'allergy_flag'     => $hasAllergy,
-                        ]);
+                        ], $mealAttrs));
                         $created++;
                         $endDate = $cursor->copy();
                     }
@@ -532,7 +533,8 @@ class MealSubscriptionService
                         ])->exists();
 
                         if (!$exists) {
-                            SubscriptionDailyDelivery::create([
+                            $mealAttrs = $this->resolveDefaultMenuForDate($sub, $cursor, $s);
+                            SubscriptionDailyDelivery::create(array_merge([
                                 'subscription_id'  => $sub->id,
                                 'user_id'          => $sub->user_id,
                                 'delivery_date'    => $cursor->toDateString(),
@@ -542,7 +544,7 @@ class MealSubscriptionService
                                 'longitude'        => $sub->longitude,
                                 'status'           => $sub->status === 'paused' ? 'paused' : 'scheduled',
                                 'allergy_flag'     => $sub->hasAllergyOrMedicalFlag(),
-                            ]);
+                            ], $mealAttrs));
                             $added++;
                             $newEnd = $cursor->copy();
                         }
@@ -652,6 +654,16 @@ class MealSubscriptionService
         }
 
         $deliveries = $query->orderBy('meal_slot')->orderBy('id')->get();
+        foreach ($deliveries as $d) {
+            if (empty($d->planned_meal_name) && $d->subscription) {
+                $attrs = $this->resolveDefaultMenuForDate(
+                    $d->subscription,
+                    Carbon::parse($d->delivery_date, self::TZ),
+                    (string) $d->meal_slot
+                );
+                $d->update($attrs);
+            }
+        }
         $activeDeliveries = $deliveries->whereNotIn('status', ['skipped', 'paused', 'cancelled']);
 
         return [
@@ -731,6 +743,236 @@ class MealSubscriptionService
             ->orderBy('day_of_week')
             ->orderBy('meal_slot')
             ->get();
+    }
+
+    public function resolveDefaultMenuForDate(
+        MealSubscription $sub,
+        Carbon $date,
+        string $slot,
+        ?string $prefOverride = null
+    ): array {
+        $start = $sub->start_date ? Carbon::parse($sub->start_date, self::TZ)->startOfDay() : $date->copy();
+        $daysDiff = max(0, $start->diffInDays($date->copy()->startOfDay(), false));
+        $week = ((int) floor($daysDiff / 7) % 4) + 1;
+        $dow = min(6, max(1, (int) $date->dayOfWeekIso));
+
+        $pref = $prefOverride ?: $sub->meal_preference;
+        if ($pref === 'Both') {
+            $pref = ($slot === 'Dinner') ? 'Veg' : 'Non-Veg';
+        } elseif (!in_array($pref, ['Veg', 'Non-Veg'], true)) {
+            $pref = 'Non-Veg';
+        }
+
+        $menu = RotatingMenuSchedule::where('week_number', $week)
+            ->where('day_of_week', $dow)
+            ->where('meal_slot', $slot)
+            ->where('meal_preference', $pref)
+            ->first()
+            ?? RotatingMenuSchedule::where('meal_slot', $slot)
+                ->where('meal_preference', $pref)
+                ->first();
+
+        if (!$menu) {
+            return [
+                'planned_meal_name' => $pref === 'Veg'
+                    ? 'Balanced Fit Panther Veg Meal Box'
+                    : 'High-Protein Fit Panther Non-Veg Meal Box',
+                'meal_preference'   => $pref,
+                'calories_kcal'     => $pref === 'Veg' ? 490 : 540,
+                'protein_g'         => $pref === 'Veg' ? 24 : 40,
+                'carbs_g'           => 52,
+                'fat_g'             => 16,
+                'fiber_g'           => 8,
+            ];
+        }
+
+        return [
+            'rotating_menu_id'  => $menu->id,
+            'planned_meal_name' => $menu->meal_name,
+            'meal_preference'   => $menu->meal_preference,
+            'calories_kcal'     => $menu->calories_kcal,
+            'protein_g'         => $menu->protein_g,
+            'carbs_g'           => $menu->carbs_g,
+            'fat_g'             => $menu->fat_g,
+            'fiber_g'           => $menu->fiber_g,
+        ];
+    }
+
+    /**
+     * Backfill any legacy daily delivery rows that don't yet have a planned dish assigned.
+     */
+    public function backfillPlannedDishes(MealSubscription $sub): MealSubscription
+    {
+        $missing = $sub->dailyDeliveries()->whereNull('planned_meal_name')->get();
+        foreach ($missing as $d) {
+            $attrs = $this->resolveDefaultMenuForDate(
+                $sub,
+                Carbon::parse($d->delivery_date, self::TZ),
+                (string) $d->meal_slot
+            );
+            $d->update($attrs);
+        }
+
+        return $sub->fresh(['healthProfile', 'dailyDeliveries' => function ($q) {
+            $q->orderBy('delivery_date')->orderBy('meal_slot');
+        }, 'skipRequests']);
+    }
+
+    /**
+     * Swap/customize a single planned meal inside a subscription (enforcing cutoffs unless bypassed).
+     *
+     * @throws Exception
+     */
+    public function customizeDelivery(
+        MealSubscription $sub,
+        int $deliveryId,
+        array $payload,
+        bool $bypassCutoff = false
+    ): MealSubscription {
+        $delivery = SubscriptionDailyDelivery::where('id', $deliveryId)
+            ->where('subscription_id', $sub->id)
+            ->firstOrFail();
+
+        if (!in_array($delivery->status, ['scheduled', 'paused'], true)) {
+            throw new Exception('Only upcoming scheduled or paused meals can be customized.', 422);
+        }
+
+        $settings = $this->getSettings();
+        $now = Carbon::now(self::TZ);
+        $delivDate = Carbon::parse($delivery->delivery_date, self::TZ)->startOfDay();
+
+        if (!$bypassCutoff && $delivDate->lt($now->copy()->startOfDay())) {
+            throw new Exception('Cannot edit meals in the past.', 422);
+        }
+        if (!$bypassCutoff && $delivDate->isToday()) {
+            $cutoffStr = $delivery->meal_slot === 'Lunch'
+                ? $sub->effectiveLunchCutoff($settings)
+                : $sub->effectiveDinnerCutoff($settings);
+            $cutoffAt = Carbon::parse($delivDate->toDateString() . ' ' . $cutoffStr, self::TZ);
+            if ($now->gte($cutoffAt)) {
+                throw new Exception(
+                    sprintf('%s meal planner cutoff (%s) has passed for today.', $delivery->meal_slot, $cutoffAt->format('h:i A')),
+                    422
+                );
+            }
+        }
+
+        $updates = ['is_customized' => true];
+
+        if (!empty($payload['rotating_menu_id'])) {
+            $menu = RotatingMenuSchedule::findOrFail((int) $payload['rotating_menu_id']);
+            $updates['rotating_menu_id']  = $menu->id;
+            $updates['planned_meal_name'] = $menu->meal_name;
+            $updates['meal_preference']   = $menu->meal_preference;
+            $updates['calories_kcal']     = $menu->calories_kcal;
+            $updates['protein_g']         = $menu->protein_g;
+            $updates['carbs_g']           = $menu->carbs_g;
+            $updates['fat_g']             = $menu->fat_g;
+            $updates['fiber_g']           = $menu->fiber_g;
+        } else {
+            if (!empty($payload['planned_meal_name'])) {
+                $updates['planned_meal_name'] = Str::limit((string) $payload['planned_meal_name'], 500, '');
+            }
+            if (!empty($payload['meal_preference'])) {
+                $updates['meal_preference'] = (string) $payload['meal_preference'];
+            }
+        }
+
+        if (array_key_exists('customization_notes', $payload)) {
+            $notes = trim((string) ($payload['customization_notes'] ?? ''));
+            $updates['customization_notes'] = $notes === '' ? null : Str::limit($notes, 255, '');
+        }
+
+        $delivery->update($updates);
+
+        return $this->backfillPlannedDishes($sub);
+    }
+
+    /**
+     * Auto-fill a subscriber's upcoming meal planner using a Fit Panther goal strategy.
+     */
+    public function autoPlanSchedule(
+        MealSubscription $sub,
+        string $strategy,
+        bool $bypassCutoff = false
+    ): MealSubscription {
+        $settings = $this->getSettings();
+        $now = Carbon::now(self::TZ);
+        $menus = RotatingMenuSchedule::all();
+
+        $deliveries = $sub->dailyDeliveries()
+            ->whereIn('status', ['scheduled', 'paused'])
+            ->orderBy('delivery_date')
+            ->orderBy('meal_slot')
+            ->get();
+
+        foreach ($deliveries as $idx => $d) {
+            $delivDate = Carbon::parse($d->delivery_date, self::TZ)->startOfDay();
+            if (!$bypassCutoff && $delivDate->lt($now->copy()->startOfDay())) {
+                continue;
+            }
+            if (!$bypassCutoff && $delivDate->isToday()) {
+                $cutoffStr = $d->meal_slot === 'Lunch'
+                    ? $sub->effectiveLunchCutoff($settings)
+                    : $sub->effectiveDinnerCutoff($settings);
+                $cutoffAt = Carbon::parse($delivDate->toDateString() . ' ' . $cutoffStr, self::TZ);
+                if ($now->gte($cutoffAt)) {
+                    continue;
+                }
+            }
+
+            if ($strategy === 'balanced' || $menus->isEmpty()) {
+                $attrs = $this->resolveDefaultMenuForDate($sub, $delivDate, (string) $d->meal_slot);
+                $d->update(array_merge($attrs, ['is_customized' => false, 'customization_notes' => null]));
+                continue;
+            }
+
+            $slotPool = $menus->where('meal_slot', $d->meal_slot);
+            if ($strategy === 'pure_veg') {
+                $pool = $slotPool->where('meal_preference', 'Veg');
+            } else {
+                $pref = $sub->meal_preference === 'Veg' ? 'Veg' : ($sub->meal_preference === 'Both' ? ($d->meal_slot === 'Dinner' ? 'Veg' : 'Non-Veg') : 'Non-Veg');
+                $pool = $slotPool->where('meal_preference', $pref);
+            }
+            if ($pool->isEmpty()) {
+                $pool = $slotPool->isNotEmpty() ? $slotPool : $menus;
+            }
+
+            $note = null;
+            if ($strategy === 'high_protein') {
+                $sorted = $pool->sortByDesc('protein_g')->values();
+                $pick = $sorted[$idx % min(6, $sorted->count())];
+                $note = 'Goal Planner: High Protein';
+            } elseif ($strategy === 'low_carb_fat_burn') {
+                $sorted = $pool->sortBy('calories_kcal')->values();
+                $pick = $sorted[$idx % min(6, $sorted->count())];
+                $note = 'Goal Planner: Fat Burn Low-Cal';
+            } elseif ($strategy === 'tamil_traditional') {
+                $trad = $pool->filter(fn ($m) => preg_match('/millet|ragi|pasiparupu|chettinad|thatta|idly|dosa|parupu/i', (string) $m->meal_name))->values();
+                $list = $trad->isNotEmpty() ? $trad : $pool->values();
+                $pick = $list[$idx % $list->count()];
+                $note = 'Goal Planner: Tamil Traditional';
+            } else {
+                $list = $pool->values();
+                $pick = $list[$idx % $list->count()];
+                $note = 'Goal Planner: Pure Veg Clean';
+            }
+
+            $d->update([
+                'rotating_menu_id'    => $pick->id,
+                'planned_meal_name'   => $pick->meal_name,
+                'meal_preference'     => $pick->meal_preference,
+                'calories_kcal'       => $pick->calories_kcal,
+                'protein_g'           => $pick->protein_g,
+                'carbs_g'             => $pick->carbs_g,
+                'fat_g'               => $pick->fat_g,
+                'fiber_g'             => $pick->fiber_g,
+                'customization_notes' => $note,
+                'is_customized'       => true,
+            ]);
+        }
+
+        return $this->backfillPlannedDishes($sub);
     }
 
     private function pick(array $payload, array $keys, mixed $default = null): mixed

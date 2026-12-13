@@ -316,7 +316,9 @@ class _MealDropsViewState extends State<MealDropsView> {
             runSpacing: 4.h,
             children: [
               _badge('${d['meal_slot']}', AppColor.addNewBtnColor, AppColor.primaryColor),
-              _badge('${sub['meal_preference'] ?? 'Meal'}', AppColor.itembg, AppColor.fontColor),
+              _badge('${d['meal_preference'] ?? sub['meal_preference'] ?? 'Meal'}', AppColor.itembg, AppColor.fontColor),
+              if (d['is_customized'] == true || d['is_customized'] == 1)
+                _badge('SWAPPED', const Color(0xFFFEF08A), const Color(0xFF713F12)),
               _badge(
                 'Rem: ${sub['meals_remaining'] ?? '-'} meals',
                 AppColor.cardsky,
@@ -324,6 +326,46 @@ class _MealDropsViewState extends State<MealDropsView> {
               ),
             ],
           ),
+          if ((d['planned_meal_name'] ?? '').toString().trim().isNotEmpty) ...[
+            SizedBox(height: 8.h),
+            Container(
+              width: double.infinity,
+              padding: EdgeInsets.all(8.r),
+              decoration: BoxDecoration(
+                color: const Color(0xFFF5F3FF),
+                borderRadius: BorderRadius.circular(8.r),
+                border: Border.all(color: const Color(0xFFDDD6FE)),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Box Dish: ${d['planned_meal_name']}',
+                    style: fontMedium.copyWith(
+                      fontSize: 11.sp,
+                      color: const Color(0xFF2A0845),
+                    ),
+                  ),
+                  if (d['calories_kcal'] != null || d['protein_g'] != null)
+                    Text(
+                      '${d['calories_kcal'] ?? 0} kcal • ${d['protein_g'] ?? 0}g P / ${d['carbs_g'] ?? 0}g C / ${d['fat_g'] ?? 0}g F',
+                      style: fontRegular.copyWith(
+                        fontSize: 10.sp,
+                        color: const Color(0xFF5B21B6),
+                      ),
+                    ),
+                  if ((d['customization_notes'] ?? '').toString().trim().isNotEmpty)
+                    Text(
+                      'Note: ${d['customization_notes']}',
+                      style: fontRegular.copyWith(
+                        fontSize: 10.sp,
+                        color: const Color(0xFFB45309),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ],
           if (hasAllergy) ...[
             SizedBox(height: 8.h),
             Container(
