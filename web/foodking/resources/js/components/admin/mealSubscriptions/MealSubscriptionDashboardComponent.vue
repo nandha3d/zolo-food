@@ -10,6 +10,14 @@
                     </p>
                 </div>
                 <div class="flex flex-wrap gap-2">
+                    <button @click="goToPlanCreator" :disabled="busy"
+                        class="db-btn py-2 px-4 text-xs font-bold text-white bg-primary hover:opacity-90 rounded-lg">
+                        + Create Subscription Plan
+                    </button>
+                    <button @click="openCreateSubscriberModal" :disabled="busy"
+                        class="db-btn py-2 px-4 text-xs font-bold text-white bg-emerald-600 hover:bg-emerald-700 rounded-lg">
+                        + Add Subscriber / Trial
+                    </button>
                     <button @click="simulateGoogleFormLead" :disabled="busy"
                         class="db-btn py-2 px-4 text-xs text-white bg-indigo-600 hover:bg-indigo-700 rounded-lg">
                         Simulate Google Form Lead
@@ -158,7 +166,7 @@
                                     </button>
                                     <button @click="openOverrideModal(sub)"
                                         class="px-2.5 py-1 rounded bg-indigo-50 text-indigo-700 font-semibold border border-indigo-200 hover:bg-indigo-100">
-                                        Per-Lead Overrides
+                                        Edit Plan &amp; Overrides
                                     </button>
                                     <button v-if="sub.status === 'active' || sub.status === 'paused'"
                                         @click="togglePause(sub)"
@@ -249,13 +257,107 @@
 
         <!-- TAB 3: GLOBAL SETTINGS, CUSTOMIZABLE PLANS & ADMIN UPI QR -->
         <div v-if="activeTab === 'settings'" class="db-card p-5 space-y-6">
-            <div>
-                <h3 class="db-card-title">Fit Panther Subscription Engine Customizer, Cutoffs &amp; Admin UPI QR</h3>
-                <p class="text-xs text-paragraph mt-1">
-                    Configure morning/evening cutoffs, calculator rates per meal, days slider bounds, promo banner, Erode kitchen coordinates, and custom plan cards synced live to Web &amp; Flutter Customer Apps.
-                </p>
+            <div class="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                    <h3 class="db-card-title">Fit Panther Subscription Plan Builder, Cutoffs &amp; Admin UPI QR</h3>
+                    <p class="text-xs text-paragraph mt-1">
+                        Create or edit subscription plans, calculator rates per meal, days slider bounds, cutoffs, promo code, and UPI QR synced live to Web &amp; Flutter Apps.
+                    </p>
+                </div>
+                <button type="button" @click="saveSettings" :disabled="busy"
+                    class="db-btn py-2.5 px-5 text-xs font-bold text-white bg-primary rounded-lg">
+                    Save All Plans &amp; Settings
+                </button>
             </div>
             <form @submit.prevent="saveSettings" class="space-y-6">
+                <!-- 1. CUSTOM PLAN CARDS EDITOR (AT TOP FOR IMMEDIATE ACCESS) -->
+                <div class="p-4 rounded-xl border-2 border-purple-200 bg-white space-y-3">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <div>
+                            <div class="text-xs font-bold uppercase tracking-wider text-primary">
+                                1. Subscription Plan Formats (Create / Edit / Enable / Delete)
+                            </div>
+                            <p class="text-[11px] text-paragraph">Each enabled plan appears as a selectable tier card in the Web &amp; Mobile Price Calculator.</p>
+                        </div>
+                        <button type="button" @click="addCustomPlan" class="px-3.5 py-2 rounded-lg bg-primary text-white text-xs font-bold">
+                            + Add New Plan Card
+                        </button>
+                    </div>
+                    <div class="space-y-2">
+                        <div v-for="(plan, idx) in plansEditor" :key="idx"
+                            class="grid grid-cols-1 md:grid-cols-12 gap-2 p-3 rounded-lg bg-slate-50 border items-center text-xs">
+                            <div class="md:col-span-2">
+                                <label class="block text-[10px] font-bold text-paragraph">Plan Code</label>
+                                <input v-model="plan.code" type="text" class="db-field-control bg-white h-8 text-xs" />
+                            </div>
+                            <div class="md:col-span-2">
+                                <label class="block text-[10px] font-bold text-paragraph">Plan Title</label>
+                                <input v-model="plan.name" type="text" class="db-field-control bg-white h-8 text-xs" />
+                            </div>
+                            <div class="md:col-span-1">
+                                <label class="block text-[10px] font-bold text-paragraph">Days</label>
+                                <input v-model.number="plan.days" type="number" min="1" class="db-field-control bg-white h-8 text-xs" />
+                            </div>
+                            <div class="md:col-span-2">
+                                <label class="block text-[10px] font-bold text-paragraph">Rate ₹/Meal</label>
+                                <input v-model.number="plan.rate_per_meal" type="number" step="1" class="db-field-control bg-white h-8 text-xs" />
+                            </div>
+                            <div class="md:col-span-2">
+                                <label class="block text-[10px] font-bold text-paragraph">Badge</label>
+                                <input v-model="plan.badge" type="text" placeholder="Popular" class="db-field-control bg-white h-8 text-xs" />
+                            </div>
+                            <div class="md:col-span-3 flex items-center justify-end gap-2 pt-3">
+                                <label class="flex items-center gap-1 font-semibold cursor-pointer">
+                                    <input type="checkbox" v-model="plan.is_trial" />
+                                    Trial
+                                </label>
+                                <label class="flex items-center gap-1 font-semibold cursor-pointer">
+                                    <input type="checkbox" v-model="plan.enabled" />
+                                    Active
+                                </label>
+                                <button type="button" @click="removeCustomPlan(idx)" class="px-2 py-1 rounded bg-red-50 text-red-700 font-bold">✕</button>
+                            </div>
+                            <div class="md:col-span-12">
+                                <input v-model="plan.subtitle" type="text" placeholder="Plan subtitle / benefit summary" class="db-field-control bg-white h-8 text-xs" />
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 2. CALCULATOR PRICING & SLIDER BOUNDS -->
+                <div class="p-4 rounded-xl bg-purple-50/60 border border-purple-200 space-y-4">
+                    <div class="text-xs font-bold uppercase tracking-wider text-primary">
+                        2. Price Calculator Rates &amp; Days Slider Bounds
+                    </div>
+                    <div class="grid grid-cols-2 md:grid-cols-6 gap-3">
+                        <div>
+                            <label class="db-field-title">Trial Rate (₹/meal)</label>
+                            <input v-model="settingsForm.trial_rate_per_meal" type="number" step="1" class="db-field-control bg-white" />
+                        </div>
+                        <div>
+                            <label class="db-field-title">Weekly Rate (₹/meal)</label>
+                            <input v-model="settingsForm.weekly_rate_per_meal" type="number" step="1" class="db-field-control bg-white" />
+                        </div>
+                        <div>
+                            <label class="db-field-title">Biweekly Rate (₹/meal)</label>
+                            <input v-model="settingsForm.biweekly_rate_per_meal" type="number" step="1" class="db-field-control bg-white" />
+                        </div>
+                        <div>
+                            <label class="db-field-title">Monthly Rate (₹/meal)</label>
+                            <input v-model="settingsForm.monthly_rate_per_meal" type="number" step="1" class="db-field-control bg-white" />
+                        </div>
+                        <div>
+                            <label class="db-field-title">Slider Min Days</label>
+                            <input v-model="settingsForm.slider_min_days" type="number" min="1" max="30" class="db-field-control bg-white" />
+                        </div>
+                        <div>
+                            <label class="db-field-title">Slider Max Days</label>
+                            <input v-model="settingsForm.slider_max_days" type="number" min="7" max="180" class="db-field-control bg-white" />
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 3. CUTOFFS & TRIAL DEFAULTS -->
                 <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
                     <div>
                         <label class="db-field-title">Lunch Morning Cutoff (e.g., 09:30)</label>
@@ -287,40 +389,7 @@
                     </div>
                 </div>
 
-                <!-- CALCULATOR PRICING & SLIDER BOUNDS -->
-                <div class="p-4 rounded-xl bg-purple-50/60 border border-purple-200 space-y-4">
-                    <div class="text-xs font-bold uppercase tracking-wider text-primary">
-                        Price Calculator Rates &amp; Days Slider Bounds
-                    </div>
-                    <div class="grid grid-cols-2 md:grid-cols-6 gap-3">
-                        <div>
-                            <label class="db-field-title">Trial Rate (₹/meal)</label>
-                            <input v-model="settingsForm.trial_rate_per_meal" type="number" step="1" class="db-field-control bg-white" />
-                        </div>
-                        <div>
-                            <label class="db-field-title">Weekly Rate (₹/meal)</label>
-                            <input v-model="settingsForm.weekly_rate_per_meal" type="number" step="1" class="db-field-control bg-white" />
-                        </div>
-                        <div>
-                            <label class="db-field-title">Biweekly Rate (₹/meal)</label>
-                            <input v-model="settingsForm.biweekly_rate_per_meal" type="number" step="1" class="db-field-control bg-white" />
-                        </div>
-                        <div>
-                            <label class="db-field-title">Monthly Rate (₹/meal)</label>
-                            <input v-model="settingsForm.monthly_rate_per_meal" type="number" step="1" class="db-field-control bg-white" />
-                        </div>
-                        <div>
-                            <label class="db-field-title">Slider Min Days</label>
-                            <input v-model="settingsForm.slider_min_days" type="number" min="1" max="30" class="db-field-control bg-white" />
-                        </div>
-                        <div>
-                            <label class="db-field-title">Slider Max Days</label>
-                            <input v-model="settingsForm.slider_max_days" type="number" min="7" max="180" class="db-field-control bg-white" />
-                        </div>
-                    </div>
-                </div>
-
-                <!-- PROMO & KITCHEN SUPPORT -->
+                <!-- 4. PROMO & KITCHEN SUPPORT -->
                 <div class="p-4 rounded-xl bg-slate-50 border space-y-4">
                     <div class="text-xs font-bold uppercase tracking-wider text-heading">
                         Promo Banner, Coupon &amp; Erode Kitchen Support
@@ -359,57 +428,7 @@
                     </div>
                 </div>
 
-                <!-- CUSTOM PLAN CARDS EDITOR -->
-                <div class="p-4 rounded-xl border border-purple-200 bg-white space-y-3">
-                    <div class="flex flex-wrap items-center justify-between gap-2">
-                        <div>
-                            <div class="text-xs font-bold uppercase tracking-wider text-primary">
-                                Customizable Subscription Plan Cards (Synced to Portal &amp; App Calculator)
-                            </div>
-                            <p class="text-[11px] text-paragraph">Toggle plans active/inactive, adjust default days, rates, badges, and tagline.</p>
-                        </div>
-                        <button type="button" @click="addCustomPlan" class="px-3 py-1.5 rounded-lg bg-primary text-white text-xs font-semibold">
-                            + Add Plan Format
-                        </button>
-                    </div>
-                    <div class="space-y-2">
-                        <div v-for="(plan, idx) in plansEditor" :key="idx"
-                            class="grid grid-cols-1 md:grid-cols-12 gap-2 p-3 rounded-lg bg-slate-50 border items-center text-xs">
-                            <div class="md:col-span-2">
-                                <label class="block text-[10px] font-bold text-paragraph">Code</label>
-                                <input v-model="plan.code" type="text" class="db-field-control bg-white h-8 text-xs" />
-                            </div>
-                            <div class="md:col-span-3">
-                                <label class="block text-[10px] font-bold text-paragraph">Plan Title</label>
-                                <input v-model="plan.name" type="text" class="db-field-control bg-white h-8 text-xs" />
-                            </div>
-                            <div class="md:col-span-1">
-                                <label class="block text-[10px] font-bold text-paragraph">Days</label>
-                                <input v-model.number="plan.days" type="number" min="1" class="db-field-control bg-white h-8 text-xs" />
-                            </div>
-                            <div class="md:col-span-2">
-                                <label class="block text-[10px] font-bold text-paragraph">₹ / Meal</label>
-                                <input v-model.number="plan.rate_per_meal" type="number" step="1" class="db-field-control bg-white h-8 text-xs" />
-                            </div>
-                            <div class="md:col-span-2">
-                                <label class="block text-[10px] font-bold text-paragraph">Badge</label>
-                                <input v-model="plan.badge" type="text" placeholder="Popular" class="db-field-control bg-white h-8 text-xs" />
-                            </div>
-                            <div class="md:col-span-2 flex items-center justify-end gap-2 pt-3">
-                                <label class="flex items-center gap-1 font-semibold cursor-pointer">
-                                    <input type="checkbox" v-model="plan.enabled" />
-                                    Enabled
-                                </label>
-                                <button type="button" @click="removeCustomPlan(idx)" class="px-2 py-1 rounded bg-red-50 text-red-700 font-bold">✕</button>
-                            </div>
-                            <div class="md:col-span-12">
-                                <input v-model="plan.description" type="text" placeholder="Plan subtitle / benefit summary" class="db-field-control bg-white h-8 text-xs" />
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- ADMIN UPI QR -->
+                <!-- 5. ADMIN UPI QR -->
                 <div class="grid grid-cols-1 md:grid-cols-3 gap-4 items-center">
                     <div>
                         <label class="db-field-title">Admin UPI ID (Shown in Customer Portal &amp; App)</label>
@@ -432,7 +451,7 @@
                 </div>
                 <div>
                     <button type="submit" :disabled="busy" class="db-btn py-2.5 px-6 text-white bg-primary rounded-lg">
-                        Save Global Settings &amp; Plans
+                        Save All Plans &amp; Global Settings
                     </button>
                 </div>
             </form>
@@ -459,6 +478,7 @@
                             <th class="db-table-head-th">Preference</th>
                             <th class="db-table-head-th">Meal</th>
                             <th class="db-table-head-th">Macros (kcal / P / C / F)</th>
+                            <th class="db-table-head-th">Action</th>
                         </tr>
                     </thead>
                     <tbody class="db-table-body">
@@ -468,24 +488,68 @@
                             <td class="db-table-body-td">{{ m.meal_preference }}</td>
                             <td class="db-table-body-td font-semibold text-heading">{{ m.meal_name }}</td>
                             <td class="db-table-body-td">{{ m.calories_kcal }} kcal | {{ m.protein_g }}g P | {{ m.carbs_g }}g C | {{ m.fat_g }}g F</td>
+                            <td class="db-table-body-td">
+                                <button @click="openMenuModal(m)" class="px-2.5 py-1 rounded bg-purple-50 text-primary border border-purple-200 font-semibold">
+                                    Edit Dish
+                                </button>
+                            </td>
                         </tr>
                     </tbody>
                 </table>
             </div>
         </div>
 
-        <!-- PER-LEAD OVERRIDE MODAL -->
-        <div v-if="overrideModal.open" class="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
-            <div class="bg-white rounded-2xl max-w-lg w-full p-6 shadow-xl">
-                <h3 class="text-lg font-bold text-heading mb-1">Per-Lead Custom Configuration</h3>
+        <!-- EDIT SUBSCRIBER PLAN & OVERRIDES MODAL -->
+        <div v-if="overrideModal.open" class="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4 overflow-y-auto">
+            <div class="bg-white rounded-2xl max-w-2xl w-full p-6 shadow-xl my-6">
+                <h3 class="text-lg font-bold text-heading mb-1">Edit Subscriber Plan &amp; Custom Overrides</h3>
                 <p class="text-xs text-paragraph mb-4">
-                    Customer: <b>{{ overrideModal.sub?.user?.name }}</b> — leave overrides empty to use global defaults.
+                    Customer: <b>{{ overrideModal.sub?.user?.name }}</b> (+91 {{ overrideModal.sub?.user?.phone }}) — customize plan tier, preference, health notes, or per-lead cutoffs.
                 </p>
-                <form @submit.prevent="saveOverrides" class="grid grid-cols-2 gap-3 text-xs">
-                    <label class="col-span-2 flex items-center gap-2 font-semibold">
+                <form @submit.prevent="saveOverrides" class="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
+                    <label class="md:col-span-2 flex items-center gap-2 font-semibold">
                         <input type="checkbox" v-model="overrideModal.form.is_trial" />
                         Mark as Trial Plan
                     </label>
+                    <div>
+                        <label class="db-field-title">Plan Code</label>
+                        <select v-model="overrideModal.form.plan_code" class="db-field-control">
+                            <option v-for="p in plansEditor" :key="p.code" :value="p.code">{{ p.name }} ({{ p.code }})</option>
+                            <option value="custom">custom</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="db-field-title">Meal Preference</label>
+                        <select v-model="overrideModal.form.meal_preference" class="db-field-control">
+                            <option value="Non-Veg">Non-Veg</option>
+                            <option value="Veg">Veg</option>
+                            <option value="Both">Both</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="db-field-title">Meal Slot</label>
+                        <select v-model="overrideModal.form.meal_slot" class="db-field-control">
+                            <option value="Lunch">Lunch</option>
+                            <option value="Dinner">Dinner</option>
+                            <option value="Lunch & Dinner">Lunch &amp; Dinner</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="db-field-title">Fitness Goal</label>
+                        <input v-model="overrideModal.form.fitness_goal" type="text" class="db-field-control" />
+                    </div>
+                    <div>
+                        <label class="db-field-title">Allergies / Foods to Avoid</label>
+                        <input v-model="overrideModal.form.allergies_avoid" type="text" class="db-field-control" />
+                    </div>
+                    <div>
+                        <label class="db-field-title">Medical Conditions</label>
+                        <input v-model="overrideModal.form.medical_conditions" type="text" class="db-field-control" />
+                    </div>
+                    <div class="md:col-span-2">
+                        <label class="db-field-title">Delivery Address</label>
+                        <input v-model="overrideModal.form.delivery_address" type="text" class="db-field-control" />
+                    </div>
                     <div>
                         <label class="db-field-title">Custom Lunch Cutoff</label>
                         <input v-model="overrideModal.form.custom_lunch_cutoff" type="time" step="1" class="db-field-control" />
@@ -510,9 +574,129 @@
                         <label class="db-field-title">Custom Rate / Meal (₹)</label>
                         <input v-model="overrideModal.form.custom_price_per_meal" type="number" step="0.01" class="db-field-control" />
                     </div>
-                    <div class="col-span-2 flex justify-end gap-2 mt-4">
+                    <div class="md:col-span-2 flex justify-end gap-2 mt-4">
                         <button type="button" @click="overrideModal.open = false" class="px-4 py-2 rounded-lg bg-gray-100 text-heading">Cancel</button>
-                        <button type="submit" :disabled="busy" class="px-4 py-2 rounded-lg bg-primary text-white font-semibold">Save Overrides</button>
+                        <button type="submit" :disabled="busy" class="px-4 py-2 rounded-lg bg-primary text-white font-semibold">Save Subscriber Plan</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- CREATE NEW SUBSCRIBER / TRIAL MODAL -->
+        <div v-if="createSubModal.open" class="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4 overflow-y-auto">
+            <div class="bg-white rounded-2xl max-w-2xl w-full p-6 shadow-xl my-6">
+                <h3 class="text-lg font-bold text-heading mb-1">Add New Subscriber / Custom Plan</h3>
+                <p class="text-xs text-paragraph mb-4">Manually create a subscription or trial plan for a walk-in or phone lead.</p>
+                <form @submit.prevent="saveNewSubscriber" class="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
+                    <div>
+                        <label class="db-field-title">Customer Name *</label>
+                        <input v-model="createSubModal.form.name" required type="text" placeholder="e.g. Karthik Selvam" class="db-field-control" />
+                    </div>
+                    <div>
+                        <label class="db-field-title">Mobile Number *</label>
+                        <input v-model="createSubModal.form.phone" required type="text" placeholder="9842212345" class="db-field-control" />
+                    </div>
+                    <div>
+                        <label class="db-field-title">Select Plan Tier</label>
+                        <select v-model="createSubModal.form.plan_code" @change="onCreatePlanSelect" class="db-field-control">
+                            <option v-for="p in plansEditor" :key="p.code" :value="p.code">{{ p.name }} ({{ p.days }}d • ₹{{ p.rate_per_meal }}/meal)</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="db-field-title">Duration (Days)</label>
+                        <input v-model.number="createSubModal.form.duration_days" required type="number" min="1" class="db-field-control" />
+                    </div>
+                    <div>
+                        <label class="db-field-title">Meal Preference</label>
+                        <select v-model="createSubModal.form.meal_preference" class="db-field-control">
+                            <option value="Non-Veg">Non-Veg</option>
+                            <option value="Veg">Veg</option>
+                            <option value="Both">Both</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="db-field-title">Meal Slot</label>
+                        <select v-model="createSubModal.form.meal_slot" class="db-field-control">
+                            <option value="Lunch">Lunch</option>
+                            <option value="Dinner">Dinner</option>
+                            <option value="Lunch & Dinner">Lunch &amp; Dinner (2 Meals/Day)</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="db-field-title">Start Date</label>
+                        <input v-model="createSubModal.form.start_date" required type="date" class="db-field-control" />
+                    </div>
+                    <div>
+                        <label class="db-field-title">Fitness Goal</label>
+                        <input v-model="createSubModal.form.fitness_goal" type="text" class="db-field-control" />
+                    </div>
+                    <div>
+                        <label class="db-field-title">Allergies / Foods to Avoid</label>
+                        <input v-model="createSubModal.form.allergies_avoid" type="text" class="db-field-control" />
+                    </div>
+                    <div>
+                        <label class="db-field-title">Medical Conditions</label>
+                        <input v-model="createSubModal.form.medical_conditions" type="text" class="db-field-control" />
+                    </div>
+                    <div class="md:col-span-2">
+                        <label class="db-field-title">Delivery Address (Erode) *</label>
+                        <input v-model="createSubModal.form.delivery_address" required type="text" class="db-field-control" />
+                    </div>
+                    <label class="md:col-span-2 flex items-center gap-2 font-semibold">
+                        <input type="checkbox" v-model="createSubModal.form.activate_now" />
+                        Verify &amp; Activate Immediately (Generate Daily Meal Schedule Now)
+                    </label>
+                    <div class="md:col-span-2 flex justify-end gap-2 mt-4">
+                        <button type="button" @click="createSubModal.open = false" class="px-4 py-2 rounded-lg bg-gray-100 text-heading">Cancel</button>
+                        <button type="submit" :disabled="busy" class="px-4 py-2 rounded-lg bg-emerald-600 text-white font-semibold">Create Subscriber</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- EDIT ROTATING MENU DISH MODAL -->
+        <div v-if="menuModal.open" class="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
+            <div class="bg-white rounded-2xl max-w-xl w-full p-6 shadow-xl">
+                <h3 class="text-lg font-bold text-heading mb-1">Edit Rotating Menu Dish</h3>
+                <p class="text-xs text-paragraph mb-4">
+                    Week {{ menuModal.form.week_number }} • Day {{ menuModal.form.day_of_week }} • {{ menuModal.form.meal_slot }} ({{ menuModal.form.meal_preference }})
+                </p>
+                <form @submit.prevent="saveMenuItem" class="grid grid-cols-2 gap-3 text-xs">
+                    <div class="col-span-2">
+                        <label class="db-field-title">Dish / Plate Contents *</label>
+                        <textarea v-model="menuModal.form.meal_name" required rows="2" class="db-field-control"></textarea>
+                    </div>
+                    <div>
+                        <label class="db-field-title">Calories (kcal)</label>
+                        <input v-model.number="menuModal.form.calories_kcal" required type="number" class="db-field-control" />
+                    </div>
+                    <div>
+                        <label class="db-field-title">Protein (g)</label>
+                        <input v-model.number="menuModal.form.protein_g" required type="number" class="db-field-control" />
+                    </div>
+                    <div>
+                        <label class="db-field-title">Carbs (g)</label>
+                        <input v-model.number="menuModal.form.carbs_g" required type="number" class="db-field-control" />
+                    </div>
+                    <div>
+                        <label class="db-field-title">Fats (g)</label>
+                        <input v-model.number="menuModal.form.fat_g" required type="number" class="db-field-control" />
+                    </div>
+                    <div>
+                        <label class="db-field-title">Fiber (g)</label>
+                        <input v-model.number="menuModal.form.fiber_g" type="number" class="db-field-control" />
+                    </div>
+                    <div>
+                        <label class="db-field-title">Dietary Tags</label>
+                        <input v-model="menuModal.form.dietary_tags" type="text" class="db-field-control" />
+                    </div>
+                    <div class="col-span-2">
+                        <label class="db-field-title">Allergens &amp; Diet Info</label>
+                        <input v-model="menuModal.form.allergen_info" type="text" class="db-field-control" />
+                    </div>
+                    <div class="col-span-2 flex justify-end gap-2 mt-3">
+                        <button type="button" @click="menuModal.open = false" class="px-4 py-2 rounded-lg bg-gray-100 text-heading">Cancel</button>
+                        <button type="submit" :disabled="busy" class="px-4 py-2 rounded-lg bg-primary text-white font-semibold">Save Dish</button>
                     </div>
                 </form>
             </div>
@@ -552,6 +736,15 @@ export default {
             overrideModal: {
                 open: false,
                 sub: null,
+                form: {},
+            },
+            createSubModal: {
+                open: false,
+                form: {},
+            },
+            menuModal: {
+                open: false,
+                item: null,
                 form: {},
             },
         };
@@ -604,10 +797,16 @@ export default {
                       days: Number(p.days || 7),
                       rate_per_meal: Number(p.rate_per_meal || 220),
                       badge: p.badge || "",
-                      description: p.description || "",
+                      subtitle: p.subtitle || p.description || "",
+                      is_trial: !!p.is_trial,
                       enabled: p.enabled !== false,
                   }))
                 : [];
+        },
+        goToPlanCreator() {
+            this.activeTab = "settings";
+            this.addCustomPlan();
+            this.flash("Added a new plan card below. Edit its Name/Days/Rate and click 'Save All Plans & Settings'.");
         },
         addCustomPlan() {
             this.plansEditor.push({
@@ -616,12 +815,77 @@ export default {
                 days: 15,
                 rate_per_meal: Number(this.settingsForm.biweekly_rate_per_meal || 210),
                 badge: "Custom",
-                description: "Flexible macro-counted Fit Panther subscription.",
+                subtitle: "Flexible macro-counted Fit Panther subscription.",
+                is_trial: false,
                 enabled: true,
             });
         },
         removeCustomPlan(idx) {
             this.plansEditor.splice(idx, 1);
+        },
+        openCreateSubscriberModal() {
+            const firstPlan = this.plansEditor[0] || { code: "trial", days: 4 };
+            this.createSubModal = {
+                open: true,
+                form: {
+                    name: "",
+                    phone: "",
+                    plan_code: firstPlan.code || "trial",
+                    duration_days: Number(firstPlan.days || 4),
+                    meal_preference: "Non-Veg",
+                    meal_slot: "Lunch",
+                    start_date: new Date().toISOString().slice(0, 10),
+                    fitness_goal: "Hitting my daily protein requirement",
+                    allergies_avoid: "None",
+                    medical_conditions: "Nothing",
+                    delivery_address: "789 Perundurai Road, Erode, Tamil Nadu 638011",
+                    activate_now: true,
+                },
+            };
+        },
+        onCreatePlanSelect() {
+            const found = this.plansEditor.find((p) => p.code === this.createSubModal.form.plan_code);
+            if (found && found.days) {
+                this.createSubModal.form.duration_days = Number(found.days);
+            }
+        },
+        async saveNewSubscriber() {
+            this.busy = true;
+            try {
+                const f = this.createSubModal.form;
+                await axios.post("admin/meal-subscriptions", {
+                    ...f,
+                    meals_per_day: f.meal_slot === "Lunch & Dinner" ? "2 Meal/Day" : "1 Meal/Day",
+                    is_trial: f.plan_code === "trial" ? 1 : 0,
+                });
+                this.createSubModal.open = false;
+                this.flash("Subscriber created successfully.");
+                await this.refreshAll();
+            } catch (e) {
+                this.flash(e.response?.data?.message || "Failed to create subscriber.", true);
+            } finally {
+                this.busy = false;
+            }
+        },
+        openMenuModal(item) {
+            this.menuModal = {
+                open: true,
+                item,
+                form: { ...item },
+            };
+        },
+        async saveMenuItem() {
+            this.busy = true;
+            try {
+                await axios.put(`admin/meal-subscriptions/rotating-menu/${this.menuModal.item.id}`, this.menuModal.form);
+                this.menuModal.open = false;
+                this.flash("Updated rotating menu dish & macros.");
+                await this.loadRotatingMenu();
+            } catch (e) {
+                this.flash(e.response?.data?.message || "Failed to update menu dish.", true);
+            } finally {
+                this.busy = false;
+            }
         },
         async loadKitchenSheet() {
             const res = await axios.get("admin/meal-subscriptions/kitchen-sheet", {
@@ -665,6 +929,13 @@ export default {
                 sub,
                 form: {
                     is_trial: !!sub.is_trial,
+                    plan_code: sub.plan_code || "trial",
+                    meal_preference: sub.meal_preference || "Non-Veg",
+                    meal_slot: sub.meal_slot || "Lunch",
+                    delivery_address: sub.delivery_address || "",
+                    fitness_goal: sub.health_profile?.fitness_goal || "",
+                    allergies_avoid: sub.health_profile?.allergies_avoid || "None",
+                    medical_conditions: sub.health_profile?.medical_conditions || "Nothing",
                     custom_lunch_cutoff: sub.custom_lunch_cutoff || "",
                     custom_dinner_cutoff: sub.custom_dinner_cutoff || "",
                     custom_delivery_window: sub.custom_delivery_window || "",

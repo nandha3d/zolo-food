@@ -598,6 +598,9 @@ class MealSubscriptionService
             if (isset($allowed['custom_duration_days']) && $allowed['custom_duration_days'] > 0) {
                 $allowed['duration_days'] = (int) $allowed['custom_duration_days'];
             }
+            if (($allowed['meal_slot'] ?? null) === 'Lunch & Dinner') {
+                $allowed['meals_per_day'] = 2;
+            }
 
             $sub->fill($allowed);
 
@@ -611,6 +614,25 @@ class MealSubscriptionService
             }
 
             $sub->save();
+
+            // Update Customer Health Profile fields if provided from Admin edit modal
+            $hpAllowed = array_intersect_key($overrides, array_flip([
+                'fitness_goal',
+                'allergies_avoid',
+                'medical_conditions',
+                'height_weight_raw',
+            ]));
+            if (!empty($hpAllowed) && $sub->healthProfile) {
+                $hpClean = [];
+                foreach ($hpAllowed as $k => $v) {
+                    if ($v !== null) {
+                        $hpClean[$k] = (string) $v;
+                    }
+                }
+                if (!empty($hpClean)) {
+                    $sub->healthProfile->update($hpClean);
+                }
+            }
 
             if (in_array($sub->status, ['active', 'paused'], true)) {
                 $this->generateDailySchedule($sub->fresh());

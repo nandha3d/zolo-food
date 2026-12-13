@@ -322,4 +322,53 @@ class MealSubscriptionFlowTest extends TestCase
         $onboardRes->assertStatus(201);
         $this->assertEquals(4080.0, (float) $onboardRes->json('data.total_amount'));
     }
+
+    public function test_admin_can_create_subscriber_and_edit_rotating_menu(): void
+    {
+        $headers = ['x-api-key' => $this->apiKey];
+
+        $createRes = $this->actingAs($this->admin, 'sanctum')->postJson('/api/admin/meal-subscriptions', [
+            'name'             => 'Tamilarasan Mani',
+            'phone'            => '9842288776',
+            'plan_code'        => 'weekly_7d',
+            'duration_days'    => 7,
+            'meal_preference'  => 'Veg',
+            'meal_slot'        => 'Lunch',
+            'start_date'       => '2026-12-14',
+            'delivery_address' => '789 Perundurai Road, Erode',
+            'activate_now'     => true,
+        ], $headers);
+
+        $createRes->assertStatus(201)->assertJsonPath('data.status', 'active');
+
+        $menuRow = \App\Models\RotatingMenuSchedule::create([
+            'week_number'     => 1,
+            'day_of_week'     => 1,
+            'meal_slot'       => 'Lunch',
+            'meal_preference' => 'Veg',
+            'meal_name'       => 'Millet Pulao',
+            'calories_kcal'   => 480,
+            'protein_g'       => 24,
+            'carbs_g'         => 56,
+            'fat_g'           => 12,
+            'status'          => Status::ACTIVE,
+        ]);
+
+        $menuRes = $this->actingAs($this->admin, 'sanctum')->putJson(
+            "/api/admin/meal-subscriptions/rotating-menu/{$menuRow->id}",
+            [
+                'meal_name'     => 'Foxtail Millet Pulao & Paneer',
+                'calories_kcal' => 520,
+                'protein_g'     => 28,
+                'carbs_g'       => 54,
+                'fat_g'         => 16,
+                'fiber_g'       => 9,
+            ],
+            $headers
+        );
+
+        $menuRes->assertStatus(200)
+            ->assertJsonPath('data.meal_name', 'Foxtail Millet Pulao & Paneer')
+            ->assertJsonPath('data.protein_g', 28);
+    }
 }

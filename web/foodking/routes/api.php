@@ -744,6 +744,7 @@ Route::prefix('admin')->name('admin.')->middleware(['installed', 'apiKey', 'loca
         Route::post('/settings', [AdminMealSubscriptionController::class, 'updateSettings']);
         Route::get('/kitchen-sheet', [AdminMealSubscriptionController::class, 'kitchenSheet']);
         Route::get('/rotating-menu', [AdminMealSubscriptionController::class, 'rotatingMenu']);
+        Route::put('/rotating-menu/{menuItem}', [AdminMealSubscriptionController::class, 'updateRotatingMenu']);
         Route::post('/deliveries/{delivery}/status', [AdminMealSubscriptionController::class, 'updateDeliveryStatus']);
         Route::get('/{mealSubscription}', [AdminMealSubscriptionController::class, 'show']);
         Route::match(['put', 'patch'], '/{mealSubscription}/overrides', [AdminMealSubscriptionController::class, 'updateOverrides']);

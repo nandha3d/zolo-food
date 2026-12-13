@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Models\MealSubscription;
+use App\Models\RotatingMenuSchedule;
 use App\Models\SubscriptionDailyDelivery;
 use App\Services\MealSubscriptionService;
 use Carbon\Carbon;
@@ -75,6 +76,13 @@ class MealSubscriptionController extends AdminController implements HasMiddlewar
         try {
             $source = (string) $request->input('source', 'admin_manual');
             $sub = $this->service->ingestLead($request->all(), $source);
+            if ($request->boolean('activate_now') && $sub->status !== 'active') {
+                $sub = $this->service->activateSubscription($sub, $request->user()?->id, [
+                    'payment_method' => $request->input('payment_method', 'upi_qr'),
+                    'utr_reference'  => $request->input('utr_reference'),
+                    'amount_paid'    => $request->input('amount_paid', $sub->total_amount),
+                ]);
+            }
             return response()->json(['status' => true, 'data' => $sub], 201);
         } catch (Exception $e) {
             return response()->json(['status' => false, 'message' => $e->getMessage()], 422);
@@ -199,6 +207,30 @@ class MealSubscriptionController extends AdminController implements HasMiddlewar
         return response()->json([
             'status' => true,
             'data'   => $this->service->rotatingMenu(),
+        ]);
+    }
+
+    public function updateRotatingMenu(Request $request, RotatingMenuSchedule $menuItem): JsonResponse
+    {
+        $data = $request->validate([
+            'meal_name'        => 'required|string|max:500',
+            'calories_kcal'    => 'required|integer|min:50|max:3000',
+            'protein_g'        => 'required|integer|min:0|max:200',
+            'carbs_g'          => 'required|integer|min:0|max:300',
+            'fat_g'            => 'required|integer|min:0|max:200',
+            'fiber_g'          => 'nullable|integer|min:0|max:100',
+            'ingredients_list' => 'nullable|string|max:1000',
+            'dietary_tags'     => 'nullable|string|max:255',
+            'prep_notes'       => 'nullable|string|max:255',
+            'allergen_info'    => 'nullable|string|max:255',
+        ]);
+
+        $menuItem->update($data);
+
+        return response()->json([
+            'status'  => true,
+            'message' => 'Rotating menu dish updated.',
+            'data'    => $menuItem->fresh(),
         ]);
     }
 }
