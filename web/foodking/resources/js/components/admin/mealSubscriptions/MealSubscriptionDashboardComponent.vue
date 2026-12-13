@@ -185,11 +185,11 @@
             </div>
         </div>
 
-        <!-- TAB 2: VOC PARK KITCHEN PREP SHEET -->
+        <!-- TAB 2: KITCHEN PREP SHEET -->
         <div v-if="activeTab === 'kitchen'" class="db-card p-5">
             <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
                 <div>
-                    <h3 class="db-card-title">VOC Park Kitchen Daily Prep Sheet</h3>
+                    <h3 class="db-card-title">Kitchen Daily Prep Sheet</h3>
                     <p class="text-xs text-paragraph">Auto-deducts skipped &amp; paused meals; highlights allergy/medical warnings.</p>
                 </div>
                 <div class="flex flex-wrap gap-2 items-center">
@@ -785,7 +785,7 @@ export default {
             activeTab: "subscribers",
             tabs: [
                 { key: "subscribers", label: "Subscribers & Leads" },
-                { key: "kitchen", label: "VOC Park Kitchen Prep" },
+                { key: "kitchen", label: "Kitchen Prep" },
                 { key: "settings", label: "Plans Customizer, Cutoffs & UPI QR" },
                 { key: "menu", label: "4-Week Rotating Menu" },
             ],
