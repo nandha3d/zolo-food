@@ -18,10 +18,11 @@ class Openai extends AiAbstract
         $this->aiAgent = AiAgent::with('gatewayOptions')->where(['slug' => 'openai'])->first();
         if (!blank($this->aiAgent)) {
             $this->aiAgentOption = $this->aiAgent->gatewayOptions->pluck('value', 'option');
-            if (env('DEMO')) {
-                $this->agent = OpenAIClient::client(env('OPENAI_API_KEY'));
-            } else {
-                $this->agent = OpenAIClient::client($this->aiAgentOption['openai_api_key']);
+            $apiKey = env('DEMO')
+                ? env('OPENAI_API_KEY')
+                : ($this->aiAgentOption['openai_api_key'] ?? null);
+            if (is_string($apiKey) && trim($apiKey) !== '') {
+                $this->agent = OpenAIClient::client(trim($apiKey));
             }
         }
     }
@@ -29,7 +30,7 @@ class Openai extends AiAbstract
     public function status(): bool
     {
         $aiAgent = AiAgent::where(['slug' => 'openai', 'status' => Status::ACTIVE])->first();
-        return !blank($aiAgent);
+        return !blank($aiAgent) && !empty($this->agent);
     }
 
     /**

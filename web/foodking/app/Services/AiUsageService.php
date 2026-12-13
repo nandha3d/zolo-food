@@ -34,14 +34,18 @@ class AiUsageService
     public function checking(): bool
     {
         try {
-            if(Settings::group('site')->get('site_default_ai_agent') > 0 && $this->aiService->agent($this->agent)->status()) {
-                if(Auth::check() && Auth::user()->hasPermissionTo('ai-assistant')) {
+            if (
+                !empty($this->agent) &&
+                Settings::group('site')->get('site_default_ai_agent') > 0 &&
+                $this->aiService->agent($this->agent)->status()
+            ) {
+                if (Auth::check() && Auth::user()->hasPermissionTo('ai-assistant')) {
                     return true;
                 }
             }
             return false;
-        } catch (Exception $exception) {
-            throw new Exception(QueryExceptionLibrary::message($exception), 422);
+        } catch (\Throwable) {
+            return false;
         }
     }
 }
