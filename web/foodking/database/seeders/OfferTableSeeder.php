@@ -22,9 +22,9 @@ class OfferTableSeeder extends Seeder
         if ($envService->getValue('DEMO')) {
             $offers = [
                 [
-                    'name'       => 'Savory and Satisfying',
-                    'slug'       => Str::slug('Savory and Satisfying'),
-                    'amount'     => '5.00',
+                    'name'       => 'High-Protein Weekly Specials',
+                    'slug'       => Str::slug('High-Protein Weekly Specials'),
+                    'amount'     => '10.00',
                     'status'     => Status::ACTIVE,
                     'start_date' => now(),
                     'end_date'   => Carbon::now()->addDay(365),
@@ -32,9 +32,9 @@ class OfferTableSeeder extends Seeder
                     'updated_at' => now()
                 ],
                 [
-                    'name'       => 'Uplifting Anytime',
-                    'slug'       => Str::slug('Uplifting Anytime'),
-                    'amount'     => '7.00',
+                    'name'       => 'Clean Eating Transformation Deals',
+                    'slug'       => Str::slug('Clean Eating Transformation Deals'),
+                    'amount'     => '15.00',
                     'status'     => Status::ACTIVE,
                     'start_date' => now(),
                     'end_date'   => Carbon::now()->addDay(365),

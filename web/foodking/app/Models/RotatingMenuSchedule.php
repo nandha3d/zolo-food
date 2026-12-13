@@ -20,6 +20,11 @@ class RotatingMenuSchedule extends Model
         'protein_g',
         'carbs_g',
         'fat_g',
+        'fiber_g',
+        'ingredients_list',
+        'dietary_tags',
+        'prep_notes',
+        'allergen_info',
         'status',
     ];
 
@@ -30,6 +35,7 @@ class RotatingMenuSchedule extends Model
         'protein_g'     => 'integer',
         'carbs_g'       => 'integer',
         'fat_g'         => 'integer',
+        'fiber_g'       => 'integer',
         'status'        => 'integer',
     ];
 

@@ -71,11 +71,16 @@
     <div id="item-info-modal" ref="itemInfoModal" class="modal ff-modal info-modal">
         <div class="modal-dialog" v-if="itemInfo">
             <div class="modal-header flex items-start gap-3">
-                <h3 class="modal-title text-base font-medium">{{ itemInfo.name }}</h3>
+                <div>
+                    <span class="text-[10px] font-bold uppercase tracking-wider text-primary block">Nutrition, Prep &amp; Allergen Details</span>
+                    <h3 class="modal-title text-base font-bold">{{ itemInfo.name }}</h3>
+                </div>
                 <button class="modal-close fa-regular fa-circle-xmark" @click.prevent="infoModalHide"></button>
             </div>
-            <div class="modal-body">
-                {{ itemInfo.caution }}
+            <div class="modal-body text-sm leading-relaxed space-y-2">
+                <div class="p-3 rounded-xl bg-[#F5F0FF] border border-purple-200 text-[#1A0B2E]">
+                    {{ itemInfo.caution }}
+                </div>
             </div>
         </div>
     </div>
@@ -94,7 +99,11 @@
                                 <i class="lab lab-information font-fill-paragraph transition lab-font-size-16"></i>
                             </button>
                         </div>
-                        <p class="text-xs mb-2">{{ item.description }}</p>
+                        <p class="text-xs mb-2 text-heading leading-relaxed">{{ item.description }}</p>
+                        <div v-if="item.caution"
+                            class="mb-2 px-2.5 py-1.5 rounded-lg bg-[#F5F0FF] border border-purple-200 text-[11px] font-medium text-[#5B21B6]">
+                            {{ item.caution }}
+                        </div>
                         <h4 class="text-sm font-semibold">
                             {{ item.offer.length > 0 ? item.offer[0].currency_price : item.currency_price }}</h4>
                     </div>

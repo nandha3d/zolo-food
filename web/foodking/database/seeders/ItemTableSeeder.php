@@ -3,597 +3,458 @@
 namespace Database\Seeders;
 
 use App\Enums\Ask;
-use Dipokhalder\EnvEditor\EnvEditor;
-use Illuminate\Database\Seeder;
-use App\Models\Item;
-use Illuminate\Support\Str;
 use App\Enums\ItemType;
 use App\Enums\Status;
+use App\Models\Item;
+use App\Models\ItemCategory;
+use Dipokhalder\EnvEditor\EnvEditor;
+use Illuminate\Database\Seeder;
 
 class ItemTableSeeder extends Seeder
 {
-    /**
-     * Run the database seeds.
-     *
-     * @return void
-     */
-    public array $items = [
-        [
-            'name'        => 'Chicken Dumplings',
-            'category'    => 1,
-            'tax_id'      => 2,
-            'price'       => '2.5',
-            'type'        => ItemType::NON_VEG,
-            'featured'    => Ask::YES,
-            'caution'     => 'LMIV - Allergen - i). Contains cereals and products thereof containing gluten. ii). Wheat.',
-            'description' => 'With a side of fried rice or supreme soy noodles, and steamed chinese greens with oyster sauce'
-        ],
-        [
-            'name'        => 'Egg Roll',
-            'category'    => 1,
-            'tax_id'      => 2,
-            'price'       => '1.5',
-            'type'        => ItemType::NON_VEG,
-            'featured'    => Ask::YES,
-            'caution'     => 'LMIV - Allergen - i). Contains cereals and products thereof containing gluten. ii). Wheat.',
-            'description' => 'Egg roll wrappers filled with a mixture of vegetables and beef or chicken, and fried to a crispy golden brown.'
-        ],
-        [
-            'name'        => 'Fried Cheese wonton',
-            'category'    => 1,
-            'tax_id'      => 2,
-            'price'       => '2.0',
-            'type'        => ItemType::NON_VEG,
-            'featured'    => Ask::YES,
-            'caution'     => 'LMIV - Allergen - i). Contains cereals and products thereof containing gluten. ii). Wheat.',
-            'description' => 'Crispy fried cream cheese wontons are filled with cream cheese, lemon and garlic pepper, paprika & fried to golden perfection!'
-        ],
-        [
-            'name'        => 'Vegetable Dumplings',
-            'category'    => 1,
-            'tax_id'      => 2,
-            'price'       => '2.5',
-            'type'        => ItemType::VEG,
-            'featured'    => Ask::YES,
-            'caution'     => 'LMIV - Allergen - i). Contains milk and products thereof (including lactose).',
-            'description' => 'With a side of fried rice or supreme soy noodles, and steamed chinese greens with oyster sauce'
-        ],
-        [
-            'name'        => 'Vegetable Roll',
-            'category'    => 1,
-            'tax_id'      => 2,
-            'price'       => '1.0',
-            'type'        => ItemType::VEG,
-            'featured'    => Ask::YES,
-            'caution'     => 'LMIV - Allergen - i). Contains milk and products thereof (including lactose).',
-            'description' => 'Pastry sheet filled with a mixture of vegetables and fried to a crispy golden brown.'
-        ],
-        [
-            'name'        => 'American BBQ Double',
-            'category'    => 2,
-            'tax_id'      => 1,
-            'price'       => '5.5',
-            'type'        => ItemType::NON_VEG,
-            'featured'    => Ask::YES,
-            'caution'     => 'LMIV - Allergen - i). Contains cereals and products thereof containing gluten. ii). Contains milk and products thereof (including lactose4. iii). Wheat.',
-            'description' => 'Two flame-grilled whopper patty, topped with american cheese, fresh slices of tomato and crisp lettuce, and finished with a zesty BBQ sauce and golden crispy onions.'
-        ],
-        [
-            'name'        => 'American BBQ Single',
-            'category'    => 2,
-            'tax_id'      => 1,
-            'price'       => '4.0',
-            'type'        => ItemType::NON_VEG,
-            'featured'    => Ask::YES,
-            'caution'     => 'LMIV - Allergen - i). Contains cereals and products thereof containing gluten. ii). Contains milk and products thereof (including lactose4. iii). Wheat.',
-            'description' => 'A flame-grilled whopper patty, topped with American cheese, fresh slices of tomato and crisp lettuce, and finished with a zesty BBQ sauce and golden crispy onions.'
-        ],
-        [
-            'name'        => 'Bacon Double Cheeseburger',
-            'category'    => 2,
-            'tax_id'      => 2,
-            'price'       => '3.5',
-            'type'        => ItemType::NON_VEG,
-            'featured'    => Ask::YES,
-            'caution'     => 'LMIV - Allergen - i). Contains cereals and products thereof containing gluten. ii). Contains milk and products thereof (including lactose4. iii). Wheat.',
-            'description' => 'Two signature flame-grilled beef patties topped with smoked bacon and two layers of melted American cheese on a toasted sesame seed bun.'
-        ],
-        [
-            'name'        => 'Cheeseburger',
-            'category'    => 2,
-            'tax_id'      => 1,
-            'price'       => '3.0',
-            'type'        => ItemType::NON_VEG,
-            'featured'    => Ask::YES,
-            'caution'     => 'LMIV - Allergen - i). Contains cereals and products thereof containing gluten. ii). Contains milk and products thereof (including lactose4. iii). Wheat.',
-            'description' => 'Two layers of melted american cheese on a toasted sesame seed bun.'
-        ],
-        [
-            'name'        => 'Peppercorn Anger',
-            'category'    => 2,
-            'tax_id'      => 1,
-            'price'       => '2.5',
-            'type'        => ItemType::NON_VEG,
-            'featured'    => Ask::YES,
-            'caution'     => 'LMIV - Allergen - i). Contains cereals and products thereof containing gluten. ii). Contains milk and products thereof (including lactose4. iii). Wheat.',
-            'description' => 'Beef flame-grilled to perfection, topped with sizzling strips of Bacon, sweet caramelised onions, fresh rocket and finished with our secret peppercorn mayo sauce. It could only be our gourmet kings.'
-        ],
-        [
-            'name'        => 'Whopper',
-            'category'    => 2,
-            'tax_id'      => 1,
-            'price'       => '2.0',
-            'type'        => ItemType::NON_VEG,
-            'featured'    => Ask::YES,
-            'caution'     => 'LMIV - Allergen - i). Contains cereals and products thereof containing gluten. ii). Contains milk and products thereof (including lactose4. iii). Wheat.',
-            'description' => 'A flame-grilled beef patty, topped with tomatoes, fresh cut lettuce, mayo, pickles, a swirl of ketchup, and sliced onions on a soft sesame seed bun.'
-        ],
-        [
-            'name'        => 'Plant Based Bacon',
-            'category'    => 3,
-            'tax_id'      => 2,
-            'price'       => '3.5',
-            'type'        => ItemType::VEG,
-            'featured'    => Ask::YES,
-            'caution'     => 'LMIV - Allergen - i). Contains nuts and products thereof. ii). Contains milk and products thereof (including lactose). iii). cashews.',
-            'description' => 'A flame-grilled plant-based patty in our classic bun, layered with slices of smooth vegan cheese and strips of vegan bakon, topped with egg-free mayo and ketchup. It\'s big, plant-based flavor.'
-        ],
-        [
-            'name'        => 'Plant Based Whopper',
-            'category'    => 3,
-            'tax_id'      => 1,
-            'price'       => '3.0',
-            'type'        => ItemType::VEG,
-            'featured'    => Ask::YES,
-            'caution'     => 'LMIV - Allergen - i). Contains nuts and products thereof. ii). Contains milk and products thereof (including lactose). iii). cashews.',
-            'description' => 'A flame-grilled plant-based burger, topped with tomatoes, fresh cut lettuce, vegan mayo, pickles, a swirl of ketchup, and sliced onions on a soft sesame seed bun.'
-        ],
-        [
-            'name'        => 'Vegan Hum-burger with Cheese',
-            'category'    => 3,
-            'tax_id'      => 1,
-            'price'       => '2.5',
-            'type'        => ItemType::VEG,
-            'featured'    => Ask::YES,
-            'caution'     => 'LMIV - Allergen - i). Contains nuts and products thereof. ii). Contains milk and products thereof (including lactose). iii). cashews.',
-            'description' => 'A crispy vegan patty topped vegan cheese, vegan bakon, iceberg lettuce, vegan mayo and crowned with a toasted sesame seed bun.'
-        ],
-        [
-            'name'        => 'Vegan Royale',
-            'category'    => 3,
-            'tax_id'      => 2,
-            'price'       => '3.0',
-            'type'        => ItemType::VEG,
-            'featured'    => Ask::YES,
-            'caution'     => 'LMIV - Allergen - i). Contains nuts and products thereof. ii). Contains milk and products thereof (including lactose). iii). cashews.',
-            'description' => 'A crispy vegan patty topped with iceberg lettuce, vegan mayo and crowned with a toasted sesame seed bun.'
-        ],
-        [
-            'name'        => 'BBQ Chicken',
-            'category'    => 4,
-            'tax_id'      => 1,
-            'price'       => '4.5',
-            'type'        => ItemType::NON_VEG,
-            'featured'    => Ask::YES,
-            'caution'     => 'LMIV - Allergen - i). Contains cereals and products thereof containing gluten. ii). Contains eggs and products thereof. iii). Wheat.',
-            'description' => 'Sweet and tangy BBQ Chicken Sandwiches made with juicy slow cooker BBQ chicken and crisp coleslaw on toasted brioche buns.'
-        ],
-        [
-            'name'        => 'BBQ Pulled Pork',
-            'category'    => 4,
-            'tax_id'      => 1,
-            'price'       => '4.5',
-            'type'        => ItemType::NON_VEG,
-            'featured'    => Ask::YES,
-            'caution'     => 'LMIV - Allergen - i). Contains cereals and products thereof containing gluten. ii). Contains eggs and products thereof. iii). Wheat.',
-            'description' => 'Sweet and tangy BBQ Pork sandwiches made with juicy slow cooker BBQ pork and crisp coleslaw on toasted brioche buns.'
-        ],
-        [
-            'name'        => 'Chicken Mushroom',
-            'category'    => 4,
-            'tax_id'      => 2,
-            'price'       => '3.5',
-            'type'        => ItemType::NON_VEG,
-            'featured'    => Ask::YES,
-            'caution'     => 'LMIV - Allergen - i). Contains cereals and products thereof containing gluten. ii). Contains eggs and products thereof. iii). Wheat.',
-            'description' => 'Cheese sandwich with a chicken, mushroom and capsicum stuffing, grilled with butter to make it crispy.'
-        ],
-        [
-            'name'        => 'Plain Grilled Chicken',
-            'category'    => 4,
-            'tax_id'      => 1,
-            'price'       => '4.0',
-            'type'        => ItemType::NON_VEG,
-            'featured'    => Ask::YES,
-            'caution'     => 'LMIV - Allergen - i). Contains cereals and products thereof containing gluten. ii). Contains eggs and products thereof. iii). Wheat.',
-            'description' => 'This grilled chicken sandwich is simple to make with flavorsome marinated chicken, lettuce, tomato, and mayo. Crispy golden pan-fried bread makes it extra special!'
-        ],
-        [
-            'name'        => 'Steak Sandwich',
-            'category'    => 4,
-            'tax_id'      => 1,
-            'price'       => '3.5',
-            'type'        => ItemType::NON_VEG,
-            'featured'    => Ask::YES,
-            'caution'     => 'LMIV - Allergen - i). Contains cereals and products thereof containing gluten. ii). Contains eggs and products thereof. iii). Wheat.',
-            'description' => 'A juicy steak sandwich, piled high with tender slices of steak, tomato, lettuce, caramelized onion, garlic aioli and mustard.'
-        ],
-        [
-            'name'        => 'Hentai Chicken',
-            'category'    => 5,
-            'tax_id'      => 1,
-            'price'       => '4.0',
-            'type'        => ItemType::NON_VEG,
-            'featured'    => Ask::YES,
-            'caution'     => 'LMIV - Allergen - i). Contains cereals and products thereof containing gluten. ii). Contains eggs and products thereof. iii). Wheat.',
-            'description' => 'Creamy, tomato and herbed chicken with a sprinkle of fiery heat.'
-        ],
-        [
-            'name'        => 'Kung Pao Chicken',
-            'category'    => 5,
-            'tax_id'      => 1,
-            'price'       => '4.0',
-            'type'        => ItemType::NON_VEG,
-            'featured'    => Ask::YES,
-            'caution'     => 'LMIV - Allergen - i). Contains cereals and products thereof containing gluten. ii). Contains eggs and products thereof. iii). Wheat.',
-            'description' => 'kung pao chicken is a highly addictive stir-fried chicken with the perfect combination of salty, sweet and spicy flavour!'
-        ],
-        [
-            'name'        => 'Sesame Chicken',
-            'category'    => 5,
-            'tax_id'      => 2,
-            'price'       => '3.5',
-            'type'        => ItemType::NON_VEG,
-            'featured'    => Ask::YES,
-            'caution'     => 'LMIV - Allergen - i). Contains cereals and products thereof containing gluten. ii). Contains eggs and products thereof. iii). Wheat.',
-            'description' => 'This sesame chicken is crispy chicken pieces tossed in a sweet and savory honey sesame sauce.'
-        ],
-        [
-            'name'        => 'Sweet & Sour Chicken',
-            'category'    => 5,
-            'tax_id'      => 1,
-            'price'       => '3.0',
-            'type'        => ItemType::NON_VEG,
-            'featured'    => Ask::YES,
-            'caution'     => 'LMIV - Allergen - i). Contains cereals and products thereof containing gluten. ii). Contains eggs and products thereof. iii). Wheat.',
-            'description' => 'Sweet and sour chicken with crispy chicken, pineapple and bell peppers just like your favorite takeout place without the food coloring.'
-        ],
-        [
-            'name'        => 'Yemete Kudasai Chicken',
-            'category'    => 5,
-            'tax_id'      => 1,
-            'price'       => '3.0',
-            'type'        => ItemType::NON_VEG,
-            'featured'    => Ask::YES,
-            'caution'     => 'LMIV - Allergen - i). Contains cereals and products thereof containing gluten. ii). Contains eggs and products thereof. iii). Wheat.',
-            'description' => 'Chicken breasts are simply baked to perfection, topped with fresh mozzarella and juicy, garlicky fresh chopped tomatoes.'
-        ],
-        [
-            'name'        => 'Beef with Broccoli',
-            'category'    => 6,
-            'tax_id'      => 2,
-            'price'       => '4.0',
-            'type'        => ItemType::NON_VEG,
-            'featured'    => Ask::YES,
-            'caution'     => 'Substances or products causing allergies - i). With nitrite curing salt. ii). With nitrate. iii). With nitrite curing salt and nitrate.',
-            'description' => 'Crisp green broccoli and sweet onions, with beef, glistens with the best-tasting brown sauce.'
-        ],
-        [
-            'name'        => 'Beef with Mix Vegetables',
-            'category'    => 6,
-            'tax_id'      => 1,
-            'price'       => '3.5',
-            'type'        => ItemType::NON_VEG,
-            'featured'    => Ask::YES,
-            'caution'     => 'Substances or products causing allergies - i). With nitrite curing salt. ii). With nitrate. iii). With nitrite curing salt and nitrate.',
-            'description' => 'Tender slices of steak with crisp snow peas, carrots, and broccoli, sesame beef stir fry is a quick and nutritious meal, with a pleasantly spicy ginger sesame sauce.'
-        ],
-        [
-            'name'        => 'Pepper Steak with Onions',
-            'category'    => 6,
-            'tax_id'      => 1,
-            'price'       => '3.0',
-            'type'        => ItemType::NON_VEG,
-            'featured'    => Ask::YES,
-            'caution'     => 'Substances or products causing allergies - i). With nitrite curing salt. ii). With nitrate. iii). With nitrite curing salt and nitrate.',
-            'description' => 'Pepper Steak is tender and juicy slices of Steak mixed with peppers and lots of onion in a silky and flavorful sauce.'
-        ],
-        [
-            'name'        => 'Szechuan Beef',
-            'category'    => 6,
-            'tax_id'      => 1,
-            'price'       => '3.0',
-            'type'        => ItemType::NON_VEG,
-            'featured'    => Ask::YES,
-            'caution'     => 'Substances or products causing allergies - i). With nitrite curing salt. ii). With nitrate. iii). With nitrite curing salt and nitrate.',
-            'description' => 'Beef enveloped in dynamic spicy sauce made from layers of chilis, garlic, ginger and of course Szechuan peppercorns with just a touch of sweetness.'
-        ],
-        [
-            'name'        => 'Kung Pao Squid',
-            'category'    => 7,
-            'tax_id'      => 2,
-            'price'       => '5.5',
-            'type'        => ItemType::NON_VEG,
-            'featured'    => Ask::YES,
-            'caution'     => 'LMIV - Allergen - i). Contains fish and products thereof. ii). Contains sulphur dioxide and sulphites. iii). Contains soybeans and products thereof. iv). Contains milk and products thereof (including lactose). v). Contains cereals and products thereof containing gluten. vi). wheat. vii). Contains eggs and products thereof. viii). Contains sesame seeds and products thereof.',
-            'description' => 'Kung Pao squid is studded with crunchy roasted peanuts, spicy chilies, and tongue numbing sichuan peppercorns in a slightly sweet and savory sauce.'
-        ],
-        [
-            'name'        => 'Salmon with Mix Vegetables',
-            'category'    => 7,
-            'tax_id'      => 1,
-            'price'       => '3.5',
-            'type'        => ItemType::NON_VEG,
-            'featured'    => Ask::YES,
-            'caution'     => 'LMIV - Allergen - i). Contains fish and products thereof. ii). Contains sulphur dioxide and sulphites. iii). Contains soybeans and products thereof. iv). Contains milk and products thereof (including lactose). v). Contains cereals and products thereof containing gluten. vi). wheat. vii). Contains eggs and products thereof. viii). Contains sesame seeds and products thereof.',
-            'description' => 'Tender slices of salmon with crisp snow peas, carrots, and broccoli, salmon stir fry is a quick and nutritious meal, with a pleasantly spicy ginger sesame sauce.'
-        ],
-        [
-            'name'        => 'Shrimp with Broccoli',
-            'category'    => 7,
-            'tax_id'      => 1,
-            'price'       => '3.0',
-            'type'        => ItemType::NON_VEG,
-            'featured'    => Ask::YES,
-            'caution'     => 'LMIV - Allergen - i). Contains crustaceans and products thereof. ii). Contains sesame seeds and products thereof.',
-            'description' => 'Crisp green broccoli and sweet onions, with shrimp, glistens with the best-tasting brown sauce.'
-        ],
-        [
-            'name'        => 'Szechuan Shrimp',
-            'category'    => 7,
-            'tax_id'      => 2,
-            'price'       => '4.0',
-            'type'        => ItemType::NON_VEG,
-            'featured'    => Ask::YES,
-            'caution'     => 'LMIV - Allergen - i). Contains crustaceans and products thereof. ii). Contains sesame seeds and products thereof.',
-            'description' => 'Spicy, tangy Szechuan sauce packs a ton of strong flavors on top of tender baby shrimp.'
-        ],
-        [
-            'name'        => 'Classic Caesar Salad',
-            'category'    => 8,
-            'tax_id'      => 1,
-            'price'       => '3.5',
-            'type'        => ItemType::VEG,
-            'featured'    => Ask::YES,
-            'caution'     => 'LMIV - Allergen - i). Contains nuts and products thereof. ii). Contains milk and products thereof (including lactose). iii). cashews.',
-            'description' => 'Classic Caesar Salad recipe is a crisp, crunchy, homemade version tossed with a traditional Caesar salad dressing and garlic croutons.'
-        ],
-        [
-            'name'        => 'Fresh Tuna Salad',
-            'category'    => 8,
-            'tax_id'      => 1,
-            'price'       => '4.0',
-            'type'        => ItemType::NON_VEG,
-            'featured'    => Ask::YES,
-            'caution'     => 'LMIV - Allergen - i). Contains fish and products thereof. ii). Contains sulphur dioxide and sulphites. iii). Contains soybeans and products thereof. iv). Contains milk and products thereof (including lactose). v). Contains cereals and products thereof containing gluten. vi). wheat. vii). Contains eggs and products thereof. viii). Contains sesame seeds and products thereof.',
-            'description' => 'Fresh tuna, crisp celery, red onion, radishes, and fresh herbs, tossed in a creamy lemony dressing.'
-        ],
-        [
-            'name'        => 'Mix Vegetables Salad',
-            'category'    => 8,
-            'tax_id'      => 2,
-            'price'       => '2.5',
-            'type'        => ItemType::VEG,
-            'featured'    => Ask::YES,
-            'caution'     => 'LMIV - Allergen - i). Contains nuts and products thereof. ii). Contains milk and products thereof (including lactose). iii). cashews.',
-            'description' => 'A bow full of cabbage, tomatoes and carrots tossed with a delicious dressing of yogurt, honey, salt and pepper.'
-        ],
-        [
-            'name'        => 'Poached Pear Salad',
-            'category'    => 8,
-            'tax_id'      => 1,
-            'price'       => '3.0',
-            'type'        => ItemType::VEG,
-            'featured'    => Ask::YES,
-            'caution'     => 'LMIV - Allergen - i). Contains nuts and products thereof. ii). Contains milk and products thereof (including lactose). iii). cashews.',
-            'description' => 'Poached pear and goat cheese salad made with mixed greens, poached pears and herbed goat cheese with pear shallot vinaigrette.'
-        ],
-        [
-            'name'        => 'Roasted Salmon Salad',
-            'category'    => 8,
-            'tax_id'      => 1,
-            'price'       => '1.5',
-            'type'        => ItemType::NON_VEG,
-            'featured'    => Ask::YES,
-            'caution'     => 'LMIV - Allergen - i). Contains fish and products thereof. ii). Contains sulphur dioxide and sulphites. iii). Contains soybeans and products thereof. iv). Contains milk and products thereof (including lactose). v). Contains cereals and products thereof containing gluten. vi). wheat. vii). Contains eggs and products thereof. viii). Contains sesame seeds and products thereof.',
-            'description' => 'Flaky baked salmon, crisp celery, red onion, radishes, and fresh herbs, tossed in a creamy lemony dressing.'
-        ],
-        [
-            'name'        => 'Chicken Noodles Soup',
-            'category'    => 9,
-            'tax_id'      => 2,
-            'price'       => '3.0',
-            'type'        => ItemType::NON_VEG,
-            'featured'    => Ask::YES,
-            'caution'     => 'Substances or products causing allergies - i). Contains cereals and products thereof containing gluten. ii). Contains milk and products thereof (including lactose). iii). Contains celery and products thereof. iv). Contains eggs and products thereof.',
-            'description' => 'This chicken noodle soup is like a warm hug from the inside out. Loaded with tender chicken, hearty vegetables, and comforting noodles, it\'s the ultimate comfort food on a chilly day.'
-        ],
-        [
-            'name'        => 'Egg Drop Soup',
-            'category'    => 9,
-            'tax_id'      => 1,
-            'price'       => '2.5',
-            'type'        => ItemType::NON_VEG,
-            'featured'    => Ask::YES,
-            'caution'     => 'Substances or products causing allergies - i). Contains cereals and products thereof containing gluten. ii). Contains milk and products thereof (including lactose). iii). Contains celery and products thereof. iv). Contains eggs and products thereof.',
-            'description' => 'Egg Drop Soup is a warm, thickened broth, with rich flavors of chicken and beautiful egg ribbons throughout.'
-        ],
-        [
-            'name'        => 'Hot & Sour Soup',
-            'category'    => 9,
-            'tax_id'      => 1,
-            'price'       => '2.0',
-            'type'        => ItemType::VEG,
-            'featured'    => Ask::YES,
-            'caution'     => 'Substances or products causing allergies - i). Contains cereals and products thereof containing gluten. ii). Contains milk and products thereof (including lactose). iii). Contains celery and products thereof. iv). Contains eggs and products thereof.',
-            'description' => 'Filled with mushrooms, tofu and silky egg ribbons, hot and sour soup is thickened with corn flour/cornstarch so the broth is beautifully glossy.'
-        ],
-        [
-            'name'        => 'Wonton Soup',
-            'category'    => 9,
-            'tax_id'      => 2,
-            'price'       => '2.5',
-            'type'        => ItemType::NON_VEG,
-            'featured'    => Ask::YES,
-            'caution'     => 'Substances or products causing allergies - i). Contains cereals and products thereof containing gluten. ii). Contains milk and products thereof (including lactose). iii). Contains celery and products thereof. iv). Contains eggs and products thereof.',
-            'description' => 'Wonton soup is a simple, light, Chinese classic with pork-filled dumplings in seasoned chicken broth. Whether in soup or fried, wontons always add delicious, hearty flavor to any dish!'
-        ],
-        [
-            'name'        => 'Baked Potato',
-            'category'    => 10,
-            'tax_id'      => 1,
-            'price'       => '1.5',
-            'type'        => ItemType::VEG,
-            'featured'    => Ask::YES,
-            'caution'     => 'LMIV - Allergen - i). Contains cereals and products thereof containing gluten. ii). Wheat.',
-            'description' => 'The outside is brown and crisp, coated in a crust of sea salt.'
-        ],
-        [
-            'name'        => 'French Fries',
-            'category'    => 10,
-            'tax_id'      => 1,
-            'price'       => '1.0',
-            'type'        => ItemType::VEG,
-            'featured'    => Ask::YES,
-            'caution'     => 'LMIV - Allergen - i). Contains cereals and products thereof containing gluten. ii). Wheat.',
-            'description' => 'Serve with mayo and green chili sauce.'
-        ],
-        [
-            'name'        => 'Homemade Mashed Potato',
-            'category'    => 10,
-            'tax_id'      => 1,
-            'price'       => '1.5',
-            'type'        => ItemType::VEG,
-            'featured'    => Ask::YES,
-            'caution'     => 'LMIV - Allergen - i). Contains cereals and products thereof containing gluten. ii). Wheat.',
-            'description' => 'Made with idaho potatoes, butter, and optional garlic.'
-        ],
-        [
-            'name'        => 'Onion Rings',
-            'category'    => 10,
-            'tax_id'      => 2,
-            'price'       => '1.0',
-            'type'        => ItemType::VEG,
-            'featured'    => Ask::YES,
-            'caution'     => 'LMIV - Allergen - i). Contains cereals and products thereof containing gluten. ii). Wheat.',
-            'description' => 'Serve with mayo and green chili sauce.'
-        ],
-        [
-            'name'        => 'Potato Pancakes',
-            'category'    => 10,
-            'tax_id'      => 1,
-            'price'       => '1.5',
-            'type'        => ItemType::VEG,
-            'featured'    => Ask::YES,
-            'caution'     => 'LMIV - Allergen - i). Contains cereals and products thereof containing gluten. ii). Wheat.',
-            'description' => 'Shallow-fried pancakes of grated potato, flour or matzo meal, and a binder such as egg or applesauce.'
-        ],
-        [
-            'name'        => 'Cappuccino',
-            'category'    => 11,
-            'tax_id'      => 1,
-            'price'       => '1.5',
-            'type'        => ItemType::VEG,
-            'featured'    => Ask::YES,
-            'caution'     => 'LMIV - Allergen - i). Contains milk and products thereof (including lactose).',
-            'description' => 'Dark, rich espresso lies in wait under a smoothed and stretched layer of thick milk foam.'
-        ],
-        [
-            'name'        => 'Chai Latte',
-            'category'    => 11,
-            'tax_id'      => 1,
-            'price'       => '1.0',
-            'type'        => ItemType::VEG,
-            'featured'    => Ask::YES,
-            'caution'     => 'LMIV - Allergen - i). Contains milk and products thereof (including lactose).',
-            'description' => 'Black tea infused with cinnamon, clove and other warming spices is combined with steamed milk and topped with foam for the perfect balance of sweet and spicy.'
-        ],
-        [
-            'name'        => 'Espresso',
-            'category'    => 11,
-            'tax_id'      => 2,
-            'price'       => '1.0',
-            'type'        => ItemType::VEG,
-            'featured'    => Ask::YES,
-            'caution'     => '',
-            'description' => 'Smooth signature espresso roast with rich flavor and caramel sweetness.'
-        ],
-        [
-            'name'        => 'Homemade Lemonade',
-            'category'    => 11,
-            'tax_id'      => 1,
-            'price'       => '1.5',
-            'type'        => ItemType::VEG,
-            'featured'    => Ask::YES,
-            'caution'     => '',
-            'description' => 'Perfectly sweet and makes the best refreshing summer drink.'
-        ],
-        [
-            'name'        => 'Iced Coffee',
-            'category'    => 11,
-            'tax_id'      => 1,
-            'price'       => '1.5',
-            'type'        => ItemType::VEG,
-            'featured'    => Ask::YES,
-            'caution'     => 'LMIV - Allergen - i). Contains milk and products thereof (including lactose).',
-            'description' => 'Cold foam contrasts with dark, smooth cold brew, yielding an inviting aroma with lush infused cold foam.'
-        ],
-        [
-            'name'        => 'Mojito',
-            'category'    => 11,
-            'tax_id'      => 1,
-            'price'       => '2.0',
-            'type'        => ItemType::VEG,
-            'featured'    => Ask::YES,
-            'caution'     => '',
-            'description' => 'Mixed drink of mint, lime, sugar, and club soda.'
-        ],
-        [
-            'name'        => 'Soda (Bottle)',
-            'category'    => 11,
-            'tax_id'      => 1,
-            'price'       => '1.0',
-            'type'        => ItemType::VEG,
-            'featured'    => Ask::YES,
-            'caution'     => '',
-            'description' => '0.5 ltr of soda bottle.'
-        ],
-        [
-            'name'        => 'Soda (Can)',
-            'category'    => 11,
-            'tax_id'      => 1,
-            'price'       => '1.5',
-            'type'        => ItemType::VEG,
-            'featured'    => Ask::YES,
-            'caution'     => '',
-            'description' => '0.5 ltr of soda can.'
-        ],
-    ];
+    public static function catalog(): array
+    {
+        return [
+            // 1. High-Protein Rice & Millet Bowls
+            [
+                'category_slug' => 'fitpanther-rice-millet-bowls',
+                'name'          => 'Brown Rice Pulao & Home Style Chicken Curry',
+                'slug'          => 'brown-rice-pulao-chicken-curry',
+                'price'         => 240,
+                'type'          => ItemType::NON_VEG,
+                'featured'      => Ask::YES,
+                'image'         => 'plain_grilled_chicken.png',
+                'description'   => '580 kcal | 42g Protein | 55g Carbs | 18g Fats | 8g Fiber — Steamed aromatic Brown Rice Pulao, slow-simmered Home Style Chicken Curry, Kova Kai stir-fry, Farm Spinach, and crisp Cucumber slices.',
+                'caution'       => 'Nutrition & Prep: High-Protein Muscle Fuel • Low-GI Whole Grain • Gluten-Free & Dairy-Free Friendly • Zero refined sugar or seed oils.',
+            ],
+            [
+                'category_slug' => 'fitpanther-rice-millet-bowls',
+                'name'          => 'Jeera Rice & Peri Peri Chicken',
+                'slug'          => 'jeera-rice-peri-peri-chicken',
+                'price'         => 250,
+                'type'          => ItemType::NON_VEG,
+                'featured'      => Ask::YES,
+                'image'         => 'bbq_chicken.png',
+                'description'   => '540 kcal | 44g Protein | 50g Carbs | 16g Fats | 7g Fiber — Fragrant cumin Jeera Rice paired with char-grilled Peri Peri Chicken breast, Carrot Beans poriyal, and cooling Cucumber.',
+                'caution'       => 'Nutrition & Prep: Lean High Protein (44g) • Gluten-Free & Dairy-Free Friendly • Flame-grilled with herb spice rub.',
+            ],
+            [
+                'category_slug' => 'fitpanther-rice-millet-bowls',
+                'name'          => 'Green Peas Pulao & Methi Malabar Chicken',
+                'slug'          => 'green-peas-pulao-methi-chicken',
+                'price'         => 260,
+                'type'          => ItemType::NON_VEG,
+                'featured'      => Ask::YES,
+                'image'         => 'kung_pao_chicken.png',
+                'description'   => '610 kcal | 46g Protein | 54g Carbs | 19g Fats | 9g Fiber — Green Peas Pulao served with aromatic Methi Chicken, Malabar Chicken roast, Iron-rich Arai Keerai greens, and Beetroot.',
+                'caution'       => 'Nutrition & Prep: 46g High-Protein Transformation Box • Rich in Iron & Potassium • Gluten-Free.',
+            ],
+            [
+                'category_slug' => 'fitpanther-rice-millet-bowls',
+                'name'          => 'Hariyali Chicken & Veg Biryani',
+                'slug'          => 'hariyali-chicken-veg-biryani',
+                'price'         => 250,
+                'type'          => ItemType::NON_VEG,
+                'featured'      => Ask::NO,
+                'image'         => 'sesame_chicken.png',
+                'description'   => '590 kcal | 42g Protein | 60g Carbs | 16g Fats | 8g Fiber — Mint-coriander Hariyali Chicken over fragrant Vegetable Biryani with Turai Subzi and refreshing Mixed Veg Raita.',
+                'caution'       => 'Nutrition & Prep: Contains Dairy (Curd Raita) • Herb-marinated fresh chicken • Macro-portioned in Erode.',
+            ],
+            [
+                'category_slug' => 'fitpanther-rice-millet-bowls',
+                'name'          => 'Millet Rice & Thatta Parupu Chicken',
+                'slug'          => 'millet-rice-thatta-parupu-chicken',
+                'price'         => 240,
+                'type'          => ItemType::NON_VEG,
+                'featured'      => Ask::YES,
+                'image'         => 'sweet_&_sour_chicken.png',
+                'description'   => '530 kcal | 38g Protein | 58g Carbs | 15g Fats | 9g Fiber — Ancient Foxtail Millet Rice with cowpea Thatta Parupu Kulambu, Homestyle Chicken Curry, Carrot Beans, and Cucumber.',
+                'caution'       => 'Nutrition & Prep: Tamil Traditional Supergrain • Low-GI Diabetic-Friendly Complex Carbs • Gluten-Free & Dairy-Free.',
+            ],
+            [
+                'category_slug' => 'fitpanther-rice-millet-bowls',
+                'name'          => 'FitPanther Special Chicken Dum Biryani',
+                'slug'          => 'fitpanther-special-chicken-dum-biryani',
+                'price'         => 270,
+                'type'          => ItemType::NON_VEG,
+                'featured'      => Ask::YES,
+                'image'         => 'chicken_mushroom.png',
+                'description'   => '680 kcal | 48g Protein | 68g Carbs | 20g Fats | 7g Fiber — Slow-cooked FitPanther Special Chicken Dum Biryani (70g chicken + 3 egg halves) served with onion & cucumber curd raitha.',
+                'caution'       => 'Nutrition & Prep: 48g Protein Cheat-Clean Dum Biryani • Contains Egg & Dairy (Raitha) • Zero artificial colours.',
+            ],
+            [
+                'category_slug' => 'fitpanther-rice-millet-bowls',
+                'name'          => 'Millet Curd Rice & Chicken Tikka',
+                'slug'          => 'millet-curd-rice-chicken-tikka',
+                'price'         => 250,
+                'type'          => ItemType::NON_VEG,
+                'featured'      => Ask::YES,
+                'image'         => 'plain_grilled_chicken.png',
+                'description'   => '520 kcal | 42g Protein | 46g Carbs | 14g Fats | 7g Fiber — Probiotic Millet Curd Rice topped with ruby pomegranate, 130g juicy smoky Chicken Tikka, Beetroot, and Kova Kai poriyal.',
+                'caution'       => 'Nutrition & Prep: Probiotic Gut-Health Combo (130g Tikka) • Contains Dairy (Curd) • Gluten-Free.',
+            ],
+            [
+                'category_slug' => 'fitpanther-rice-millet-bowls',
+                'name'          => 'Californian Burrito Bowl (Chicken & Egg)',
+                'slug'          => 'californian-burrito-bowl-chicken',
+                'price'         => 260,
+                'type'          => ItemType::NON_VEG,
+                'featured'      => Ask::NO,
+                'image'         => 'beef_with_mix_vegetables.png',
+                'description'   => '600 kcal | 42g Protein | 56g Carbs | 18g Fats | 9g Fiber — Herb rice, spiced 70g grilled chicken, 3 egg halves, seasoned black beans, sweet corn salsa, and roasted peppers.',
+                'caution'       => 'Nutrition & Prep: High Protein Complete Bowl • Contains Egg • Fresh cold-pressed olive oil dressing.',
+            ],
 
-    public function run()
+            // 2. Pure Veg & Paneer Power Meals
+            [
+                'category_slug' => 'fitpanther-veg-paneer-meals',
+                'name'          => 'Brown Rice Pulao & Home Style Soya Curry',
+                'slug'          => 'brown-rice-pulao-soya-curry',
+                'price'         => 210,
+                'type'          => ItemType::VEG,
+                'featured'      => Ask::YES,
+                'image'         => 'mix_vegetables_salad.png',
+                'description'   => '510 kcal | 28g Protein | 58g Carbs | 14g Fats | 9g Fiber — High-fiber Brown Rice Pulao paired with protein-rich Home Style Soya Curry, Kova Kai, Farm Spinach, and fresh Cucumber.',
+                'caution'       => 'Nutrition & Prep: 100% Vegan Plant Protein • Contains Soy • Dairy-Free & Gluten-Free.',
+            ],
+            [
+                'category_slug' => 'fitpanther-veg-paneer-meals',
+                'name'          => 'Jeera Rice & Peri Peri Paneer',
+                'slug'          => 'jeera-rice-peri-peri-paneer',
+                'price'         => 230,
+                'type'          => ItemType::VEG,
+                'featured'      => Ask::YES,
+                'image'         => 'roasted_salmon_salad.png',
+                'description'   => '590 kcal | 24g Protein | 52g Carbs | 26g Fats | 7g Fiber — Cumin-tempered Jeera Rice with grilled Peri Peri Malai Paneer, Carrot Beans stir-fry, and Cucumber.',
+                'caution'       => 'Nutrition & Prep: 100% Vegetarian • Fresh Artisanal Paneer (Contains Dairy) • Gluten-Free.',
+            ],
+            [
+                'category_slug' => 'fitpanther-veg-paneer-meals',
+                'name'          => 'Green Peas Pulao & Methi Paneer',
+                'slug'          => 'green-peas-pulao-methi-paneer',
+                'price'         => 235,
+                'type'          => ItemType::VEG,
+                'featured'      => Ask::NO,
+                'image'         => 'poached_pear_salad.png',
+                'description'   => '570 kcal | 25g Protein | 56g Carbs | 24g Fats | 8g Fiber — Green Peas Pulao served alongside Methi Paneer, Grilled Paneer skewers, Beetroot, and Iron-rich Arai Keerai.',
+                'caution'       => 'Nutrition & Prep: Vegetarian Clean Energy • Contains Dairy (Paneer) • Rich in Vitamin A & Iron.',
+            ],
+            [
+                'category_slug' => 'fitpanther-veg-paneer-meals',
+                'name'          => 'Hariyali Paneer & Veg Biryani',
+                'slug'          => 'hariyali-paneer-veg-biryani',
+                'price'         => 230,
+                'type'          => ItemType::VEG,
+                'featured'      => Ask::NO,
+                'image'         => 'vegetable_dumplings.png',
+                'description'   => '620 kcal | 23g Protein | 62g Carbs | 25g Fats | 9g Fiber — Mint-grilled Hariyali Paneer with spiced Vegetable Biryani, Turai Subzi, and Mixed Veg Raita.',
+                'caution'       => 'Nutrition & Prep: Contains Dairy (Paneer & Curd Raita) • Vegetarian High-Satiety Meal.',
+            ],
+            [
+                'category_slug' => 'fitpanther-veg-paneer-meals',
+                'name'          => 'Millet Rice & Soya Chunk Chukka',
+                'slug'          => 'millet-rice-soya-chunk-chukka',
+                'price'         => 210,
+                'type'          => ItemType::VEG,
+                'featured'      => Ask::YES,
+                'image'         => 'mix_vegetables_salad.png',
+                'description'   => '480 kcal | 26g Protein | 60g Carbs | 12g Fats | 10g Fiber — Whole Millet Rice with Thatta Parupu Kulambu, peppery Soya Chunk Chukka roast, Carrot Beans, and Cucumber.',
+                'caution'       => 'Nutrition & Prep: Low-Fat Vegan Power Meal (Only 12g Fat) • Contains Soy • Gluten-Free & Dairy-Free.',
+            ],
+            [
+                'category_slug' => 'fitpanther-veg-paneer-meals',
+                'name'          => 'FitPanther Special Soya & Paneer Dum Biryani',
+                'slug'          => 'fitpanther-special-veg-dum-biryani',
+                'price'         => 240,
+                'type'          => ItemType::VEG,
+                'featured'      => Ask::YES,
+                'image'         => 'salmon_with_mix_vegetables.png',
+                'description'   => '610 kcal | 26g Protein | 72g Carbs | 22g Fats | 9g Fiber — Authentic spiced Dum Biryani loaded with 70g high-protein Soya & Paneer chunks, served with cool onion-cucumber curd raitha.',
+                'caution'       => 'Nutrition & Prep: High-Protein Veg Biryani • Contains Soy & Dairy • No artificial preservatives.',
+            ],
+            [
+                'category_slug' => 'fitpanther-veg-paneer-meals',
+                'name'          => 'Millet Curd Rice & Pomegranate Paneer Tikka',
+                'slug'          => 'millet-curd-rice-paneer-tikka',
+                'price'         => 230,
+                'type'          => ItemType::VEG,
+                'featured'      => Ask::NO,
+                'image'         => 'classic_caesar_salad.png',
+                'description'   => '560 kcal | 22g Protein | 48g Carbs | 24g Fats | 7g Fiber — Gut-friendly Millet Curd Rice studded with ruby pomegranate pearls, smoky Paneer Tikka, and Beetroot poriyal.',
+                'caution'       => 'Nutrition & Prep: Probiotic Summer Cooler • Contains Dairy • Gluten-Free.',
+            ],
+            [
+                'category_slug' => 'fitpanther-veg-paneer-meals',
+                'name'          => 'Parupu Urunda Kulambu & Chettinad Rajma Meal',
+                'slug'          => 'parupu-urunda-chettinad-rajma-millet',
+                'price'         => 220,
+                'type'          => ItemType::VEG,
+                'featured'      => Ask::NO,
+                'image'         => 'vegetable_roll.png',
+                'description'   => '510 kcal | 25g Protein | 64g Carbs | 12g Fats | 11g Fiber — Millet Rice with steamed lentil Parupu Urunda Kulambu, Chettinad spiced Rajma, Carrot Beans, and Keerai Poriyal.',
+                'caution'       => 'Nutrition & Prep: 11g Fiber Tamil Homestyle Plant Protein • Dairy-Free & Gluten-Free.',
+            ],
+
+            // 3. Guilt-Free Dinner Tiffins
+            [
+                'category_slug' => 'fitpanther-dinner-tiffins',
+                'name'          => 'Ragi Idly, Mint Chutney & Egg Curry',
+                'slug'          => 'ragi-idly-egg-curry',
+                'price'         => 190,
+                'type'          => ItemType::NON_VEG,
+                'featured'      => Ask::YES,
+                'image'         => 'egg_roll.png',
+                'description'   => '460 kcal | 24g Protein | 48g Carbs | 14g Fats | 8g Fiber — Calcium-rich steamed Finger Millet Ragi Idly with fresh Mint Chutney, protein-packed Egg Curry, Carrot, and Cucumber.',
+                'caution'       => 'Nutrition & Prep: Light Evening Digestion • Calcium & Iron Rich Ragi • Contains Egg • Gluten-Free & Dairy-Free.',
+            ],
+            [
+                'category_slug' => 'fitpanther-dinner-tiffins',
+                'name'          => 'Ragi Idly, Mint Chutney & Rajma Curry',
+                'slug'          => 'ragi-idly-rajma-curry',
+                'price'         => 180,
+                'type'          => ItemType::VEG,
+                'featured'      => Ask::YES,
+                'image'         => 'potato_pancakes.png',
+                'description'   => '440 kcal | 18g Protein | 52g Carbs | 10g Fats | 10g Fiber — Soft Ragi Idly paired with roasted tomato/mint chutney, homestyle Kidney Bean Rajma Curry, and crunch veggies.',
+                'caution'       => 'Nutrition & Prep: Low-Fat (10g Fat) Fat-Loss Dinner • Vegan & Gluten-Free.',
+            ],
+            [
+                'category_slug' => 'fitpanther-dinner-tiffins',
+                'name'          => 'Pasiparupu Idly, Dal Curry & Chicken Fry',
+                'slug'          => 'pasiparupu-idly-chicken-fry',
+                'price'         => 220,
+                'type'          => ItemType::NON_VEG,
+                'featured'      => Ask::YES,
+                'image'         => 'bbq_chicken.png',
+                'description'   => '520 kcal | 35g Protein | 48g Carbs | 17g Fats | 8g Fiber — Green Moong Dal Pasiparupu Idly with cool Mint Chutney, Protein Dal Curry, Pan-Seared Chicken Fry, and Carrot & Cucumber.',
+                'caution'       => 'Nutrition & Prep: High-Protein Lentil Idly (Zero White Rice) • Gluten-Free & Dairy-Free.',
+            ],
+            [
+                'category_slug' => 'fitpanther-dinner-tiffins',
+                'name'          => 'Ragi Dosa, Soya Gravy & Pepper Chicken',
+                'slug'          => 'ragi-dosa-chicken-fry',
+                'price'         => 220,
+                'type'          => ItemType::NON_VEG,
+                'featured'      => Ask::NO,
+                'image'         => 'plain_grilled_chicken.png',
+                'description'   => '510 kcal | 36g Protein | 46g Carbs | 18g Fats | 7g Fiber — Crisp stone-ground Ragi Dosa served with savory Soya Gravy, peppered Chicken Fry, and fresh Carrot & Cucumber sticks.',
+                'caution'       => 'Nutrition & Prep: 36g Evening Protein • Contains Soy • Cold-pressed oil griddle roast.',
+            ],
+            [
+                'category_slug' => 'fitpanther-dinner-tiffins',
+                'name'          => 'Palak Dosa, Soya Gravy & Garden Veggies',
+                'slug'          => 'palak-dosa-soya-gravy',
+                'price'         => 185,
+                'type'          => ItemType::VEG,
+                'featured'      => Ask::NO,
+                'image'         => 'mix_vegetables_salad.png',
+                'description'   => '420 kcal | 16g Protein | 50g Carbs | 13g Fats | 8g Fiber — Antioxidant Spinach-blended Palak Dosa with protein-rich Soya Gravy and crunchy Carrot & Cucumber salad.',
+                'caution'       => 'Nutrition & Prep: 420 kcal Weight-Loss Tiffin • Vegan • Contains Soy.',
+            ],
+
+            // 4. Clean Chapathi & Chettinad Plates
+            [
+                'category_slug' => 'fitpanther-chapathi-plates',
+                'name'          => 'Spinach Chicken Curry & Whole-Wheat Chapathi',
+                'slug'          => 'spinach-chicken-curry-chapathi',
+                'price'         => 230,
+                'type'          => ItemType::NON_VEG,
+                'featured'      => Ask::YES,
+                'image'         => 'pepper_steak_with_onions.png',
+                'description'   => '520 kcal | 38g Protein | 54g Carbs | 15g Fats | 9g Fiber — Soft 100% Whole-Wheat Chapathi served with creamy Spinach Cooker Chicken Curry, protein-rich Channa Masala, and Carrot-Cucumber.',
+                'caution'       => 'Nutrition & Prep: High Iron & Protein Combo • Contains Whole-Wheat Gluten • Zero maida or butter glaze.',
+            ],
+            [
+                'category_slug' => 'fitpanther-chapathi-plates',
+                'name'          => 'Chettinad Chicken Curry & Palak Chapathi',
+                'slug'          => 'chettinad-chicken-palak-chapathi',
+                'price'         => 240,
+                'type'          => ItemType::NON_VEG,
+                'featured'      => Ask::YES,
+                'image'         => 'kung_pao_chicken.png',
+                'description'   => '550 kcal | 40g Protein | 52g Carbs | 16g Fats | 9g Fiber — Fresh spinach-kneaded Palak Chapathi paired with roasted-spice Chettinad Chicken Curry, Green Peas Kuruma, and Sprouts Salad.',
+                'caution'       => 'Nutrition & Prep: Tamil Chettinad Spices + Enzyme-Rich Sprouts • Contains Whole-Wheat Gluten.',
+            ],
+            [
+                'category_slug' => 'fitpanther-chapathi-plates',
+                'name'          => 'Beetroot Chapathi & Chicken Semi Gravy',
+                'slug'          => 'beetroot-chapathi-chicken-gravy',
+                'price'         => 230,
+                'type'          => ItemType::NON_VEG,
+                'featured'      => Ask::NO,
+                'image'         => 'baked_potato.png',
+                'description'   => '480 kcal | 36g Protein | 44g Carbs | 14g Fats | 8g Fiber — Nitrate-rich Beetroot Chapathi accompanied by sautéed Beans & Mushroom Salad, slow-simmered Chicken Semi Gravy, and Cucumber.',
+                'caution'       => 'Nutrition & Prep: Stamina-Boosting Beetroot + Mushroom Fiber • Contains Gluten • Dairy-Free.',
+            ],
+            [
+                'category_slug' => 'fitpanther-chapathi-plates',
+                'name'          => 'Chettinad Paneer Curry & Palak Chapathi',
+                'slug'          => 'chettinad-paneer-palak-chapathi',
+                'price'         => 220,
+                'type'          => ItemType::VEG,
+                'featured'      => Ask::NO,
+                'image'         => 'homemade_mashed_potato.png',
+                'description'   => '590 kcal | 22g Protein | 54g Carbs | 25g Fats | 9g Fiber — Spinach Palak Chapathi served with aromatic Chettinad Paneer Curry, Green Peas Kuruma, and live enzyme Sprouts Salad.',
+                'caution'       => 'Nutrition & Prep: Balanced Veg Dinner • Contains Gluten & Dairy (Paneer).',
+            ],
+
+            // 5. Global Bowls, Wraps & High-Protein Salads
+            [
+                'category_slug' => 'fitpanther-wraps-salads',
+                'name'          => 'Chicken Shawarma Roll with Zaatar Veggies',
+                'slug'          => 'chicken-shawarma-roll-zaatar',
+                'price'         => 230,
+                'type'          => ItemType::NON_VEG,
+                'featured'      => Ask::YES,
+                'image'         => 'steak_sandwich.png',
+                'description'   => '490 kcal | 38g Protein | 42g Carbs | 15g Fats | 7g Fiber — Flame-grilled Middle-Eastern spiced chicken wrapped with Zaatar-tossed crunchy vegetables and light garlic-yogurt sauce.',
+                'caution'       => 'Nutrition & Prep: 38g High-Protein Wrap • Contains Gluten & Trace Dairy • No mayonnaise used.',
+            ],
+            [
+                'category_slug' => 'fitpanther-wraps-salads',
+                'name'          => 'Paneer Shawarma Roll with Zaatar Veggies',
+                'slug'          => 'paneer-shawarma-roll-zaatar',
+                'price'         => 210,
+                'type'          => ItemType::VEG,
+                'featured'      => Ask::NO,
+                'image'         => 'vegetable_roll.png',
+                'description'   => '530 kcal | 22g Protein | 44g Carbs | 24g Fats | 7g Fiber — Smoky tandoor-seared cottage cheese wrapped in thin flatbread with Zaatar tossed bell peppers, onions, and crisp lettuce.',
+                'caution'       => 'Nutrition & Prep: Vegetarian Mediterranean Wrap • Contains Gluten & Dairy.',
+            ],
+            [
+                'category_slug' => 'fitpanther-wraps-salads',
+                'name'          => 'Vegetable Loaded Chicken Sandwich with Dip',
+                'slug'          => 'vegetable-loaded-chicken-sandwich',
+                'price'         => 210,
+                'type'          => ItemType::NON_VEG,
+                'featured'      => Ask::NO,
+                'image'         => 'american_bbq_single.png',
+                'description'   => '480 kcal | 34g Protein | 44g Carbs | 13g Fats | 7g Fiber — Layered whole-wheat sandwich packed with pulled chicken breast, crisp cucumbers, peppers, greens, and mint yogurt dip.',
+                'caution'       => 'Nutrition & Prep: 34g Clean Carbs & Protein • Contains Whole-Wheat Gluten & Low-Fat Yogurt.',
+            ],
+            [
+                'category_slug' => 'fitpanther-wraps-salads',
+                'name'          => 'Sweet Potato Mash & Stir Fry Chicken',
+                'slug'          => 'sweet-potato-mash-stir-fry-chicken',
+                'price'         => 240,
+                'type'          => ItemType::NON_VEG,
+                'featured'      => Ask::YES,
+                'image'         => 'homemade_mashed_potato.png',
+                'description'   => '490 kcal | 36g Protein | 48g Carbs | 12g Fats | 8g Fiber — Velvety roasted Sweet Potato Mash with garlic-herb Stir Fry Chicken and steamed broccoli-carrot medley.',
+                'caution'       => 'Nutrition & Prep: Ultra-Clean Post-Workout Recovery • Gluten-Free & Dairy-Free • High Vitamin A.',
+            ],
+            [
+                'category_slug' => 'fitpanther-wraps-salads',
+                'name'          => 'Schezwan Fried Rice & Chicken Manchurian',
+                'slug'          => 'schezwan-fried-rice-chicken-manchurian',
+                'price'         => 240,
+                'type'          => ItemType::NON_VEG,
+                'featured'      => Ask::NO,
+                'image'         => 'kung_pao_chicken.png',
+                'description'   => '570 kcal | 38g Protein | 62g Carbs | 16g Fats | 8g Fiber — Clean wok-tossed Schezwan Fried Rice paired with roasted high-protein Chicken Manchurian, Baby Corn & Carrot Salad.',
+                'caution'       => 'Nutrition & Prep: Cheat-Clean Asian Favorite • Contains Soy • Zero MSG or artificial corn syrup.',
+            ],
+            [
+                'category_slug' => 'fitpanther-wraps-salads',
+                'name'          => 'Wheat Noodles, Thai Curry & Grilled Chicken',
+                'slug'          => 'wheat-noodles-thai-curry-chicken',
+                'price'         => 250,
+                'type'          => ItemType::NON_VEG,
+                'featured'      => Ask::NO,
+                'image'         => 'chicken_noodles_soup.png',
+                'description'   => '590 kcal | 44g Protein | 64g Carbs | 18g Fats | 9g Fiber — Whole-wheat noodles tossed in coconut Thai curry with grilled chicken, roasted green beans, and tropical amaranth moong.',
+                'caution'       => 'Nutrition & Prep: 44g Protein Endurance Fuel • Contains Whole-Wheat Gluten • Lemongrass & Kaffir Lime.',
+            ],
+            [
+                'category_slug' => 'fitpanther-wraps-salads',
+                'name'          => 'Creamy Herb Chicken Salad',
+                'slug'          => 'creamy-chicken-salad',
+                'price'         => 220,
+                'type'          => ItemType::NON_VEG,
+                'featured'      => Ask::YES,
+                'image'         => 'classic_caesar_salad.png',
+                'description'   => '420 kcal | 38g Protein | 12g Carbs | 22g Fats | 6g Fiber — Keto-friendly low-carb salad with pulled chicken breast, crisp romaine, cucumbers, olive oil & herb yogurt emulsion.',
+                'caution'       => 'Nutrition & Prep: Low-Carb Fat Burn (Only 12g Carbs, 38g Protein) • Gluten-Free • Contains Trace Dairy.',
+            ],
+            [
+                'category_slug' => 'fitpanther-wraps-salads',
+                'name'          => 'Creamy Paneer Power Salad',
+                'slug'          => 'creamy-paneer-salad',
+                'price'         => 200,
+                'type'          => ItemType::VEG,
+                'featured'      => Ask::NO,
+                'image'         => 'poached_pear_salad.png',
+                'description'   => '490 kcal | 20g Protein | 14g Carbs | 38g Fats | 6g Fiber — Crisp garden greens loaded with fresh spiced cottage cheese cubes, bell peppers, pumpkin seeds, and herb emulsion.',
+                'caution'       => 'Nutrition & Prep: Low-Carb Vegetarian Keto Bowl • Contains Dairy (Paneer) • Gluten-Free.',
+            ],
+
+            // 6. Fit Panther Meal Plans
+            [
+                'category_slug' => 'meal-subscriptions',
+                'name'          => 'Trial Meal Plan (4 Days)',
+                'slug'          => 'trial-meal-plan',
+                'price'         => 1000,
+                'type'          => ItemType::VEG,
+                'featured'      => Ask::YES,
+                'image'         => 'roasted_salmon_salad.png',
+                'description'   => 'Experience Fit Panther macro-counted chef meals for 4 Days (₹250/meal). Freshly cooked in Erode with full morning/evening skip cutoff flexibility.',
+                'caution'       => 'Plan Benefits: Select Non-Veg / Veg / Both • Skip Lunch before 09:30 AM or Dinner before 04:00 PM • Delivered Chilled.',
+            ],
+            [
+                'category_slug' => 'meal-subscriptions',
+                'name'          => 'Weekly Meal Plan (6 Days)',
+                'slug'          => 'weekly-meal-plan',
+                'price'         => 1320,
+                'type'          => ItemType::VEG,
+                'featured'      => Ask::YES,
+                'image'         => 'plain_grilled_chicken.png',
+                'description'   => '6-day rotating healthy meal subscription (₹220/meal — Save ₹180). Zero menu fatigue across our 4-week chef-curated menu.',
+                'caution'       => 'Plan Benefits: Save ₹30/meal vs Trial • Custom Allergen & Medical Prep • Free Delivery within 20km Erode Zone.',
+            ],
+            [
+                'category_slug' => 'meal-subscriptions',
+                'name'          => 'Monthly Meal Plan (24 Days)',
+                'slug'          => 'monthly-meal-plan',
+                'price'         => 4800,
+                'type'          => ItemType::VEG,
+                'featured'      => Ask::YES,
+                'image'         => 'salmon_with_mix_vegetables.png',
+                'description'   => '24-day complete body transformation (₹200/meal — Save ₹1,200/month). Dedicated nutritionist alignment with Weight Loss or Muscle Gain macros.',
+                'caution'       => 'Plan Benefits: Best Value (₹200/meal) • Pause & Resume Anytime • Use code PURPLE15 for extra 15% off first order.',
+            ],
+        ];
+    }
+
+    public function run(): void
     {
         $envService = new EnvEditor();
         if ($envService->getValue('DEMO')) {
-            foreach ($this->items as $item) {
-                $itemObject = Item::create([
-                    'name'             => $item['name'],
-                    'slug'             => Str::slug($item['name']),
-                    'item_category_id' => $item['category'],
-                    'price'            => $item['price'],
-                    'status'           => Status::ACTIVE,
-                    'tax_id'           => $item['tax_id'],
-                    'item_type'        => $item['type'],
-                    'order'            => 1,
-                    'is_featured'      => $item['featured'],
-                    'caution'          => $item['caution'],
-                    'description'      => $item['description']
-                ]);
-                if (file_exists(
-                    public_path('/images/seeder/item/' . strtolower(str_replace(' ', '_', $item['name'])) . '.png')
-                )) {
-                    $itemObject->addMedia(
-                        public_path('/images/seeder/item/' . strtolower(str_replace(' ', '_', $item['name'])) . '.png')
-                    )->preservingOriginal()->toMediaCollection('item');
+            $categoriesBySlug = ItemCategory::pluck('id', 'slug')->toArray();
+
+            foreach (self::catalog() as $idx => $row) {
+                $catId = $categoriesBySlug[$row['category_slug']] ?? ItemCategory::value('id');
+                if (!$catId) {
+                    continue;
+                }
+                $item = Item::updateOrCreate(
+                    ['slug' => $row['slug']],
+                    [
+                        'name'             => $row['name'],
+                        'item_category_id' => $catId,
+                        'tax_id'           => 2,
+                        'item_type'        => $row['type'],
+                        'price'            => $row['price'],
+                        'is_featured'      => $row['featured'],
+                        'description'      => $row['description'],
+                        'caution'          => $row['caution'],
+                        'order'            => $idx + 1,
+                        'status'           => Status::ACTIVE,
+                    ]
+                );
+
+                $imgPath = public_path('/images/seeder/item/' . $row['image']);
+                if ($item->getMedia('item')->isEmpty() && file_exists($imgPath)) {
+                    $item->addMedia($imgPath)->preservingOriginal()->toMediaCollection('item');
                 }
             }
         }

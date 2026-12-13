@@ -46,15 +46,32 @@ class _ItemCautionState extends State<ItemCaution> {
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 Flexible(
-                  child: Text(
-                    widget.itemName!,
-                    style: TextStyle(
-                      fontFamily: 'Rubik',
-                      fontWeight: FontWeight.w600,
-                      fontSize: 14.sp,
-                    ),
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'NUTRITION, PREP & ALLERGENS',
+                        style: TextStyle(
+                          fontFamily: 'Rubik',
+                          fontWeight: FontWeight.w700,
+                          fontSize: 10.sp,
+                          color: AppColor.primaryColor,
+                          letterSpacing: 0.6,
+                        ),
+                      ),
+                      SizedBox(height: 2.h),
+                      Text(
+                        widget.itemName!,
+                        style: TextStyle(
+                          fontFamily: 'Rubik',
+                          fontWeight: FontWeight.w700,
+                          fontSize: 14.sp,
+                          color: AppColor.fontColor,
+                        ),
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ],
                   ),
                 ),
                 const SizedBox(
@@ -78,17 +95,28 @@ class _ItemCautionState extends State<ItemCaution> {
               ],
             ),
             SizedBox(
-              height: 16.h,
+              height: 14.h,
             ),
-            Flexible(
-              child: Text(
-                widget.itemCaution!,
-                maxLines: 12,
-                style: TextStyle(
-                  fontFamily: 'Rubik',
-                  fontWeight: FontWeight.w400,
-                  fontSize: 13.sp,
-                  overflow: TextOverflow.ellipsis,
+            Expanded(
+              child: SingleChildScrollView(
+                child: Container(
+                  width: double.infinity,
+                  padding: EdgeInsets.all(12.r),
+                  decoration: BoxDecoration(
+                    color: AppColor.lavenderSurface,
+                    borderRadius: BorderRadius.circular(12.r),
+                    border: Border.all(color: AppColor.lavenderBadge),
+                  ),
+                  child: Text(
+                    widget.itemCaution!,
+                    style: TextStyle(
+                      fontFamily: 'Rubik',
+                      fontWeight: FontWeight.w500,
+                      fontSize: 12.5.sp,
+                      height: 1.45,
+                      color: AppColor.fontColor,
+                    ),
+                  ),
                 ),
               ),
             ),

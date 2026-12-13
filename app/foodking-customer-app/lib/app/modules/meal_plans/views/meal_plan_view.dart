@@ -1799,9 +1799,9 @@ class _MealPlanViewState extends State<MealPlanView> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         _sectionCard(
-          title: '4-Week Rotating Menu Calendar',
+          title: 'Weekly Healthy Meal Menu (fitpanther.in)',
           children: [
-            _label('Week'),
+            _label('Select Menu Week'),
             Row(
               children: [1, 2, 3, 4].map((wk) {
                 final active = c.menuFilterWeek == wk;
@@ -1820,10 +1820,10 @@ class _MealPlanViewState extends State<MealPlanView> {
                       ),
                       alignment: Alignment.center,
                       child: Text(
-                        'W$wk',
+                        'WEEK $wk',
                         style: TextStyle(
-                          fontSize: 11.sp,
-                          fontWeight: FontWeight.w600,
+                          fontSize: 10.5.sp,
+                          fontWeight: FontWeight.w700,
                           color: active ? Colors.white : AppColor.fontColor,
                         ),
                       ),
@@ -1832,9 +1832,43 @@ class _MealPlanViewState extends State<MealPlanView> {
                 );
               }).toList(),
             ),
+            SizedBox(height: 10.h),
+            _label('Select Day'),
+            SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: Row(
+                children: [0, 1, 2, 3, 4, 5, 6].map((d) {
+                  final active = c.menuFilterDay == d;
+                  final label = d == 0
+                      ? 'All Days'
+                      : 'Day $d (${_dayNames[d]})';
+                  return Padding(
+                    padding: EdgeInsets.only(right: 6.w),
+                    child: ChoiceChip(
+                      selected: active,
+                      label: Text(
+                        label,
+                        style: TextStyle(
+                          fontSize: 10.sp,
+                          fontWeight: FontWeight.w600,
+                          color: active ? Colors.white : AppColor.fontColor,
+                        ),
+                      ),
+                      selectedColor: AppColor.primaryColor,
+                      backgroundColor: AppColor.itembg,
+                      onSelected: (_) {
+                        c.menuFilterDay = d;
+                        c.update();
+                      },
+                    ),
+                  );
+                }).toList(),
+              ),
+            ),
             SizedBox(height: 8.h),
+            _label('Diet Preference'),
             _chipGroup(
-              options: const ['All', 'Veg', 'Non-Veg'],
+              options: const ['Non-Veg', 'Veg', 'All'],
               selected: c.menuFilterPreference,
               onSelect: (v) {
                 c.menuFilterPreference = v;
@@ -1864,59 +1898,115 @@ class _MealPlanViewState extends State<MealPlanView> {
           ...items.map((m) {
             final dow = int.tryParse('${m['day_of_week'] ?? 1}') ?? 1;
             final dayName = dow >= 1 && dow <= 7 ? _dayNames[dow] : 'Day $dow';
+            final slot = (m['meal_slot'] ?? 'Lunch').toString();
+            final isLunch = slot.toLowerCase() == 'lunch';
             final isVeg = m['meal_preference'] == 'Veg';
+            final kcal = int.tryParse('${m['calories_kcal'] ?? 0}') ?? 0;
+            final pro = int.tryParse('${m['protein_g'] ?? 0}') ?? 0;
+            final carbs = int.tryParse('${m['carbs_g'] ?? 0}') ?? 0;
+            final fat = int.tryParse('${m['fat_g'] ?? 0}') ?? 0;
+            final fiber = int.tryParse('${m['fiber_g'] ?? 7}') ?? 7;
+            final dishParts = '${m['meal_name'] ?? ''}'
+                .split(',')
+                .map((s) => s.trim())
+                .where((s) => s.isNotEmpty)
+                .toList();
+            final tags = (m['dietary_tags'] ?? '').toString();
+            final allergen = (m['allergen_info'] ?? '').toString();
+            final prep = (m['prep_notes'] ?? '').toString();
+
             return Container(
-              margin: EdgeInsets.only(bottom: 8.h),
-              padding: EdgeInsets.all(12.r),
+              margin: EdgeInsets.only(bottom: 12.h),
               decoration: BoxDecoration(
                 color: Colors.white,
-                borderRadius: BorderRadius.circular(12.r),
-                border: Border.all(color: AppColor.dividerColor),
+                borderRadius: BorderRadius.circular(18.r),
+                border: Border.all(color: AppColor.lavenderBadge),
+                boxShadow: const [
+                  BoxShadow(
+                    color: Color(0x142A0845),
+                    blurRadius: 10,
+                    offset: Offset(0, 4),
+                  ),
+                ],
               ),
-              child: Row(
+              clipBehavior: Clip.antiAlias,
+              child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Container(
-                    width: 46.w,
-                    padding: EdgeInsets.symmetric(vertical: 6.h),
-                    decoration: BoxDecoration(
-                      color: AppColor.addNewBtnColor,
-                      borderRadius: BorderRadius.circular(8.r),
+                    padding: EdgeInsets.symmetric(
+                      horizontal: 14.w,
+                      vertical: 10.h,
                     ),
-                    alignment: Alignment.center,
-                    child: Column(
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        colors: isLunch
+                            ? const [Color(0xFF6D28D9), Color(0xFF4338CA)]
+                            : const [Color(0xFF312E81), AppColor.deepPurple],
+                      ),
+                    ),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        Text(
-                          dayName,
-                          style: TextStyle(
-                            fontSize: 11.sp,
-                            fontWeight: FontWeight.w700,
-                            color: AppColor.primaryColor,
-                          ),
+                        Row(
+                          children: [
+                            Icon(
+                              isLunch ? Icons.wb_sunny : Icons.nights_stay,
+                              color: AppColor.accentGold,
+                              size: 16.sp,
+                            ),
+                            SizedBox(width: 6.w),
+                            Text(
+                              isLunch
+                                  ? "CHEF'S LUNCH PREP • $dayName"
+                                  : "CHEF'S DINNER PREP • $dayName",
+                              style: TextStyle(
+                                color: Colors.white,
+                                fontSize: 10.5.sp,
+                                fontWeight: FontWeight.w800,
+                                letterSpacing: 0.6,
+                              ),
+                            ),
+                          ],
                         ),
-                        Text(
-                          '${m['meal_slot']}',
-                          style: TextStyle(
-                            fontSize: 9.sp,
-                            color: AppColor.fontColor,
+                        Container(
+                          padding: EdgeInsets.symmetric(
+                            horizontal: 8.w,
+                            vertical: 3.h,
+                          ),
+                          decoration: BoxDecoration(
+                            color: Colors.white.withOpacity(0.18),
+                            borderRadius: BorderRadius.circular(12.r),
+                          ),
+                          child: Text(
+                            '$kcal Cal',
+                            style: TextStyle(
+                              color: Colors.white,
+                              fontSize: 10.5.sp,
+                              fontWeight: FontWeight.w800,
+                            ),
                           ),
                         ),
                       ],
                     ),
                   ),
-                  SizedBox(width: 10.w),
-                  Expanded(
+                  Padding(
+                    padding: EdgeInsets.all(12.r),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
-                            Expanded(
-                              child: Text(
-                                '${m['meal_name'] ?? ''}',
-                                style: fontRegular.copyWith(
-                                  fontWeight: FontWeight.w600,
-                                ),
+                            Text(
+                              isVeg
+                                  ? 'BALANCED VEGGIE ${slot.toUpperCase()}'
+                                  : 'HIGH PROTEIN NON-VEG ${slot.toUpperCase()}',
+                              style: TextStyle(
+                                fontFamily: 'Rubik',
+                                fontSize: 12.5.sp,
+                                fontWeight: FontWeight.w800,
+                                color: AppColor.fontColor,
                               ),
                             ),
                             _pill(
@@ -1928,14 +2018,130 @@ class _MealPlanViewState extends State<MealPlanView> {
                             ),
                           ],
                         ),
-                        SizedBox(height: 6.h),
-                        Wrap(
-                          spacing: 6.w,
+                        SizedBox(height: 8.h),
+                        ...dishParts.map(
+                          (part) => Padding(
+                            padding: EdgeInsets.only(bottom: 4.h),
+                            child: Row(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Icon(
+                                  Icons.check_circle,
+                                  size: 14.sp,
+                                  color: AppColor.primaryColor,
+                                ),
+                                SizedBox(width: 6.w),
+                                Expanded(
+                                  child: Text(
+                                    part,
+                                    style: TextStyle(
+                                      fontSize: 11.sp,
+                                      fontWeight: FontWeight.w500,
+                                      color: AppColor.fontColor,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                        if (tags.isNotEmpty || allergen.isNotEmpty) ...[
+                          SizedBox(height: 8.h),
+                          Container(
+                            width: double.infinity,
+                            padding: EdgeInsets.all(9.r),
+                            decoration: BoxDecoration(
+                              color: AppColor.lavenderSurface,
+                              borderRadius: BorderRadius.circular(10.r),
+                              border: Border.all(color: AppColor.lavenderBadge),
+                            ),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                if (tags.isNotEmpty)
+                                  Text(
+                                    tags,
+                                    style: TextStyle(
+                                      fontSize: 10.sp,
+                                      fontWeight: FontWeight.w700,
+                                      color: AppColor.primaryColor,
+                                    ),
+                                  ),
+                                if (allergen.isNotEmpty) ...[
+                                  SizedBox(height: 3.h),
+                                  Text(
+                                    'Allergens & Diet: $allergen',
+                                    style: TextStyle(
+                                      fontSize: 10.sp,
+                                      color: AppColor.fontColor,
+                                    ),
+                                  ),
+                                ],
+                                if (prep.isNotEmpty) ...[
+                                  SizedBox(height: 3.h),
+                                  Text(
+                                    'Prep: $prep',
+                                    style: TextStyle(
+                                      fontSize: 9.5.sp,
+                                      color: AppColor.gray,
+                                    ),
+                                  ),
+                                ],
+                              ],
+                            ),
+                          ),
+                        ],
+                        SizedBox(height: 10.h),
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
-                            _macroTag('${m['calories_kcal'] ?? 0} kcal'),
-                            _macroTag('P ${m['protein_g'] ?? 0}g'),
-                            _macroTag('C ${m['carbs_g'] ?? 0}g'),
-                            _macroTag('F ${m['fat_g'] ?? 0}g'),
+                            Text(
+                              'PORTIONED MACRONUTRIENTS',
+                              style: TextStyle(
+                                fontSize: 9.5.sp,
+                                fontWeight: FontWeight.w800,
+                                color: AppColor.gray,
+                              ),
+                            ),
+                            Text(
+                              'Fiber: ${fiber}g',
+                              style: TextStyle(
+                                fontSize: 10.sp,
+                                fontWeight: FontWeight.w700,
+                                color: AppColor.primaryColor,
+                              ),
+                            ),
+                          ],
+                        ),
+                        SizedBox(height: 6.h),
+                        Row(
+                          children: [
+                            Expanded(
+                              child: _macroBar(
+                                'Protein',
+                                '${pro}g',
+                                (pro / 50.0).clamp(0.0, 1.0),
+                                AppColor.primaryColor,
+                              ),
+                            ),
+                            SizedBox(width: 8.w),
+                            Expanded(
+                              child: _macroBar(
+                                'Carbs',
+                                '${carbs}g',
+                                (carbs / 80.0).clamp(0.0, 1.0),
+                                const Color(0xFF4F46E5),
+                              ),
+                            ),
+                            SizedBox(width: 8.w),
+                            Expanded(
+                              child: _macroBar(
+                                'Fats',
+                                '${fat}g',
+                                (fat / 40.0).clamp(0.0, 1.0),
+                                AppColor.warning,
+                              ),
+                            ),
                           ],
                         ),
                       ],
@@ -1945,6 +2151,45 @@ class _MealPlanViewState extends State<MealPlanView> {
               ),
             );
           }),
+      ],
+    );
+  }
+
+  Widget _macroBar(String label, String value, double ratio, Color color) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Text(
+              label,
+              style: TextStyle(
+                fontSize: 9.5.sp,
+                fontWeight: FontWeight.w600,
+                color: AppColor.gray,
+              ),
+            ),
+            Text(
+              value,
+              style: TextStyle(
+                fontSize: 9.5.sp,
+                fontWeight: FontWeight.w800,
+                color: color,
+              ),
+            ),
+          ],
+        ),
+        SizedBox(height: 3.h),
+        ClipRRect(
+          borderRadius: BorderRadius.circular(4.r),
+          child: LinearProgressIndicator(
+            value: ratio,
+            minHeight: 5.h,
+            backgroundColor: AppColor.itembg,
+            valueColor: AlwaysStoppedAnimation<Color>(color),
+          ),
+        ),
       ],
     );
   }
@@ -2124,20 +2369,6 @@ class _MealPlanViewState extends State<MealPlanView> {
           fontWeight: FontWeight.w600,
           color: fg,
         ),
-      ),
-    );
-  }
-
-  Widget _macroTag(String text) {
-    return Container(
-      padding: EdgeInsets.symmetric(horizontal: 6.w, vertical: 2.h),
-      decoration: BoxDecoration(
-        color: AppColor.itembg,
-        borderRadius: BorderRadius.circular(6.r),
-      ),
-      child: Text(
-        text,
-        style: TextStyle(fontSize: 10.sp, color: AppColor.fontColor),
       ),
     );
   }

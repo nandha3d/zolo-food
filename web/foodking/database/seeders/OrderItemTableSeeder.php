@@ -42,7 +42,7 @@ class OrderItemTableSeeder extends Seeder
                 [
                     'order_id'             => 1,
                     'branch_id'            => 1,
-                    'item_id'              => 48,
+                    'item_id'              => 15,
                     'quantity'             => 1,
                     'discount'             => 0.000000,
                     'tax_name'             => 'No-VAT',
@@ -82,7 +82,7 @@ class OrderItemTableSeeder extends Seeder
                 [
                     'order_id'             => 1,
                     'branch_id'            => 1,
-                    'item_id'              => 53,
+                    'item_id'              => 19,
                     'quantity'             => 1,
                     'discount'             => 0.000000,
                     'tax_name'             => 'NO-VAT',
@@ -142,7 +142,7 @@ class OrderItemTableSeeder extends Seeder
                 [
                     'order_id'             => 2,
                     'branch_id'            => 1,
-                    'item_id'              => 55,
+                    'item_id'              => 20,
                     'quantity'             => 2,
                     'discount'             => 0.000000,
                     'tax_name'             => 'NO-VAT',
@@ -202,7 +202,7 @@ class OrderItemTableSeeder extends Seeder
                 [
                     'order_id'             => 2,
                     'branch_id'            => 1,
-                    'item_id'              => 53,
+                    'item_id'              => 19,
                     'quantity'             => 1,
                     'discount'             => 0.000000,
                     'tax_name'             => 'NO-VAT',
@@ -242,7 +242,7 @@ class OrderItemTableSeeder extends Seeder
                 [
                     'order_id'             => 3,
                     'branch_id'            => 1,
-                    'item_id'              => 53,
+                    'item_id'              => 19,
                     'quantity'             => 1,
                     'discount'             => 0.000000,
                     'tax_name'             => 'NO-VAT',
@@ -262,7 +262,7 @@ class OrderItemTableSeeder extends Seeder
                 [
                     'order_id'             => 3,
                     'branch_id'            => 1,
-                    'item_id'              => 44,
+                    'item_id'              => 12,
                     'quantity'             => 1,
                     'discount'             => 0.000000,
                     'tax_name'             => 'NO-VAT',
@@ -282,7 +282,7 @@ class OrderItemTableSeeder extends Seeder
                 [
                     'order_id'             => 3,
                     'branch_id'            => 1,
-                    'item_id'              => 43,
+                    'item_id'              => 11,
                     'quantity'             => 1,
                     'discount'             => 0.000000,
                     'tax_name'             => 'NO-VAT',
@@ -302,7 +302,7 @@ class OrderItemTableSeeder extends Seeder
                 [
                     'order_id'             => 3,
                     'branch_id'            => 1,
-                    'item_id'              => 45,
+                    'item_id'              => 13,
                     'quantity'             => 1,
                     'discount'             => 0.000000,
                     'tax_name'             => 'NO-VAT',
@@ -342,7 +342,7 @@ class OrderItemTableSeeder extends Seeder
                 [
                     'order_id'             => 4,
                     'branch_id'            => 1,
-                    'item_id'              => 52,
+                    'item_id'              => 17,
                     'quantity'             => 1,
                     'discount'             => 0.000000,
                     'tax_name'             => 'NO-VAT',
@@ -382,7 +382,7 @@ class OrderItemTableSeeder extends Seeder
                 [
                     'order_id'             => 5,
                     'branch_id'            => 1,
-                    'item_id'              => 48,
+                    'item_id'              => 15,
                     'quantity'             => 1,
                     'discount'             => 0.000000,
                     'tax_name'             => 'NO-VAT',
@@ -422,7 +422,7 @@ class OrderItemTableSeeder extends Seeder
                 [
                     'order_id'             => 5,
                     'branch_id'            => 1,
-                    'item_id'              => 53,
+                    'item_id'              => 19,
                     'quantity'             => 1,
                     'discount'             => 0.000000,
                     'tax_name'             => 'NO-VAT',
@@ -482,7 +482,7 @@ class OrderItemTableSeeder extends Seeder
                 [
                     'order_id'             => 6,
                     'branch_id'            => 1,
-                    'item_id'              => 53,
+                    'item_id'              => 19,
                     'quantity'             => 1,
                     'discount'             => 0.000000,
                     'tax_name'             => 'NO-VAT',
@@ -502,7 +502,7 @@ class OrderItemTableSeeder extends Seeder
                 [
                     'order_id'             => 6,
                     'branch_id'            => 1,
-                    'item_id'              => 44,
+                    'item_id'              => 12,
                     'quantity'             => 1,
                     'discount'             => 0.000000,
                     'tax_name'             => 'NO-VAT',
@@ -522,7 +522,7 @@ class OrderItemTableSeeder extends Seeder
                 [
                     'order_id'             => 6,
                     'branch_id'            => 1,
-                    'item_id'              => 43,
+                    'item_id'              => 11,
                     'quantity'             => 1,
                     'discount'             => 0.000000,
                     'tax_name'             => 'NO-VAT',
@@ -542,7 +542,7 @@ class OrderItemTableSeeder extends Seeder
                 [
                     'order_id'             => 6,
                     'branch_id'            => 1,
-                    'item_id'              => 45,
+                    'item_id'              => 13,
                     'quantity'             => 1,
                     'discount'             => 0.000000,
                     'tax_name'             => 'NO-VAT',

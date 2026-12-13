@@ -1802,26 +1802,50 @@ Widget bottomSheetItem(ItemData itemDetails, indexNumber, context) {
                     ),
                   ],
                 ),
-                itemDetails.description!.isNotEmpty
+                (itemDetails.description ?? '').isNotEmpty
                     ? Padding(
                       padding: EdgeInsets.only(
                         left: 8.w,
-                        bottom: 8.h,
+                        bottom: 6.h,
                         right: 8.w,
                       ),
                       child: Text(
-                        overflow: TextOverflow.ellipsis,
                         itemDetails.description.toString(),
                         style: TextStyle(
                           fontFamily: 'Rubik',
                           fontWeight: FontWeight.w400,
-                          fontSize: 10.sp,
-                          color: AppColor.gray,
+                          fontSize: 11.sp,
+                          height: 1.35,
+                          color: AppColor.fontColor,
                         ),
-                        maxLines: 20,
+                        maxLines: 10,
                       ),
                     )
-                    : SizedBox(height: 65.h),
+                    : SizedBox(height: 16.h),
+                if (itemDetails.caution != null &&
+                    itemDetails.caution.toString().trim().isNotEmpty)
+                  Container(
+                    margin: EdgeInsets.only(left: 8.w, right: 8.w, bottom: 8.h),
+                    padding: EdgeInsets.symmetric(
+                      horizontal: 9.w,
+                      vertical: 6.h,
+                    ),
+                    decoration: BoxDecoration(
+                      color: AppColor.lavenderSurface,
+                      borderRadius: BorderRadius.circular(8.r),
+                      border: Border.all(color: AppColor.lavenderBadge),
+                    ),
+                    child: Text(
+                      itemDetails.caution.toString(),
+                      style: TextStyle(
+                        fontFamily: 'Rubik',
+                        fontSize: 10.sp,
+                        fontWeight: FontWeight.w500,
+                        height: 1.35,
+                        color: AppColor.primaryColor,
+                      ),
+                    ),
+                  ),
                 Padding(
                   padding: EdgeInsets.only(left: 8.w, right: 8.w),
                   child:

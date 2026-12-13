@@ -3,54 +3,60 @@
 namespace Database\Seeders;
 
 use App\Enums\Ask;
-use App\Enums\ItemType;
 use App\Enums\Status;
 use App\Enums\TaxType;
+use App\Models\Address;
 use App\Models\Branch;
 use App\Models\Coupon;
 use App\Models\Item;
+use App\Models\ItemAddon;
 use App\Models\ItemAttribute;
 use App\Models\ItemCategory;
 use App\Models\ItemExtra;
 use App\Models\ItemVariation;
+use App\Models\KioskMachine;
+use App\Models\OfferItem;
+use App\Models\OrderAddress;
+use App\Models\User;
 use Carbon\Carbon;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Artisan;
-use Illuminate\Support\Str;
+use Illuminate\Support\Facades\DB;
 
 class FitPantherDemoSeeder extends Seeder
 {
     /**
-     * Configure INR, Asia/Kolkata, Erode branches, FitPanther healthy meals,
-     * subscription plans, and FIT10 promo coupon idempotently.
+     * Configure INR, Asia/Kolkata, Tamil Nadu Erode branches/users/addresses,
+     * purge legacy default FoodKing fast-food items, and sync all Fit Panther menu items.
      */
     public function run(): void
     {
         $this->call(CompanyTableSeeder::class);
         $this->call(SiteTableSeeder::class);
+        $this->call(SocialMediaTableSeeder::class);
 
-        // Update branches 1 & 2 to Erode, Tamil Nadu
+        // 1. Branches -> Erode, Tamil Nadu
         Branch::where('id', 1)->update([
-            'name'      => 'Erode Main (FitPanther Kitchen)',
+            'name'      => 'Erode Main (Fit Panther Kitchen)',
             'email'     => 'erode@food.animazon.in',
-            'phone'     => '+919842212345',
+            'phone'     => '+91 91765 43210',
             'latitude'  => 11.3410,
             'longitude' => 77.7172,
-            'zone'      => json_encode('[{"lat":11.3800,"lng":77.6700},{"lat":11.3800,"lng":77.7600},{"lat":11.3000,"lng":77.7600},{"lat":11.3000,"lng":77.6700}]'),
+            'zone'      => json_encode('[{"lat":11.4200,"lng":77.6000},{"lat":11.4200,"lng":77.8200},{"lat":11.2600,"lng":77.8200},{"lat":11.2600,"lng":77.6000}]'),
             'city'      => 'Erode',
             'state'     => 'Tamil Nadu',
-            'zip_code'  => '638001',
-            'address'   => 'Perundurai Road, Erode, Tamil Nadu 638001',
+            'zip_code'  => '638011',
+            'address'   => '789 Perundurai Road, Erode, Tamil Nadu 638011',
             'status'    => Status::ACTIVE,
         ]);
 
         Branch::where('id', 2)->update([
             'name'      => 'Thindal - Perundurai Rd',
             'email'     => 'thindal@food.animazon.in',
-            'phone'     => '+919842267890',
+            'phone'     => '+91 98422 67890',
             'latitude'  => 11.3315,
             'longitude' => 77.6850,
-            'zone'      => json_encode('[{"lat":11.3650,"lng":77.6500},{"lat":11.3650,"lng":77.7200},{"lat":11.2950,"lng":77.7200},{"lat":11.2950,"lng":77.6500}]'),
+            'zone'      => json_encode('[{"lat":11.4000,"lng":77.6000},{"lat":11.4000,"lng":77.7800},{"lat":11.2800,"lng":77.7800},{"lat":11.2800,"lng":77.6000}]'),
             'city'      => 'Erode',
             'state'     => 'Tamil Nadu',
             'zip_code'  => '638012',
@@ -58,67 +64,96 @@ class FitPantherDemoSeeder extends Seeder
             'status'    => Status::ACTIVE,
         ]);
 
-        // Create top FitPanther categories (sort 1 & 2)
-        $alreadyHasFitCat = ItemCategory::whereIn('slug', ['fitpanther-meals', 'meal-subscriptions'])->exists();
-        if (!$alreadyHasFitCat) {
-            ItemCategory::query()->increment('sort', 2);
+        // 2. Localize legacy seeded users, addresses & kiosks to Tamil names in Erode, TN
+        $userRenames = [
+            'admin@example.com'           => ['name' => 'Senthil Nathan',      'phone' => '9842210001', 'username' => 'admin'],
+            'walkingcustomer@example.com' => ['name' => 'Erode Walk-in Customer', 'phone' => '9842210002', 'username' => 'default-customer'],
+            'customer@example.com'        => ['name' => 'Karthik Selvam',      'phone' => '9842210003', 'username' => 'karthik-selvam'],
+            'deliveryboy@example.com'     => ['name' => 'Vignesh Murugan',     'phone' => '9842210004', 'username' => 'vignesh-murugan'],
+            'heron@example.com'           => ['name' => 'Aravind Kumar',       'phone' => '9842210005', 'username' => 'aravind-kumar'],
+            'nurmahmud@example.com'       => ['name' => 'Saravanan Raj',       'phone' => '9842210006', 'username' => 'saravanan-raj'],
+            'branchmanager@example.com'   => ['name' => 'Priya Dharshini',     'phone' => '9842210007', 'username' => 'priya-dharshini'],
+            'shohag@example.com'          => ['name' => 'Anitha Baskaran',     'phone' => '9842210008', 'username' => 'anitha-baskaran'],
+            'posoperator@example.com'     => ['name' => 'Kavitha Subramanian', 'phone' => '9842210009', 'username' => 'kavitha-subramanian'],
+            'sahataz@example.com'         => ['name' => 'Deepak Chinnasamy',   'phone' => '9842210010', 'username' => 'deepak-chinnasamy'],
+            'stuff@example.com'           => ['name' => 'Muthuvel Rajan',      'phone' => '9842210011', 'username' => 'muthuvel-rajan'],
+            'kala@example.com'            => ['name' => 'Tamilarasan Mani',    'phone' => '9842210012', 'username' => 'tamilarasan-mani'],
+            'waiter@example.com'          => ['name' => 'Surya Prakash',       'phone' => '9842210013', 'username' => 'surya-prakash'],
+            'chef@example.com'            => ['name' => 'Chef Velmurugan',     'phone' => '9842210014', 'username' => 'velmurugan-chef'],
+        ];
+        foreach ($userRenames as $email => $attrs) {
+            User::where('email', $email)->update([
+                'name'         => $attrs['name'],
+                'phone'        => $attrs['phone'],
+                'country_code' => '+91',
+            ]);
         }
 
-        $mealsCat = $this->upsertCategory(
-            'FitPanther Meals',
-            'fitpanther-meals',
-            1,
-            'Chef-cooked, high-protein, macro-portioned healthy meals.',
-            'house_special_salads.png'
-        );
+        // Convert any Dhaka/Mirpur/Gulshan addresses & order_addresses to Erode, Tamil Nadu
+        Address::where('address', 'like', '%Dhaka%')
+            ->orWhere('address', 'like', '%Bangladesh%')
+            ->orWhere('apartment', 'like', '%Mirpur%')
+            ->orWhere('apartment', 'like', '%Gulshan%')
+            ->update([
+                'address'   => '789 Perundurai Road, Erode, Tamil Nadu 638011',
+                'apartment' => 'VOC Park Nagar, Erode',
+                'latitude'  => '11.3410',
+                'longitude' => '77.7172',
+            ]);
 
-        $subsCat = $this->upsertCategory(
-            'Meal Subscriptions',
-            'meal-subscriptions',
-            2,
-            'Trial, Weekly, and Monthly healthy meal plans with 4-week rotating menus.',
-            'seafood_entrees.png'
-        );
+        OrderAddress::where('address', 'like', '%Dhaka%')
+            ->orWhere('address', 'like', '%Bangladesh%')
+            ->orWhere('apartment', 'like', '%Mirpur%')
+            ->orWhere('apartment', 'like', '%Gulshan%')
+            ->update([
+                'address'   => '789 Perundurai Road, Erode, Tamil Nadu 638011',
+                'apartment' => '15 VOC Park Street, Erode',
+                'latitude'  => '11.3422',
+                'longitude' => '77.7210',
+            ]);
 
-        // Scale legacy USD demo items (< 50) to realistic INR and unfeature them
-        $fitSlugs = [
-            'royal-flank-steak',
-            'berry-glazed-salmon',
-            'wild-rice-chicken-bowl',
-            'turkey-macro-lean-burger',
-            'sesame-veggie-bowl',
-            'lavender-tofu-salad',
-            'amethyst-protein-shake',
-            'trial-meal-plan',
-            'weekly-meal-plan',
-            'monthly-meal-plan',
-        ];
+        KioskMachine::where('username', 'mirpur1')->update(['username' => 'erode1']);
+        KioskMachine::where('username', 'gulshan1')->update(['username' => 'thindal1']);
 
-        Item::whereNotIn('slug', $fitSlugs)->get()->each(function (Item $item) {
-            $updates = ['is_featured' => Ask::NO];
-            if ((float) $item->price > 0 && (float) $item->price < 50) {
-                $updates['price'] = max(50, round(((float) $item->price * 60) / 10) * 10);
+        // 3. Seed/update ONLY Fit Panther categories & remove all non-FitPanther categories/items
+        $catSeeder = new ItemCategoryTableSeeder();
+        $fitCatSlugs = array_column($catSeeder->categories, 'slug');
+        $catSeeder->run();
+        $catMap = ItemCategory::whereIn('slug', $fitCatSlugs)->pluck('id', 'slug')->toArray();
+
+        $catalog = ItemTableSeeder::catalog();
+        $fitItemSlugs = array_column($catalog, 'slug');
+
+        // Clear child references pointing to legacy items; force-delete unreferenced fast-food items and soft-delete order-referenced ones
+        $legacyIds = Item::withTrashed()->whereNotIn('slug', $fitItemSlugs)->pluck('id')->all();
+        if (!empty($legacyIds)) {
+            DB::table('offer_items')->whereIn('item_id', $legacyIds)->delete();
+            DB::table('item_addons')->whereIn('item_id', $legacyIds)->orWhereIn('addon_item_id', $legacyIds)->delete();
+            DB::table('item_variations')->whereIn('item_id', $legacyIds)->delete();
+            DB::table('item_extras')->whereIn('item_id', $legacyIds)->delete();
+            DB::table('rotating_menu_schedules')->whereIn('item_id', $legacyIds)->update(['item_id' => null]);
+            foreach ($legacyIds as $oldId) {
+                $hasOrderRef = DB::table('order_items')->where('item_id', $oldId)->exists();
+                if ($hasOrderRef) {
+                    Item::withTrashed()->where('id', $oldId)->update(['status' => Status::INACTIVE, 'is_featured' => Ask::NO]);
+                    Item::where('id', $oldId)->delete();
+                } else {
+                    Item::withTrashed()->where('id', $oldId)->forceDelete();
+                }
             }
-            $item->update($updates);
-        });
+        }
 
-        ItemVariation::whereHas('item', fn ($q) => $q->whereNotIn('slug', $fitSlugs))
-            ->where('price', '>', 0)
-            ->where('price', '<', 50)
-            ->get()
-            ->each(function (ItemVariation $v) {
-                $v->update(['price' => max(20, round(((float) $v->price * 60) / 10) * 10)]);
-            });
+        // Deactivate or remove legacy FoodKing categories cleanly without violating item FKs
+        $legacyCats = ItemCategory::whereNotIn('slug', $fitCatSlugs)->get();
+        foreach ($legacyCats as $cat) {
+            $hasAnyItem = DB::table('items')->where('item_category_id', $cat->id)->exists();
+            if (!$hasAnyItem) {
+                $cat->delete();
+            } else {
+                $cat->update(['status' => Status::INACTIVE, 'sort' => 999]);
+            }
+        }
 
-        ItemExtra::whereHas('item', fn ($q) => $q->whereNotIn('slug', $fitSlugs))
-            ->where('price', '>', 0)
-            ->where('price', '<', 50)
-            ->get()
-            ->each(function (ItemExtra $e) {
-                $e->update(['price' => max(20, round(((float) $e->price * 60) / 10) * 10)]);
-            });
-
-        // Attributes for FitPanther items
         $portionAttr = ItemAttribute::firstOrCreate(
             ['name' => 'Portion & Protein'],
             ['status' => Status::ACTIVE]
@@ -128,202 +163,83 @@ class FitPantherDemoSeeder extends Seeder
             ['status' => Status::ACTIVE]
         );
 
-        // 7 FitPanther signature healthy meals
-        $meals = [
-            [
-                'name'        => 'Royal Flank Steak',
-                'slug'        => 'royal-flank-steak',
-                'price'       => 320,
-                'type'        => ItemType::NON_VEG,
-                'image'       => 'pepper_steak_with_onions.png',
-                'description' => '610 kcal | 48g Protein | 38g Carbs | 22g Fat — Chef-seared lean flank steak with herb-roasted veggies and macro-portioned sides.',
-                'caution'     => 'High Protein • Gluten-Free Option • Contains Trace Soy',
-            ],
-            [
-                'name'        => 'Berry Glazed Salmon',
-                'slug'        => 'berry-glazed-salmon',
-                'price'       => 350,
-                'type'        => ItemType::NON_VEG,
-                'image'       => 'salmon_with_mix_vegetables.png',
-                'description' => '520 kcal | 44g Protein | 34g Carbs | 19g Fat — Omega-3 rich grilled salmon fillet finished with low-sugar berry reduction and greens.',
-                'caution'     => 'Omega-3 Rich • Contains Fish • Dairy-Free',
-            ],
-            [
-                'name'        => 'Wild Rice Chicken Bowl',
-                'slug'        => 'wild-rice-chicken-bowl',
-                'price'       => 250,
-                'type'        => ItemType::NON_VEG,
-                'image'       => 'plain_grilled_chicken.png',
-                'description' => '495 kcal | 45g Protein | 46g Carbs | 12g Fat — Char-grilled herb chicken breast over nutty wild rice and steamed seasonal vegetables.',
-                'caution'     => 'Lean Muscle Meal • Gluten-Free • Dairy-Free',
-            ],
-            [
-                'name'        => 'Turkey Macro Lean Burger',
-                'slug'        => 'turkey-macro-lean-burger',
-                'price'       => 280,
-                'type'        => ItemType::NON_VEG,
-                'image'       => 'american_bbq_single.png',
-                'description' => '540 kcal | 40g Protein | 42g Carbs | 16g Fat — High-protein seasoned lean patty on a whole-wheat bun with crisp greens.',
-                'caution'     => 'Whole-Wheat Bun • Contains Gluten (Bun-Free Lettuce Wrap Available)',
-            ],
-            [
-                'name'        => 'Sesame Veggie Bowl',
-                'slug'        => 'sesame-veggie-bowl',
-                'price'       => 220,
-                'type'        => ItemType::VEG,
-                'image'       => 'mix_vegetables_salad.png',
-                'description' => '410 kcal | 22g Protein | 52g Carbs | 11g Fat — Roasted seasonal vegetables, edamame, and roasted sesame dressing over brown rice.',
-                'caution'     => '100% Vegetarian • Contains Sesame • Dairy-Free',
-            ],
-            [
-                'name'        => 'Lavender Tofu Salad',
-                'slug'        => 'lavender-tofu-salad',
-                'price'       => 230,
-                'type'        => ItemType::VEG,
-                'image'       => 'poached_pear_salad.png',
-                'description' => '410 kcal | 26g Protein | 30g Carbs | 18g Fat — Herb-marinated grilled tofu over crunchy garden greens with light citrus vinaigrette.',
-                'caution'     => 'Plant-Based Protein • Contains Soy • Gluten-Free',
-            ],
-            [
-                'name'        => 'Amethyst Protein Shake',
-                'slug'        => 'amethyst-protein-shake',
-                'price'       => 180,
-                'type'        => ItemType::VEG,
-                'image'       => 'Iced_coffee.png',
-                'description' => '320 kcal | 30g Protein | 28g Carbs | 6g Fat — Antioxidant berry blend with 30g clean whey isolate for post-workout recovery.',
-                'caution'     => 'Post-Workout Recovery • Contains Whey / Dairy (Almond Milk Option)',
-            ],
-        ];
+        foreach ($catalog as $idx => $row) {
+            $catId = $catMap[$row['category_slug']] ?? reset($catMap);
+            $item = Item::withTrashed()->updateOrCreate(
+                ['slug' => $row['slug']],
+                [
+                    'name'             => $row['name'],
+                    'item_category_id' => $catId,
+                    'price'            => $row['price'],
+                    'status'           => Status::ACTIVE,
+                    'tax_id'           => 2,
+                    'item_type'        => $row['type'],
+                    'order'            => $idx + 1,
+                    'is_featured'      => $row['featured'],
+                    'caution'          => $row['caution'],
+                    'description'      => $row['description'],
+                    'deleted_at'       => null,
+                ]
+            );
+            $imgPath = public_path('/images/seeder/item/' . $row['image']);
+            if ($item->getMedia('item')->isEmpty() && file_exists($imgPath)) {
+                $item->addMedia($imgPath)->preservingOriginal()->toMediaCollection('item');
+            }
 
-        foreach ($meals as $idx => $m) {
-            $item = $this->upsertItem($mealsCat->id, $m, $idx + 1);
-            $this->syncVariations($item, $portionAttr->id, [
-                ['name' => 'Standard Portion', 'price' => 0],
-                ['name' => 'High-Protein (+50g)', 'price' => 80],
-            ]);
-            $this->syncExtras($item, [
-                ['name' => 'Gluten-Free Prep', 'price' => 0],
-                ['name' => 'Dairy-Free Prep', 'price' => 0],
-                ['name' => 'Extra Grilled Protein', 'price' => 70],
-                ['name' => 'Extra Avocado / Healthy Fats', 'price' => 60],
-            ]);
+            if ($row['category_slug'] === 'meal-subscriptions') {
+                $hpAdd = str_contains($row['slug'], 'monthly') ? 720 : (str_contains($row['slug'], 'weekly') ? 240 : 160);
+                $this->syncVariations($item, $planPrefAttr->id, [
+                    ['name' => 'Standard (Non-Veg)', 'price' => 0],
+                    ['name' => 'Pure Vegetarian', 'price' => 0],
+                    ['name' => 'High-Protein Muscle Gain', 'price' => $hpAdd],
+                ]);
+                $this->syncExtras($item, [
+                    ['name' => 'Gluten-Free Prep', 'price' => 0],
+                    ['name' => 'Dairy-Free Prep', 'price' => 0],
+                ]);
+            } else {
+                $this->syncVariations($item, $portionAttr->id, [
+                    ['name' => 'Standard Portion', 'price' => 0],
+                    ['name' => 'High-Protein (+50g)', 'price' => 80],
+                ]);
+                $this->syncExtras($item, [
+                    ['name' => 'Gluten-Free Prep', 'price' => 0],
+                    ['name' => 'Dairy-Free Prep', 'price' => 0],
+                    ['name' => 'Extra Grilled Protein (+50g)', 'price' => 70],
+                    ['name' => 'Extra Steamed Greens & Fiber', 'price' => 40],
+                ]);
+            }
         }
 
-        // 3 FitPanther Meal Subscription Plans
-        $plans = [
-            [
-                'name'        => 'Trial Meal Plan (1 Meal)',
-                'slug'        => 'trial-meal-plan',
-                'price'       => 250,
-                'type'        => ItemType::VEG,
-                'image'       => 'roasted_salmon_salad.png',
-                'description' => 'Experience FitPanther macro-portioned chef meals with a 1-day Trial Plan (₹250/meal). Freshly cooked and delivered hot in Erode.',
-                'caution'     => 'Select Non-Veg / Veg / High-Protein below • Scheduled Lunch or Dinner Slot',
-                'hp_add'      => 50,
-            ],
-            [
-                'name'        => 'Weekly Meal Plan (6 Days)',
-                'slug'        => 'weekly-meal-plan',
-                'price'       => 1320,
-                'type'        => ItemType::VEG,
-                'image'       => 'plain_grilled_chicken.png',
-                'description' => '6-day rotating healthy meal subscription (₹220/meal). Zero menu fatigue with chef-curated Week 1-4 menus. Pause or swap anytime.',
-                'caution'     => 'Save ₹180 vs Trial • Free Delivery in Erode • Custom Dietary Exclusions Included',
-                'hp_add'      => 240,
-            ],
-            [
-                'name'        => 'Monthly Meal Plan (24 Days)',
-                'slug'        => 'monthly-meal-plan',
-                'price'       => 4800,
-                'type'        => ItemType::VEG,
-                'image'       => 'salmon_with_mix_vegetables.png',
-                'description' => '24-day complete fitness meal transformation (₹200/meal). Tailored for Weight Loss or Muscle Gain with macro tracking on every box.',
-                'caution'     => 'Best Value — Save ₹1,200/month • Free Delivery in Erode • Priority Slot Selection',
-                'hp_add'      => 720,
-            ],
+        // Update Offer titles & link only FitPanther items
+        $this->call(OfferItemTableSeeder::class);
+
+        // 4. Promo Coupons matching website (PURPLE15 + FIT10)
+        $coupons = [
+            ['code' => 'PURPLE15', 'name' => 'Fit Panther First Order 15% Off', 'discount' => '15.00'],
+            ['code' => 'FIT10',    'name' => 'Fit Panther Welcome 10%',          'discount' => '10.00'],
         ];
-
-        foreach ($plans as $idx => $p) {
-            $item = $this->upsertItem($subsCat->id, $p, $idx + 1);
-            $this->syncVariations($item, $planPrefAttr->id, [
-                ['name' => 'Standard (Non-Veg)', 'price' => 0],
-                ['name' => 'Pure Vegetarian', 'price' => 0],
-                ['name' => 'High-Protein Muscle Gain', 'price' => $p['hp_add']],
-            ]);
-            $this->syncExtras($item, [
-                ['name' => 'Gluten-Free Exclusion', 'price' => 0],
-                ['name' => 'Dairy-Free Exclusion', 'price' => 0],
-            ]);
-        }
-
-        // FitPanther Welcome Coupon
-        $coupon = Coupon::updateOrCreate(
-            ['code' => 'FIT10'],
-            [
-                'name'             => 'FitPanther Welcome 10%',
-                'discount'         => '10.00',
-                'discount_type'    => TaxType::PERCENTAGE,
-                'start_date'       => Carbon::now()->subDay(),
-                'end_date'         => Carbon::now()->addDays(365),
-                'minimum_order'    => '200.00',
-                'maximum_discount' => '500.00',
-                'limit_per_user'   => '5',
-            ]
-        );
-        if ($coupon->getMedia('coupon')->isEmpty()) {
+        foreach ($coupons as $cp) {
+            $coupon = Coupon::updateOrCreate(
+                ['code' => $cp['code']],
+                [
+                    'name'             => $cp['name'],
+                    'discount'         => $cp['discount'],
+                    'discount_type'    => TaxType::PERCENTAGE,
+                    'start_date'       => Carbon::now()->subDay(),
+                    'end_date'         => Carbon::now()->addDays(365),
+                    'minimum_order'    => '200.00',
+                    'maximum_discount' => '500.00',
+                    'limit_per_user'   => '5',
+                ]
+            );
             $couponImg = public_path('/images/seeder/coupon/fairy.png');
-            if (file_exists($couponImg)) {
+            if ($coupon->getMedia('coupon')->isEmpty() && file_exists($couponImg)) {
                 $coupon->addMedia($couponImg)->preservingOriginal()->toMediaCollection('coupon');
             }
         }
 
         Artisan::call('optimize:clear');
-    }
-
-    private function upsertCategory(string $name, string $slug, int $sort, string $desc, string $imageFile): ItemCategory
-    {
-        $cat = ItemCategory::updateOrCreate(
-            ['slug' => $slug],
-            [
-                'name'        => $name,
-                'description' => $desc,
-                'status'      => Status::ACTIVE,
-                'sort'        => $sort,
-            ]
-        );
-        if ($cat->getMedia('item-category')->isEmpty()) {
-            $path = public_path('/images/seeder/item-category/' . $imageFile);
-            if (file_exists($path)) {
-                $cat->addMedia($path)->preservingOriginal()->toMediaCollection('item-category');
-            }
-        }
-        return $cat;
-    }
-
-    private function upsertItem(int $categoryId, array $data, int $order): Item
-    {
-        $item = Item::updateOrCreate(
-            ['slug' => $data['slug']],
-            [
-                'name'             => $data['name'],
-                'item_category_id' => $categoryId,
-                'price'            => $data['price'],
-                'status'           => Status::ACTIVE,
-                'tax_id'           => 1,
-                'item_type'        => $data['type'],
-                'order'            => $order,
-                'is_featured'      => Ask::YES,
-                'caution'          => $data['caution'],
-                'description'      => $data['description'],
-            ]
-        );
-        if ($item->getMedia('item')->isEmpty()) {
-            $path = public_path('/images/seeder/item/' . $data['image']);
-            if (file_exists($path)) {
-                $item->addMedia($path)->preservingOriginal()->toMediaCollection('item');
-            }
-        }
-        return $item;
     }
 
     private function syncVariations(Item $item, int $attrId, array $rows): void

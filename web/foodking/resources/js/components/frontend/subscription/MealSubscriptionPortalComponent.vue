@@ -465,27 +465,137 @@
                 </div>
             </div>
 
-            <!-- TAB 3: 4-WEEK ROTATING MENU -->
-            <div v-if="tab === 'menu'" class="bg-white rounded-2xl p-6 shadow-xs border border-purple-100">
-                <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
-                    <h2 class="text-lg font-bold text-[#1A0B2E]">4-Week Rotating Menu</h2>
-                    <div class="flex gap-2">
-                        <button v-for="w in [1,2,3,4]" :key="w" @click="selectedWeek = w"
-                            :class="selectedWeek === w ? 'bg-[#5B21B6] text-white' : 'bg-[#F5F0FF] text-[#1A0B2E]'"
-                            class="px-3 py-1.5 rounded-full text-xs font-semibold">
-                            Week {{ w }}
-                        </button>
+            <!-- TAB 3: 4-WEEK ROTATING MENU (MATCHING FITPANTHER.IN/MENU.HTML) -->
+            <div v-if="tab === 'menu'" class="space-y-6">
+                <div class="bg-white rounded-3xl p-6 shadow-xs border border-purple-100 space-y-5">
+                    <div>
+                        <div class="text-[11px] font-bold uppercase tracking-widest text-[#5B21B6]">Rotating Schedule</div>
+                        <h2 class="text-2xl font-extrabold text-[#1A0B2E]">Weekly Healthy Meal Menu</h2>
+                        <p class="text-xs text-paragraph mt-1">
+                            Fresh Erode cloud-kitchen preparation • Detailed calories, Protein/Carbs/Fats/Fiber macros, dietary notes &amp; allergens.
+                        </p>
+                    </div>
+
+                    <!-- SELECT MENU WEEK -->
+                    <div>
+                        <div class="text-[10px] font-extrabold uppercase tracking-widest text-paragraph mb-2">Select Menu Week</div>
+                        <div class="grid grid-cols-4 gap-2 bg-[#F5F0FF] p-1.5 rounded-2xl border border-purple-100">
+                            <button v-for="w in [1,2,3,4]" :key="w" @click="selectedWeek = w"
+                                :class="selectedWeek === w ? 'bg-[#5B21B6] text-white shadow-sm' : 'text-[#6E7191] hover:text-[#1A0B2E]'"
+                                class="py-2.5 rounded-xl text-xs font-bold uppercase transition">
+                                Week {{ w }}
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- SELECT DAY -->
+                    <div>
+                        <div class="text-[10px] font-extrabold uppercase tracking-widest text-paragraph mb-2">Select Day</div>
+                        <div class="flex flex-wrap gap-2">
+                            <button v-for="d in menuDays" :key="d.num" @click="selectedDay = d.num"
+                                :class="selectedDay === d.num ? 'bg-[#7C3AED] text-white shadow-sm' : 'bg-white border border-purple-200 text-[#6E7191]'"
+                                class="px-4 py-2 rounded-full text-xs font-bold uppercase transition">
+                                {{ d.label }}
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- DIET PREFERENCE -->
+                    <div>
+                        <div class="text-[10px] font-extrabold uppercase tracking-widest text-paragraph mb-2">Diet Preference</div>
+                        <div class="flex flex-wrap gap-3">
+                            <button v-for="pref in ['Non-Veg', 'Veg']" :key="pref" @click="selectedMenuPref = pref"
+                                :class="selectedMenuPref === pref ? 'border-2 border-[#5B21B6] bg-[#EDE9FE] text-[#5B21B6]' : 'border border-purple-200 text-[#6E7191] bg-white'"
+                                class="px-5 py-2.5 rounded-full text-xs font-bold uppercase transition">
+                                {{ pref === 'Non-Veg' ? 'Non-Vegetarian' : 'Vegetarian' }}
+                            </button>
+                        </div>
                     </div>
                 </div>
-                <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
-                    <div v-for="m in weekMenu" :key="m.id" class="p-3.5 rounded-xl border border-purple-100 text-xs flex items-center justify-between">
+
+                <!-- CHEF'S LUNCH PREP & DINNER PREP CARDS -->
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                    <div v-for="m in dayMenuCards" :key="m.id"
+                        class="bg-white rounded-3xl border border-purple-100 shadow-sm overflow-hidden flex flex-col justify-between">
                         <div>
-                            <div class="font-bold text-[#1A0B2E]">{{ m.meal_name }}</div>
-                            <div class="text-paragraph">Day {{ m.day_of_week }} • {{ m.meal_slot }} • {{ m.meal_preference }}</div>
+                            <div class="px-6 py-4 text-white flex items-center justify-between"
+                                :style="m.meal_slot === 'Lunch'
+                                    ? 'background: linear-gradient(90deg, #6D28D9 0%, #4338CA 100%);'
+                                    : 'background: linear-gradient(90deg, #312E81 0%, #2A0845 100%);'">
+                                <div class="font-extrabold tracking-widest text-xs uppercase">
+                                    {{ m.meal_slot === 'Lunch' ? "Chef's Lunch Prep" : "Chef's Dinner Prep" }}
+                                </div>
+                                <span class="text-xs font-bold bg-white/20 px-3 py-1 rounded-full">
+                                    {{ m.calories_kcal }} Cal
+                                </span>
+                            </div>
+
+                            <div class="p-6 space-y-4">
+                                <div>
+                                    <span class="text-[10px] font-extrabold uppercase tracking-wider text-[#5B21B6] block">Menu Selection</span>
+                                    <h3 class="font-extrabold text-lg text-[#1A0B2E] uppercase mt-0.5">
+                                        {{ m.meal_preference === 'Non-Veg' ? 'High Protein Non-Veg' : 'Balanced Veggie' }} {{ m.meal_slot }}
+                                    </h3>
+                                </div>
+
+                                <ul class="divide-y divide-purple-50 border-y border-purple-100 py-2 text-xs">
+                                    <li v-for="(dishPart, idx) in splitMealItems(m.meal_name)" :key="idx"
+                                        class="py-1.5 flex items-center gap-2 text-[#1A0B2E] font-medium">
+                                        <span class="w-4 h-4 rounded-full bg-[#EDE9FE] text-[#5B21B6] inline-flex items-center justify-center text-[10px] font-bold">✓</span>
+                                        <span>{{ dishPart }}</span>
+                                    </li>
+                                </ul>
+
+                                <!-- FOOD INFORMATION: TAGS, ALLERGENS & PREP -->
+                                <div class="p-3.5 rounded-2xl bg-[#F5F0FF] border border-purple-100 space-y-1.5 text-[11px]">
+                                    <div v-if="m.dietary_tags" class="font-bold text-[#5B21B6]">
+                                        {{ m.dietary_tags }}
+                                    </div>
+                                    <div v-if="m.allergen_info" class="text-[#1A0B2E]">
+                                        <b>Allergens &amp; Diet:</b> {{ m.allergen_info }}
+                                    </div>
+                                    <div v-if="m.prep_notes" class="text-paragraph">
+                                        <b>Kitchen Prep:</b> {{ m.prep_notes }}
+                                    </div>
+                                </div>
+                            </div>
                         </div>
-                        <div class="text-right font-semibold text-[#5B21B6]">
-                            {{ m.calories_kcal }} kcal<br />
-                            <span class="text-[11px] text-paragraph">{{ m.protein_g }}g P • {{ m.carbs_g }}g C • {{ m.fat_g }}g F</span>
+
+                        <!-- MACRONUTRIENT BARS -->
+                        <div class="px-6 py-4 bg-slate-50 border-t border-purple-100 space-y-2.5">
+                            <div class="flex justify-between items-center text-[10px] font-extrabold uppercase tracking-wider text-paragraph">
+                                <span>Portioned Macronutrients</span>
+                                <span v-if="m.fiber_g" class="text-[#5B21B6]">Fiber: {{ m.fiber_g }}g</span>
+                            </div>
+                            <div class="grid grid-cols-3 gap-4 text-[11px] font-bold">
+                                <div>
+                                    <div class="flex justify-between mb-1">
+                                        <span class="text-paragraph">Protein</span>
+                                        <span class="text-[#5B21B6]">{{ m.protein_g }}g</span>
+                                    </div>
+                                    <div class="h-1.5 bg-purple-100 rounded-full overflow-hidden">
+                                        <div class="h-full bg-[#5B21B6] rounded-full" :style="{ width: Math.min(100, Math.round((m.protein_g / 50) * 100)) + '%' }"></div>
+                                    </div>
+                                </div>
+                                <div>
+                                    <div class="flex justify-between mb-1">
+                                        <span class="text-paragraph">Carbs</span>
+                                        <span class="text-indigo-600">{{ m.carbs_g }}g</span>
+                                    </div>
+                                    <div class="h-1.5 bg-indigo-100 rounded-full overflow-hidden">
+                                        <div class="h-full bg-indigo-500 rounded-full" :style="{ width: Math.min(100, Math.round((m.carbs_g / 80) * 100)) + '%' }"></div>
+                                    </div>
+                                </div>
+                                <div>
+                                    <div class="flex justify-between mb-1">
+                                        <span class="text-paragraph">Fats</span>
+                                        <span class="text-amber-600">{{ m.fat_g }}g</span>
+                                    </div>
+                                    <div class="h-1.5 bg-amber-100 rounded-full overflow-hidden">
+                                        <div class="h-full bg-amber-500 rounded-full" :style="{ width: Math.min(100, Math.round((m.fat_g / 40) * 100)) + '%' }"></div>
+                                    </div>
+                                </div>
+                            </div>
                         </div>
                     </div>
                 </div>
@@ -515,6 +625,16 @@ export default {
             selectedPlanCode: "monthly",
             rotatingMenu: [],
             selectedWeek: 1,
+            selectedDay: 1,
+            selectedMenuPref: "Non-Veg",
+            menuDays: [
+                { num: 1, label: "Day 1 (Mon)" },
+                { num: 2, label: "Day 2 (Tue)" },
+                { num: 3, label: "Day 3 (Wed)" },
+                { num: 4, label: "Day 4 (Thu)" },
+                { num: 5, label: "Day 5 (Fri)" },
+                { num: 6, label: "Day 6 (Sat)" },
+            ],
             mySubs: [],
             proofFile: null,
             utrBySub: {},
@@ -604,6 +724,14 @@ export default {
         weekMenu() {
             return this.rotatingMenu.filter((m) => Number(m.week_number) === this.selectedWeek);
         },
+        dayMenuCards() {
+            return this.rotatingMenu.filter(
+                (m) =>
+                    Number(m.week_number) === this.selectedWeek &&
+                    Number(m.day_of_week) === this.selectedDay &&
+                    m.meal_preference === this.selectedMenuPref
+            );
+        },
         todayMenuHighlights() {
             return this.rotatingMenu.slice(0, 4);
         },
@@ -669,6 +797,12 @@ export default {
         },
         scrollToForm() {
             this.$refs.onboardingFormCard?.scrollIntoView({ behavior: "smooth", block: "start" });
+        },
+        splitMealItems(str) {
+            return String(str || "")
+                .split(",")
+                .map((s) => s.trim())
+                .filter(Boolean);
         },
         async loadConfig() {
             const res = await axios.get("frontend/meal-subscriptions/config");

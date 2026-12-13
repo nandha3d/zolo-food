@@ -55,7 +55,8 @@ class MealPlanController extends GetxController {
 
   // 4-Week Menu Filters
   int menuFilterWeek = 1;
-  String menuFilterPreference = 'All';
+  int menuFilterDay = 1; // 1..6 (Mon..Sat), 0 = All Days
+  String menuFilterPreference = 'Non-Veg';
   String menuFilterSlot = 'All';
 
   bool get isLoggedIn => box.read('isLogedIn') == true;
@@ -398,6 +399,8 @@ class MealPlanController extends GetxController {
     return rotatingMenu.where((item) {
       final wk = int.tryParse('${item['week_number'] ?? 1}') ?? 1;
       if (wk != menuFilterWeek) return false;
+      final dow = int.tryParse('${item['day_of_week'] ?? 1}') ?? 1;
+      if (menuFilterDay > 0 && dow != menuFilterDay) return false;
       if (menuFilterPreference != 'All' &&
           item['meal_preference'] != menuFilterPreference) {
         return false;
