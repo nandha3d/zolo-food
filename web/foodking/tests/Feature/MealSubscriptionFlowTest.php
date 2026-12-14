@@ -880,5 +880,24 @@ class MealSubscriptionFlowTest extends TestCase
         $this->assertSame(310, (int) $day2Fresh->calories_kcal);
         $this->assertSame(42, (int) $day2Fresh->protein_g);
         $this->assertSame(650, (int) ($day2Fresh->target_nutrition['calories_kcal'] ?? 0));
+
+        // 5. Edit portion size fractionally (1.5x of 180g -> 270g) to meet nutritional targets
+        $portionRes = $this->actingAs($this->admin, 'sanctum')->postJson(
+            '/api/admin/meal-subscriptions/rotating-menu/plan-slot',
+            [
+                'week_number'     => 1,
+                'day_of_week'     => 2,
+                'meal_slot'       => 'Lunch',
+                'meal_preference' => 'Non-Veg',
+                'action'          => 'set_qty',
+                'item_id'         => $itemId,
+                'qty'             => 1.5,
+            ],
+            $headers
+        );
+        $portionRes->assertStatus(200)
+            ->assertJsonPath('data.calories_kcal', 465)
+            ->assertJsonPath('data.protein_g', 63)
+            ->assertJsonPath('data.recipe_items.0.portion_label', '270g');
     }
 }

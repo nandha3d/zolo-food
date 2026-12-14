@@ -495,11 +495,11 @@
                 </div>
             </div>
 
-            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-                <!-- LEFT: MON-SUN WEEKLY MIX & MATCH DROP BOARD (STACKED BIG CARDS) -->
-                <div class="lg:col-span-8 space-y-5">
+            <div class="flex flex-col xl:flex-row gap-4 items-start">
+                <!-- LEFT: MON-SUN WEEKLY MIX & MATCH DROP BOARD (WIDE, 7-CARD ROWS) -->
+                <div class="flex-1 min-w-0 w-full space-y-4">
                     <div v-for="day in weekDays" :key="day.num"
-                        class="rounded-2xl border border-purple-200 bg-slate-50/70 p-5 space-y-4">
+                        class="rounded-2xl border border-purple-200 bg-slate-50/70 p-4 space-y-3.5">
                         <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-purple-100">
                             <div class="text-base font-extrabold text-heading">
                                 Week {{ selectedWeek }} • {{ day.label }}
@@ -514,16 +514,22 @@
                             </div>
                         </div>
 
-                        <!-- Stacked Lunch & Dinner for full width readability -->
-                        <div class="grid grid-cols-1 gap-4">
+                        <!-- Stacked Lunch & Dinner for 7-across square card rows -->
+                        <div class="grid grid-cols-1 gap-3.5">
                             <div v-for="slot in ['Lunch', 'Dinner']" :key="slot"
-                                @dragover.prevent="dragOverWeekKey = `${day.num}-${slot}`"
-                                @dragleave="dragOverWeekKey = dragOverWeekKey === `${day.num}-${slot}` ? null : dragOverWeekKey"
+                                @dragenter.prevent="onWeekDragEnter(`${day.num}-${slot}`)"
+                                @dragover.prevent
+                                @dragleave="onWeekDragLeave($event, `${day.num}-${slot}`)"
                                 @drop.prevent="dropOnWeekSlot(day.num, slot)"
                                 :class="dragOverWeekKey === `${day.num}-${slot}`
-                                    ? 'border-2 border-dashed border-primary bg-purple-100/80 shadow-md'
+                                    ? 'border-2 border-dashed border-primary bg-purple-100/60 shadow-sm'
                                     : 'border border-purple-200 bg-white'"
-                                class="rounded-2xl p-4 flex flex-col justify-between gap-3 transition">
+                                class="relative rounded-2xl p-3.5 flex flex-col justify-between gap-3 transition-colors duration-150">
+                                <div v-if="dragOverWeekKey === `${day.num}-${slot}`"
+                                    class="pointer-events-none absolute top-2 right-3 z-10 px-3 py-1 rounded-full bg-primary text-white font-bold text-xs shadow">
+                                    + Drop “{{ adminDraggedDish?.name || adminDraggedDish?.meal_name }}” into {{ slot }}
+                                </div>
+
                                 <template v-if="findWeekSlotItem(day.num, slot, menuBoardPref)">
                                     <div class="space-y-3">
                                         <div class="flex flex-wrap items-center justify-between gap-2">
@@ -533,23 +539,18 @@
                                                 </span>
                                                 <span class="text-xs font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-1 rounded-full"
                                                     v-if="mealAlacarteTotal(findWeekSlotItem(day.num, slot, menuBoardPref).recipe_items) > 0">
-                                                    Walk-in Value: ₹{{ mealAlacarteTotal(findWeekSlotItem(day.num, slot, menuBoardPref).recipe_items) }}
+                                                    Walk-in: ₹{{ mealAlacarteTotal(findWeekSlotItem(day.num, slot, menuBoardPref).recipe_items) }}
                                                 </span>
                                             </div>
                                             <button type="button"
                                                 @click="openTargetModal(day.num, slot, findWeekSlotItem(day.num, slot, menuBoardPref))"
-                                                class="px-3 py-1.5 rounded-lg bg-purple-50 border border-purple-200 text-primary text-xs font-bold hover:bg-purple-100">
+                                                class="px-3 py-1 rounded-lg bg-purple-50 border border-purple-200 text-primary text-xs font-bold hover:bg-purple-100">
                                                 🎯 Set Meal Targets
                                             </button>
                                         </div>
 
-                                        <div v-if="dragOverWeekKey === `${day.num}-${slot}`"
-                                            class="py-2.5 px-3 rounded-xl bg-primary text-white text-center font-bold text-sm">
-                                            + Drop to Add “{{ adminDraggedDish?.name || adminDraggedDish?.meal_name }}”
-                                        </div>
-
                                         <!-- DYNAMIC TARGET NUTRITION BARS -->
-                                        <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-2.5">
+                                        <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
                                             <div class="flex flex-wrap items-center justify-between gap-2">
                                                 <span class="text-xs font-extrabold uppercase tracking-wider text-heading">
                                                     Nutritional Target Fill
@@ -559,7 +560,7 @@
                                                     ({{ targetPct(findWeekSlotItem(day.num, slot, menuBoardPref).calories_kcal, slotTargets(findWeekSlotItem(day.num, slot, menuBoardPref), slot, menuBoardPref).calories_kcal) }}%)
                                                 </span>
                                             </div>
-                                            <div class="grid grid-cols-1 sm:grid-cols-5 gap-3">
+                                            <div class="grid grid-cols-2 sm:grid-cols-5 gap-2.5">
                                                 <div v-for="bar in slotMacroRows(findWeekSlotItem(day.num, slot, menuBoardPref), slot, menuBoardPref)" :key="bar.key">
                                                     <div class="flex items-center justify-between text-xs mb-1">
                                                         <span class="font-bold text-heading">{{ bar.label }}</span>
@@ -567,14 +568,14 @@
                                                             {{ bar.actual }}/{{ bar.target }}{{ bar.unit }}
                                                         </span>
                                                     </div>
-                                                    <div class="h-2.5 w-full rounded-full bg-slate-200 overflow-hidden">
+                                                    <div class="h-2 w-full rounded-full bg-slate-200 overflow-hidden">
                                                         <div class="h-full rounded-full transition-all duration-300"
                                                             :class="targetBarColor(bar.actual, bar.target)"
                                                             :style="{ width: Math.min(100, targetPct(bar.actual, bar.target)) + '%' }"></div>
                                                     </div>
                                                 </div>
                                             </div>
-                                            <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-1 border-t border-slate-200/80">
+                                            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 pt-1 border-t border-slate-200/80">
                                                 <div v-for="mbar in slotMicroRows(findWeekSlotItem(day.num, slot, menuBoardPref), slot, menuBoardPref)" :key="mbar.key">
                                                     <div class="flex items-center justify-between text-[11px] mb-1">
                                                         <span class="font-semibold text-emerald-900">{{ mbar.label }}</span>
@@ -588,28 +589,46 @@
                                             </div>
                                         </div>
 
-                                        <!-- Mix & Match Recipe Rows -->
+                                        <!-- AUTO-ALIGNING SQUARED RECIPE CARDS (FITS 7+ ITEMS/ROW WITH PORTION EDITOR) -->
                                         <div v-if="(findWeekSlotItem(day.num, slot, menuBoardPref).recipe_items || []).length"
-                                            class="space-y-2">
+                                            class="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-5 xl:grid-cols-7 gap-2">
                                             <div v-for="ri in findWeekSlotItem(day.num, slot, menuBoardPref).recipe_items" :key="ri.item_id"
-                                                class="flex items-center justify-between gap-3 px-3.5 py-2.5 rounded-xl bg-purple-50/70 border border-purple-200">
-                                                <div class="min-w-0">
-                                                    <div class="text-sm font-bold text-heading truncate">
-                                                        {{ ri.name }}
-                                                        <span v-if="ri.serving_size" class="text-xs font-medium text-paragraph">({{ ri.serving_size }})</span>
-                                                    </div>
-                                                    <div class="text-xs text-primary font-semibold mt-0.5">
-                                                        {{ ri.calories_kcal * (ri.qty || 1) }} kcal • {{ ri.protein_g * (ri.qty || 1) }}g P • {{ ri.carbs_g * (ri.qty || 1) }}g C • {{ ri.fat_g * (ri.qty || 1) }}g F
-                                                    </div>
-                                                </div>
-                                                <div class="flex items-center gap-1.5 shrink-0">
-                                                    <button type="button" @click="adjustSlotRecipeQty(day.num, slot, ri, -1)"
-                                                        class="w-7 h-7 rounded-lg bg-white border border-purple-200 text-sm font-bold text-heading hover:bg-gray-100">−</button>
-                                                    <span class="w-6 text-center text-sm font-extrabold">{{ ri.qty || 1 }}</span>
-                                                    <button type="button" @click="adjustSlotRecipeQty(day.num, slot, ri, 1)"
-                                                        class="w-7 h-7 rounded-lg bg-white border border-purple-200 text-sm font-bold text-heading hover:bg-gray-100">+</button>
+                                                class="min-h-[146px] p-2 rounded-xl bg-purple-50/60 border border-purple-200 flex flex-col justify-between gap-1.5 shadow-2xs">
+                                                <div class="flex items-center justify-between gap-1">
+                                                    <span class="px-1.5 py-0.5 rounded bg-white border border-purple-100 text-[9px] font-extrabold uppercase text-primary truncate">
+                                                        {{ ri.recipe_role || 'item' }}
+                                                    </span>
                                                     <button type="button" @click="removeSlotRecipe(day.num, slot, ri)"
-                                                        class="w-7 h-7 rounded-lg bg-red-50 border border-red-200 text-sm font-bold text-red-700 hover:bg-red-100" title="Remove recipe">×</button>
+                                                        class="w-5 h-5 rounded bg-red-50 border border-red-200 text-xs font-bold text-red-700 hover:bg-red-100 flex items-center justify-center shrink-0"
+                                                        title="Remove recipe">×</button>
+                                                </div>
+
+                                                <div class="text-xs font-extrabold text-heading leading-tight line-clamp-2" :title="ri.name">
+                                                    {{ ri.name }}
+                                                </div>
+
+                                                <!-- Portion Size & Direct Inline Portion Editor -->
+                                                <div class="space-y-1">
+                                                    <div class="flex items-center justify-center gap-0.5">
+                                                        <button type="button" @click="adjustSlotPortion(day.num, slot, ri, -0.25)"
+                                                            class="w-5 h-6 rounded bg-white border border-purple-200 text-xs font-extrabold text-heading hover:bg-gray-100"
+                                                            title="Decrease portion 0.25×">−</button>
+                                                        <input type="number" step="any" min="1"
+                                                            :value="effectivePortionInputValue(ri)"
+                                                            @change="setSlotPortionExact(day.num, slot, ri, $event.target.value)"
+                                                            class="w-11 h-6 text-center text-[11px] font-extrabold text-primary bg-white border border-purple-300 rounded px-0.5"
+                                                            :title="`Base: ${ri.serving_size || '1 serving'} (edit portion to match targets)`" />
+                                                        <span class="text-[10px] font-bold text-paragraph">{{ portionUnitSuffix(ri) }}</span>
+                                                        <button type="button" @click="adjustSlotPortion(day.num, slot, ri, 0.25)"
+                                                            class="w-5 h-6 rounded bg-white border border-purple-200 text-xs font-extrabold text-heading hover:bg-gray-100"
+                                                            title="Increase portion 0.25×">+</button>
+                                                    </div>
+                                                    <div class="text-[10px] font-bold text-center text-primary leading-tight">
+                                                        {{ Math.round((ri.calories_kcal || 0) * (ri.qty || 1)) }} cal • {{ Math.round((ri.protein_g || 0) * (ri.qty || 1)) }}g P
+                                                    </div>
+                                                    <div class="text-[9px] text-center text-paragraph leading-tight">
+                                                        {{ Math.round((ri.carbs_g || 0) * (ri.qty || 1)) }}C • {{ Math.round((ri.fat_g || 0) * (ri.qty || 1)) }}F • {{ Math.round((ri.fiber_g || 0) * (ri.qty || 1)) }}Fib
+                                                    </div>
                                                 </div>
                                             </div>
                                         </div>
@@ -620,13 +639,13 @@
                                         <div v-if="formatMicroBadges(findWeekSlotItem(day.num, slot, menuBoardPref).micronutrients).length"
                                             class="flex flex-wrap gap-1.5 text-xs text-emerald-800 font-semibold">
                                             <span v-for="mb in formatMicroBadges(findWeekSlotItem(day.num, slot, menuBoardPref).micronutrients)" :key="mb"
-                                                class="px-2.5 py-1 rounded-lg bg-emerald-50 border border-emerald-200">
+                                                class="px-2 py-0.5 rounded-lg bg-emerald-50 border border-emerald-200">
                                                 {{ mb }}
                                             </span>
                                         </div>
 
-                                        <div class="text-xs text-center py-2 rounded-xl border border-dashed border-purple-300 text-primary font-bold">
-                                            + Drag any recipe from right library to add to {{ slot }} &amp; fill target bars
+                                        <div class="text-xs text-center py-1.5 rounded-xl border border-dashed border-purple-300 text-primary font-bold">
+                                            + Drag any recipe from right to add to {{ slot }} • edit g/pcs portion on cards to hit targets
                                         </div>
                                     </div>
                                 </template>
@@ -645,67 +664,66 @@
                     </div>
                 </div>
 
-                <!-- RIGHT: DRAGGABLE INDIVIDUAL RECIPES LIBRARY (BIGGER CARDS) -->
-                <aside class="lg:col-span-4 lg:sticky lg:top-4 rounded-2xl border border-purple-200 bg-purple-50/40 p-4 space-y-3.5">
-                    <div class="flex items-center justify-between gap-2">
-                        <div>
-                            <div class="text-xs font-bold uppercase tracking-wider text-primary">Drag &amp; Mix Recipes</div>
-                            <h4 class="text-base font-extrabold text-heading">Individual Recipes ({{ filteredAdminRecipes.length }})</h4>
+                <!-- RIGHT: SLIM DRAGGABLE INDIVIDUAL RECIPES LIBRARY (FIXED 270px ON DESKTOP, ZERO CUTOFF) -->
+                <aside class="w-full xl:w-[270px] shrink-0 xl:sticky xl:top-4 rounded-2xl border border-purple-200 bg-purple-50/40 p-3 space-y-2.5 overflow-hidden">
+                    <div class="flex items-center justify-between gap-1.5">
+                        <div class="min-w-0">
+                            <div class="text-[10px] font-bold uppercase tracking-wider text-primary">Drag &amp; Mix</div>
+                            <h4 class="text-sm font-extrabold text-heading truncate">Recipes ({{ filteredAdminRecipes.length }})</h4>
                         </div>
-                        <button @click="openCreateRecipeModal" class="px-3 py-1.5 rounded-xl bg-primary text-white text-xs font-bold">
-                            + Add Item / Recipe
+                        <button type="button" @click="openCreateRecipeModal" class="shrink-0 px-2.5 py-1 rounded-lg bg-primary text-white text-[11px] font-bold">
+                            + Add
                         </button>
                     </div>
-                    <input v-model="adminPaletteSearch" type="text" placeholder="Search chicken, paneer, millet, cucumber..."
-                        class="db-field-control bg-white text-sm h-10" />
-                    <div class="flex flex-wrap gap-1.5 text-xs font-bold">
+                    <input v-model="adminPaletteSearch" type="text" placeholder="Search chicken, paneer, millet..."
+                        class="db-field-control bg-white text-xs h-9" />
+                    <div class="flex flex-wrap gap-1 text-[10px] font-bold">
                         <button v-for="rf in ['all', 'protein', 'base', 'veggie', 'side']" :key="rf" @click="adminRecipeRole = rf"
                             :class="adminRecipeRole === rf ? 'bg-primary text-white' : 'bg-white text-heading border'"
-                            class="px-3 py-1.5 rounded-lg uppercase">
+                            class="px-2 py-1 rounded uppercase">
                             {{ rf }}
                         </button>
                     </div>
-                    <div class="flex flex-wrap gap-1.5 text-xs font-bold">
+                    <div class="flex flex-wrap gap-1 text-[11px] font-bold">
                         <button v-for="pf in ['All', 'Non-Veg', 'Veg']" :key="pf" @click="adminPalettePref = pf"
                             :class="adminPalettePref === pf ? 'bg-primary text-white' : 'bg-white text-heading border'"
-                            class="px-3 py-1.5 rounded-lg">
+                            class="px-2.5 py-1 rounded-lg">
                             {{ pf }}
                         </button>
                     </div>
-                    <div class="max-h-[820px] overflow-y-auto space-y-2.5 pr-1">
+                    <div class="max-h-[820px] overflow-y-auto space-y-2 pr-1">
                         <div v-for="r in filteredAdminRecipes" :key="r.id"
                             draggable="true"
                             @dragstart="startAdminDrag(r, $event)"
                             @dragend="endAdminDrag"
-                            class="p-3.5 rounded-xl border border-purple-200 bg-white hover:border-primary cursor-grab active:cursor-grabbing shadow-2xs select-none">
-                            <div class="flex items-start justify-between gap-2">
-                                <div class="flex items-start gap-2 min-w-0">
-                                    <span class="text-primary font-bold text-base leading-none mt-0.5">⋮⋮</span>
+                            class="p-2.5 rounded-xl border border-purple-200 bg-white hover:border-primary cursor-grab active:cursor-grabbing shadow-2xs select-none">
+                            <div class="flex items-start justify-between gap-1.5">
+                                <div class="flex items-start gap-1.5 min-w-0">
+                                    <span class="text-primary font-bold text-sm leading-none mt-0.5 shrink-0">⋮⋮</span>
                                     <div class="min-w-0">
-                                        <div class="text-sm font-bold text-heading leading-snug">
+                                        <div class="text-xs font-bold text-heading leading-snug break-words">
                                             {{ r.name }}
-                                            <span v-if="r.serving_size" class="text-xs font-normal text-paragraph">({{ r.serving_size }})</span>
+                                            <span v-if="r.serving_size" class="text-[11px] font-normal text-paragraph">({{ r.serving_size }})</span>
                                         </div>
-                                        <div class="text-xs text-paragraph flex flex-wrap gap-1.5 mt-1">
+                                        <div class="text-[11px] text-paragraph flex flex-wrap gap-1 mt-0.5">
                                             <span :class="Number(r.item_type) === 5 ? 'text-emerald-700 font-bold' : 'text-rose-700 font-bold'">
                                                 {{ Number(r.item_type) === 5 ? 'Veg' : 'Non-Veg' }}
                                             </span>
-                                            <span>• {{ (r.recipe_role || 'recipe').toUpperCase() }}</span>
-                                            <span class="text-indigo-700 font-bold">• Walk-in ₹{{ Number(r.price || 0).toFixed(0) }}</span>
+                                            <span>• ₹{{ Number(r.price || 0).toFixed(0) }}</span>
                                         </div>
                                     </div>
                                 </div>
-                                <button type="button" @click.stop="openEditRecipeModal(r)"
-                                    class="shrink-0 px-3 py-1 rounded-lg bg-purple-50 text-primary border border-purple-200 font-bold text-xs hover:bg-purple-100">
+                                <button type="button" @mousedown.stop @click.stop="openEditRecipeModal(r)"
+                                    class="shrink-0 px-2 py-0.5 rounded bg-purple-50 text-primary border border-purple-200 font-bold text-[11px] hover:bg-purple-100">
                                     Edit
                                 </button>
                             </div>
-                            <div class="mt-2 text-xs font-semibold text-primary">
-                                {{ r.calories_kcal || 0 }} kcal • {{ r.protein_g || 0 }}g P • {{ r.carbs_g || 0 }}g C • {{ r.fat_g || 0 }}g F • {{ r.fiber_g || 0 }}g Fib
+                            <div class="mt-1.5 text-[11px] font-semibold text-primary">
+                                {{ r.calories_kcal || 0 }} cal • {{ r.protein_g || 0 }}P/{{ r.carbs_g || 0 }}C/{{ r.fat_g || 0 }}F/{{ r.fiber_g || 0 }}Fib
                             </div>
-                            <div v-if="formatMicroBadges(r.micronutrients).length" class="mt-1.5 flex flex-wrap gap-1 text-[11px] text-emerald-800 font-semibold">
+                            <div v-if="formatMicroBadges(r.micronutrients).length" class="mt-1 flex flex-wrap gap-1 text-[10px] text-emerald-800 font-semibold">
                                 <span v-for="mb in formatMicroBadges(r.micronutrients)" :key="mb"
-                                    class="px-2 py-0.5 rounded bg-emerald-50 border border-emerald-200">
+                                    class="px-1.5 py-0.5 rounded bg-emerald-50 border border-emerald-200">
                                     {{ mb }}
                                 </span>
                             </div>
@@ -1045,13 +1063,17 @@
                     <!-- LEFT: SUBSCRIBER WEEKLY CALENDAR DROP ZONES -->
                     <div class="lg:col-span-8 overflow-y-auto space-y-2.5 pr-1">
                         <div v-for="d in plannerModal.deliveries" :key="d.id"
-                            @dragover.prevent="(d.status === 'scheduled' || d.status === 'paused') && (dragOverSubscriberDeliveryId = d.id)"
-                            @dragleave="dragOverSubscriberDeliveryId = dragOverSubscriberDeliveryId === d.id ? null : dragOverSubscriberDeliveryId"
+                            @dragenter.prevent="(d.status === 'scheduled' || d.status === 'paused') && (dragOverSubscriberDeliveryId = d.id)"
+                            @dragover.prevent
+                            @dragleave="onSubDragLeave($event, d.id)"
                             @drop.prevent="dropOnSubscriberDelivery(d)"
-                            class="p-3 rounded-xl border text-xs space-y-2 transition"
+                            class="relative p-3 rounded-xl border text-xs space-y-2 transition-colors duration-150"
                             :class="dragOverSubscriberDeliveryId === d.id
                                 ? 'border-2 border-dashed border-primary bg-purple-100/70'
                                 : (d.is_customized ? 'bg-purple-50/40 border-purple-300' : 'bg-white')">
+                            <div v-if="dragOverSubscriberDeliveryId === d.id" class="pointer-events-none absolute top-2 right-3 z-10 px-2.5 py-0.5 rounded-full bg-primary text-white font-bold text-[11px] shadow">
+                                + Drop “{{ adminDraggedDish?.name || adminDraggedDish?.meal_name }}”
+                            </div>
                             <div class="flex flex-wrap items-center justify-between gap-2">
                                 <div class="flex items-center gap-2">
                                     <span class="font-bold text-heading">{{ d.delivery_date }} • {{ d.meal_slot }}</span>
@@ -1067,20 +1089,27 @@
                                 </div>
                             </div>
 
-                            <div v-if="dragOverSubscriberDeliveryId === d.id" class="px-2 py-1.5 rounded bg-primary text-white font-bold text-[11px] text-center">
-                                + Drop to Add “{{ adminDraggedDish?.name || adminDraggedDish?.meal_name }}”
-                            </div>
-
                             <!-- Individual recipe chips inside subscriber delivery -->
-                            <div v-if="(d.recipe_items || []).length" class="flex flex-wrap gap-1.5">
+                            <div v-if="(d.recipe_items || []).length" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2">
                                 <div v-for="ri in d.recipe_items" :key="ri.item_id"
-                                    class="inline-flex items-center gap-1.5 px-2 py-1 rounded-lg bg-purple-50 border border-purple-200 text-[11px]">
-                                    <span class="font-semibold text-heading">{{ ri.qty > 1 ? `${ri.qty}x ` : '' }}{{ ri.name }}</span>
-                                    <span class="text-[9px] text-primary">({{ ri.calories_kcal * (ri.qty || 1) }} cal)</span>
-                                    <template v-if="d.status === 'scheduled' || d.status === 'paused'">
-                                        <button type="button" @click="adjustSubscriberRecipeQty(d, ri, 1)" class="px-1 rounded bg-white border text-[10px] font-bold">+</button>
-                                        <button type="button" @click="removeSubscriberRecipe(d, ri)" class="px-1 rounded bg-red-50 border border-red-200 text-red-700 text-[10px] font-bold">×</button>
-                                    </template>
+                                    class="p-2 rounded-xl bg-purple-50 border border-purple-200 text-[11px] flex flex-col justify-between gap-1">
+                                    <div class="flex items-start justify-between gap-1">
+                                        <span class="font-bold text-heading leading-tight line-clamp-2">{{ ri.name }}</span>
+                                        <button v-if="d.status === 'scheduled' || d.status === 'paused'" type="button" @click="removeSubscriberRecipe(d, ri)"
+                                            class="w-4 h-4 rounded bg-red-50 border border-red-200 text-red-700 text-[10px] font-bold shrink-0">×</button>
+                                    </div>
+                                    <div class="text-[10px] text-primary font-semibold">
+                                        {{ ri.portion_label || ri.serving_size || '1 serving' }} • {{ Math.round((ri.calories_kcal || 0) * (ri.qty || 1)) }} cal
+                                    </div>
+                                    <div v-if="d.status === 'scheduled' || d.status === 'paused'" class="flex items-center gap-1">
+                                        <button type="button" @click="adjustSubscriberRecipeQty(d, ri, -0.25)" class="w-5 h-5 rounded bg-white border text-[10px] font-bold">−</button>
+                                        <input type="number" step="any" min="1"
+                                            :value="effectivePortionInputValue(ri)"
+                                            @change="setSubPortionExact(d, ri, $event.target.value)"
+                                            class="w-10 h-5 text-center text-[10px] font-bold bg-white border border-purple-200 rounded" />
+                                        <span class="text-[9px] text-paragraph">{{ portionUnitSuffix(ri) }}</span>
+                                        <button type="button" @click="adjustSubscriberRecipeQty(d, ri, 0.25)" class="w-5 h-5 rounded bg-white border text-[10px] font-bold">+</button>
+                                    </div>
                                 </div>
                             </div>
                             <div v-else class="font-semibold text-heading">{{ d.planned_meal_name }}</div>
@@ -1709,6 +1738,88 @@ export default {
             const found = cats.find((c) => c.slug === "fitpanther-individual-recipes") || cats[0];
             return found?.id || this.recipes[0]?.item_category_id || null;
         },
+        onWeekDragEnter(key) {
+            if (this.dragOverWeekKey !== key) {
+                this.dragOverWeekKey = key;
+            }
+        },
+        onWeekDragLeave(e, key) {
+            if (!e?.currentTarget?.contains(e.relatedTarget) && this.dragOverWeekKey === key) {
+                this.dragOverWeekKey = null;
+            }
+        },
+        parseBasePortion(ri) {
+            if (ri?.base_amount && ri?.base_unit) {
+                return { amount: Number(ri.base_amount), unit: String(ri.base_unit), hasNumeric: true };
+            }
+            const raw = String(ri?.serving_size || "").trim();
+            const m = raw.match(/^(\d+(?:\.\d+)?)\s*([a-zA-Z%]+.*)?$/);
+            if (m) {
+                const amt = Number(m[1]);
+                const unit = (m[2] || "g").trim();
+                if (amt > 0) return { amount: amt, unit, hasNumeric: true };
+            }
+            return { amount: 1, unit: "×", hasNumeric: false };
+        },
+        effectivePortionInputValue(ri) {
+            const qty = Number(ri?.qty || 1);
+            const base = this.parseBasePortion(ri);
+            if (base.hasNumeric) {
+                const val = Math.round(base.amount * qty * 10) / 10;
+                return Number.isInteger(val) ? val : val;
+            }
+            return Math.round(qty * 100) / 100;
+        },
+        portionUnitSuffix(ri) {
+            const base = this.parseBasePortion(ri);
+            return base.hasNumeric ? base.unit : "×";
+        },
+        async adjustSlotPortion(dayNum, slot, ri, deltaMultiplier) {
+            const nextQty = Math.round((Number(ri.qty || 1) + deltaMultiplier) * 100) / 100;
+            this.busy = true;
+            try {
+                const res = await axios.post("admin/meal-subscriptions/rotating-menu/plan-slot", {
+                    week_number: this.selectedWeek,
+                    day_of_week: dayNum,
+                    meal_slot: slot,
+                    meal_preference: this.menuBoardPref,
+                    action: nextQty <= 0.05 ? "remove_recipe" : "set_qty",
+                    item_id: ri.item_id,
+                    qty: nextQty,
+                });
+                this.upsertLocalWeekSlot(res.data?.data);
+            } catch (e) {
+                this.flash(e.response?.data?.message || "Could not update recipe portion.", true);
+            } finally {
+                this.busy = false;
+            }
+        },
+        async setSlotPortionExact(dayNum, slot, ri, rawValue) {
+            const num = Number(rawValue);
+            if (Number.isNaN(num)) return;
+            const base = this.parseBasePortion(ri);
+            const nextQty = base.hasNumeric
+                ? Math.round((num / base.amount) * 100) / 100
+                : Math.round(num * 100) / 100;
+            this.busy = true;
+            try {
+                const res = await axios.post("admin/meal-subscriptions/rotating-menu/plan-slot", {
+                    week_number: this.selectedWeek,
+                    day_of_week: dayNum,
+                    meal_slot: slot,
+                    meal_preference: this.menuBoardPref,
+                    action: nextQty <= 0.05 ? "remove_recipe" : "set_qty",
+                    item_id: ri.item_id,
+                    qty: nextQty,
+                });
+                this.upsertLocalWeekSlot(res.data?.data);
+                this.flash(`Updated ${ri.name} portion to ${num}${base.hasNumeric ? base.unit : '×'} & recalculated targets.`);
+            } catch (e) {
+                this.flash(e.response?.data?.message || "Could not set recipe portion.", true);
+            } finally {
+                this.busy = false;
+            }
+        },
         openCreateRecipeModal() {
             this.$store.dispatch("item/reset").catch(() => {});
             this.itemDrawerProps.form = {
@@ -1731,7 +1842,7 @@ export default {
                 tax_id: null,
                 status: 5,
             };
-            appService.sideDrawerShow();
+            appService.sideDrawerShow("sidebar");
         },
         openEditRecipeModal(recipe) {
             this.$store.dispatch("item/edit", recipe.id);
@@ -1765,7 +1876,7 @@ export default {
                 tax_id: recipe.tax_id || null,
                 status: recipe.status || 5,
             };
-            appService.sideDrawerShow();
+            appService.sideDrawerShow("sidebar");
         },
         async onUnifiedItemSaved() {
             await this.loadRotatingMenu();
@@ -1810,13 +1921,18 @@ export default {
                 this.busy = false;
             }
         },
+        onSubDragLeave(e, id) {
+            if (!e?.currentTarget?.contains(e.relatedTarget) && this.dragOverSubscriberDeliveryId === id) {
+                this.dragOverSubscriberDeliveryId = null;
+            }
+        },
         async adjustSubscriberRecipeQty(delivery, ri, delta) {
-            const nextQty = Number(ri.qty || 1) + delta;
+            const nextQty = Math.round((Number(ri.qty || 1) + delta) * 100) / 100;
             this.busy = true;
             try {
                 await axios.post(`admin/meal-subscriptions/${this.plannerModal.sub.id}/planner/customize`, {
                     delivery_id: delivery.id,
-                    action: nextQty <= 0 ? "remove_recipe" : "set_qty",
+                    action: nextQty <= 0.05 ? "remove_recipe" : "set_qty",
                     item_id: ri.item_id,
                     qty: nextQty,
                     customization_notes: delivery._editNotes || "",
@@ -1825,6 +1941,30 @@ export default {
                 await this.loadKitchenSheet();
             } catch (e) {
                 this.flash(e.response?.data?.message || "Failed to adjust recipe.", true);
+            } finally {
+                this.busy = false;
+            }
+        },
+        async setSubPortionExact(delivery, ri, rawValue) {
+            const num = Number(rawValue);
+            if (Number.isNaN(num)) return;
+            const base = this.parseBasePortion(ri);
+            const nextQty = base.hasNumeric
+                ? Math.round((num / base.amount) * 100) / 100
+                : Math.round(num * 100) / 100;
+            this.busy = true;
+            try {
+                await axios.post(`admin/meal-subscriptions/${this.plannerModal.sub.id}/planner/customize`, {
+                    delivery_id: delivery.id,
+                    action: nextQty <= 0.05 ? "remove_recipe" : "set_qty",
+                    item_id: ri.item_id,
+                    qty: nextQty,
+                    customization_notes: delivery._editNotes || "",
+                });
+                await this.openAdminPlanner(this.plannerModal.sub);
+                await this.loadKitchenSheet();
+            } catch (e) {
+                this.flash(e.response?.data?.message || "Failed to set portion size.", true);
             } finally {
                 this.busy = false;
             }

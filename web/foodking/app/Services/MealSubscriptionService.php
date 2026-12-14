@@ -904,19 +904,45 @@ class MealSubscriptionService
         });
     }
 
+    public function parseBasePortion(?string $servingSize): array
+    {
+        $raw = trim((string) $servingSize);
+        if (preg_match('/^(\d+(?:\.\d+)?)\s*([a-zA-Z%]+.*)?$/', $raw, $m)) {
+            $amount = (float) $m[1];
+            $unit = trim((string) ($m[2] ?? 'portion'));
+            if ($amount > 0) {
+                return ['amount' => $amount, 'unit' => $unit ?: 'g'];
+            }
+        }
+        return ['amount' => 1.0, 'unit' => $raw ?: 'portion'];
+    }
+
+    public function formatScaledPortion(float $qty, ?string $servingSize): string
+    {
+        $base = $this->parseBasePortion($servingSize);
+        $raw = trim((string) $servingSize);
+        if (preg_match('/^\d+(?:\.\d+)?/', $raw)) {
+            $scaled = round($base['amount'] * $qty, 1);
+            $numStr = fmod($scaled, 1.0) === 0.0 ? (string) (int) $scaled : rtrim(rtrim(number_format($scaled, 1, '.', ''), '0'), '.');
+            return $numStr . ($base['unit'] === 'pcs' || $base['unit'] === 'pc' || $base['unit'] === 'portion' ? ' ' . $base['unit'] : $base['unit']);
+        }
+        $qStr = fmod($qty, 1.0) === 0.0 ? (string) (int) $qty : rtrim(rtrim(number_format($qty, 2, '.', ''), '0'), '.');
+        return $raw ? "{$qStr}× {$raw}" : "{$qStr}×";
+    }
+
     /**
      * Compose a meal's name, preference, and summed macro + micro nutrients from individual recipe items.
      *
-     * @param  array<int, array{item_id:int, qty?:int}>  $entries
+     * @param  array<int, array{item_id:int, qty?:int|float}>  $entries
      */
     public function composeMealFromRecipes(array $entries): array
     {
         $qtyMap = [];
         foreach ($entries as $entry) {
             $id = (int) ($entry['item_id'] ?? 0);
-            $qty = max(0, (int) ($entry['qty'] ?? 1));
+            $qty = round(max(0.0, (float) ($entry['qty'] ?? 1)), 2);
             if ($id > 0 && $qty > 0) {
-                $qtyMap[$id] = ($qtyMap[$id] ?? 0) + $qty;
+                $qtyMap[$id] = round(($qtyMap[$id] ?? 0.0) + $qty, 2);
             }
         }
 
@@ -938,11 +964,11 @@ class MealSubscriptionService
         $composed = [];
         $names = [];
         $hasNonVeg = false;
-        $kcal = 0;
-        $protein = 0;
-        $carbs = 0;
-        $fat = 0;
-        $fiber = 0;
+        $kcal = 0.0;
+        $protein = 0.0;
+        $carbs = 0.0;
+        $fat = 0.0;
+        $fiber = 0.0;
         $micros = array_fill_keys(self::MICRO_KEYS, 0.0);
 
         foreach ($qtyMap as $id => $qty) {
@@ -971,12 +997,18 @@ class MealSubscriptionService
                 $micros[$mk] = round($micros[$mk] + ((float) ($itemMicros[$mk] ?? 0)) * $qty, 1);
             }
 
+            $basePortion = $this->parseBasePortion($item->serving_size);
+            $portionLabel = $this->formatScaledPortion($qty, $item->serving_size);
+
             $composed[] = [
                 'item_id'         => $item->id,
                 'name'            => $item->name,
                 'serving_size'    => $item->serving_size,
+                'base_amount'     => $basePortion['amount'],
+                'base_unit'       => $basePortion['unit'],
+                'portion_label'   => $portionLabel,
                 'qty'             => $qty,
-                'price'           => (float) $item->price,
+                'price'           => round((float) $item->price, 2),
                 'meal_preference' => $pref,
                 'recipe_role'     => $item->recipe_role,
                 'calories_kcal'   => $iKcal,
@@ -986,18 +1018,18 @@ class MealSubscriptionService
                 'fiber_g'         => $iFib,
                 'micronutrients'  => $itemMicros,
             ];
-            $names[] = $qty > 1 ? "{$qty}x {$item->name}" : $item->name;
+            $names[] = abs($qty - 1.0) > 0.01 ? "{$item->name} ({$portionLabel})" : $item->name;
         }
 
         return [
             'recipe_items'    => $composed,
             'meal_name'       => Str::limit(implode(' + ', $names), 500, '') ?: 'Custom Meal Slot',
             'meal_preference' => $hasNonVeg ? 'Non-Veg' : 'Veg',
-            'calories_kcal'   => $kcal,
-            'protein_g'       => $protein,
-            'carbs_g'         => $carbs,
-            'fat_g'           => $fat,
-            'fiber_g'         => $fiber,
+            'calories_kcal'   => (int) round($kcal),
+            'protein_g'       => (int) round($protein),
+            'carbs_g'         => (int) round($carbs),
+            'fat_g'           => (int) round($fat),
+            'fiber_g'         => (int) round($fiber),
             'micronutrients'  => $micros,
         ];
     }
@@ -1005,26 +1037,27 @@ class MealSubscriptionService
     /**
      * Mutate an existing list of recipe_items (`add_recipe`, `remove_recipe`, `set_qty`).
      *
-     * @return array<int, array{item_id:int, qty:int}>
+     * @return array<int, array{item_id:int, qty:float}>
      */
-    public function mutateRecipeList(array $currentItems, string $action, int $itemId, ?int $qty = null): array
+    public function mutateRecipeList(array $currentItems, string $action, int $itemId, ?float $qty = null): array
     {
         $entries = [];
         foreach ($currentItems as $row) {
             $id = (int) ($row['item_id'] ?? 0);
-            $q = max(1, (int) ($row['qty'] ?? 1));
+            $q = round(max(0.1, (float) ($row['qty'] ?? 1)), 2);
             if ($id > 0) {
                 $entries[$id] = $q;
             }
         }
 
         if ($action === 'add_recipe') {
-            $entries[$itemId] = ($entries[$itemId] ?? 0) + max(1, (int) ($qty ?? 1));
+            $delta = round(max(0.25, (float) ($qty ?? 1)), 2);
+            $entries[$itemId] = round(($entries[$itemId] ?? 0.0) + $delta, 2);
         } elseif ($action === 'remove_recipe') {
             unset($entries[$itemId]);
         } elseif ($action === 'set_qty') {
-            $target = (int) ($qty ?? 1);
-            if ($target <= 0) {
+            $target = round((float) ($qty ?? 1), 2);
+            if ($target <= 0.0) {
                 unset($entries[$itemId]);
             } else {
                 $entries[$itemId] = $target;
@@ -1221,7 +1254,7 @@ class MealSubscriptionService
                 $baseList,
                 (string) $action,
                 (int) $payload['item_id'],
-                isset($payload['qty']) ? (int) $payload['qty'] : null
+                isset($payload['qty']) ? (float) $payload['qty'] : null
             );
             $composed = $this->composeMealFromRecipes($nextEntries);
             if (empty($composed['recipe_items'])) {
@@ -1449,7 +1482,7 @@ class MealSubscriptionService
                 $current,
                 (string) $action,
                 (int) $data['item_id'],
-                isset($data['qty']) ? (int) $data['qty'] : null
+                isset($data['qty']) ? (float) $data['qty'] : null
             );
             $composed = $this->composeMealFromRecipes($nextEntries);
             $sourceAttrs = array_merge($sourceAttrs, [

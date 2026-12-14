@@ -8,29 +8,33 @@ import currencyPositionEnum from "../enums/modules/currencyPositionEnum";
 import { ref } from "vue";
 
 export default {
-    sideDrawerShow: function (id = 'sideDrawer') {
+    sideDrawerShow: function (id = 'sidebar') {
         const drawerDivs = document?.querySelectorAll(".drawer");
         const drawerSets = document?.querySelectorAll("[data-drawer]");
 
-        drawerSets?.forEach((drawerSet) => {
-            const targetElm = document?.querySelector(drawerSet?.dataset?.drawer);
-            drawerSets?.forEach(drawerBtn => drawerBtn?.classList?.remove("active"));
+        if (drawerSets && drawerSets.length > 0) {
+            drawerSets.forEach((drawerSet) => {
+                const targetElm = document?.querySelector(drawerSet?.dataset?.drawer);
+                drawerSets?.forEach(drawerBtn => drawerBtn?.classList?.remove("active"));
+                drawerDivs?.forEach(drawerDiv => drawerDiv?.classList?.remove("active"));
+                targetElm?.classList?.add("active");
+                drawerSet?.classList?.add("active");
+            });
+        } else {
+            const targetElm = document?.querySelector(`#${id}`) || document?.querySelector(".drawer");
             drawerDivs?.forEach(drawerDiv => drawerDiv?.classList?.remove("active"));
             targetElm?.classList?.add("active");
-            drawerSet?.classList?.add("active");
-            document.body.style.overflowY = "hidden";
-            document?.querySelector(".backdrop")?.classList?.add("active");
-        });
+        }
+        document.body.style.overflowY = "hidden";
+        document?.querySelector(".backdrop")?.classList?.add("active");
     },
-    sideDrawerHide: function (id = 'sideDrawer') {
+    sideDrawerHide: function (id = 'sidebar') {
         const drawerDivs = document?.querySelectorAll(".drawer");
         const drawerSets = document?.querySelectorAll("[data-drawer]");
-        document?.querySelectorAll("#sidebar")?.forEach((closeBtn) => {
-            drawerSets?.forEach(drawerBtn => drawerBtn?.classList?.remove("active"));
-            drawerDivs?.forEach(drawerDiv => drawerDiv?.classList?.remove("active"));
-            document?.querySelector(".backdrop")?.classList?.remove("active");
-            document.body.style.overflowY = "auto"
-        });
+        drawerSets?.forEach(drawerBtn => drawerBtn?.classList?.remove("active"));
+        drawerDivs?.forEach(drawerDiv => drawerDiv?.classList?.remove("active"));
+        document?.querySelector(".backdrop")?.classList?.remove("active");
+        document.body.style.overflowY = "auto";
     },
 
     modalShow: function (id = '.modal') {
