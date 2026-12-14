@@ -556,15 +556,30 @@
                                                         {{ d.planned_meal_name || "Fit Panther Chef Daily Rotation" }}
                                                     </div>
 
-                                                    <!-- Dynamic Target Progress Bars -->
-                                                    <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
-                                                        <div class="grid grid-cols-2 sm:grid-cols-5 gap-2.5">
+                                                    <!-- Nutrition Target Progress Bars (Donut + Bars Compact) -->
+                                                    <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200 flex flex-col sm:flex-row items-center gap-3">
+                                                        <div class="relative w-[68px] h-[68px] shrink-0">
+                                                            <svg viewBox="0 0 80 80" class="w-full h-full -rotate-90">
+                                                                <circle cx="40" cy="40" r="32" fill="none" stroke="#EDE9FE" stroke-width="9" />
+                                                                <circle v-for="seg in portalDonutSegments(d)" :key="seg.key"
+                                                                    cx="40" cy="40" r="32" fill="none"
+                                                                    :stroke="seg.color" stroke-width="9" stroke-linecap="round"
+                                                                    :stroke-dasharray="`${seg.dash} 201.06`"
+                                                                    :stroke-dashoffset="seg.offset"
+                                                                    class="transition-all duration-300" />
+                                                            </svg>
+                                                            <div class="absolute inset-0 flex flex-col items-center justify-center text-center">
+                                                                <span class="text-xs font-extrabold text-[#1A0B2E] leading-none">{{ d.calories_kcal || 0 }}</span>
+                                                                <span class="text-[8px] font-bold text-[#6E7191]">kcal</span>
+                                                            </div>
+                                                        </div>
+                                                        <div class="flex-1 w-full grid grid-cols-2 sm:grid-cols-5 gap-2">
                                                             <div v-for="bar in portalSlotMacroRows(d)" :key="bar.key">
-                                                                <div class="flex items-center justify-between text-[11px] mb-1">
+                                                                <div class="flex items-center justify-between text-[10.5px] mb-0.5">
                                                                     <span class="font-bold text-[#1A0B2E]">{{ bar.label }}</span>
                                                                     <span class="font-bold text-[#5B21B6]">{{ bar.actual }}/{{ bar.target }}{{ bar.unit }}</span>
                                                                 </div>
-                                                                <div class="h-2 w-full rounded-full bg-slate-200 overflow-hidden">
+                                                                <div class="h-1.5 w-full rounded-full bg-slate-200 overflow-hidden">
                                                                     <div class="h-full rounded-full transition-all duration-300"
                                                                         :class="portalTargetBarColor(bar.actual, bar.target)"
                                                                         :style="{ width: Math.min(100, portalTargetPct(bar.actual, bar.target)) + '%' }"></div>
@@ -573,43 +588,44 @@
                                                         </div>
                                                     </div>
 
-                                                    <!-- Squared Mix & Match Recipe Cards (Fits 7/row + Portion Size Editor) -->
+                                                    <!-- Squared Mix & Match Recipe Cards (Fits 7/row + Thumb + Portion Size Editor) -->
                                                     <div v-if="(d.recipe_items || []).length" class="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-5 xl:grid-cols-7 gap-2">
                                                         <div v-for="ri in d.recipe_items" :key="ri.item_id"
-                                                            class="min-h-[140px] p-2 rounded-xl bg-[#FAF7FF] border border-purple-200 flex flex-col justify-between gap-1 text-center">
+                                                            class="p-2 rounded-xl bg-[#FAF7FF] border border-purple-200 flex flex-col justify-between gap-1 text-center">
                                                             <div class="flex items-center justify-between gap-1">
-                                                                <span class="px-1.5 py-0.5 rounded bg-white border border-purple-100 text-[9px] font-extrabold uppercase text-[#5B21B6] truncate">
+                                                                <span class="px-1.5 py-0.5 rounded bg-white border border-purple-100 text-[8.5px] font-extrabold uppercase text-[#5B21B6] truncate">
                                                                     {{ ri.recipe_role || 'item' }}
                                                                 </span>
                                                                 <button v-if="canDropOnDelivery(d)" type="button" @click="removePortalRecipe(sub, d, ri)" :disabled="busy"
-                                                                    class="w-5 h-5 rounded bg-rose-50 text-rose-600 font-extrabold hover:bg-rose-100 shrink-0" title="Remove recipe">×</button>
+                                                                    class="w-4 h-4 rounded-full bg-rose-50 text-rose-600 font-extrabold hover:bg-rose-100 shrink-0 text-[10px]" title="Remove recipe">×</button>
+                                                            </div>
+                                                            <div class="w-9 h-9 rounded-full mx-auto overflow-hidden border border-purple-100 bg-white flex items-center justify-center shrink-0">
+                                                                <img v-if="ri.thumb" :src="ri.thumb" :alt="ri.name" class="w-full h-full object-cover" />
+                                                                <span v-else class="text-sm leading-none">🍽️</span>
                                                             </div>
                                                             <div class="text-[11px] font-extrabold text-[#1A0B2E] leading-tight line-clamp-2" :title="ri.name">
                                                                 {{ ri.name }}
                                                             </div>
-                                                            <div class="space-y-1">
+                                                            <div class="space-y-0.5">
                                                                 <div v-if="canDropOnDelivery(d)" class="flex items-center justify-center gap-0.5">
                                                                     <button type="button" @click="adjustPortalRecipeQty(sub, d, ri, -0.25)" :disabled="busy"
-                                                                        class="w-5 h-6 rounded bg-purple-100 text-[#5B21B6] font-extrabold hover:bg-purple-200">-</button>
+                                                                        class="w-4 h-5 rounded bg-purple-100 text-[#5B21B6] font-extrabold hover:bg-purple-200">-</button>
                                                                     <input type="number" step="any" min="1"
                                                                         :value="effectivePortalPortionInput(ri)"
                                                                         @change="setPortalPortionExact(sub, d, ri, $event.target.value)"
-                                                                        class="w-11 h-6 text-center text-[11px] font-extrabold text-[#5B21B6] bg-white border border-purple-300 rounded px-0.5" />
-                                                                    <span class="text-[10px] font-bold text-[#6E7191]">{{ portalPortionUnit(ri) }}</span>
+                                                                        class="w-10 h-5 text-center text-[10.5px] font-extrabold text-[#5B21B6] bg-white border border-purple-300 rounded px-0.5" />
+                                                                    <span class="text-[9px] font-bold text-[#6E7191]">{{ portalPortionUnit(ri) }}</span>
                                                                     <button type="button" @click="adjustPortalRecipeQty(sub, d, ri, 0.25)" :disabled="busy"
-                                                                        class="w-5 h-6 rounded bg-purple-100 text-[#5B21B6] font-extrabold hover:bg-purple-200">+</button>
+                                                                        class="w-4 h-5 rounded bg-purple-100 text-[#5B21B6] font-extrabold hover:bg-purple-200">+</button>
                                                                 </div>
                                                                 <div v-else class="text-[11px] font-bold text-[#5B21B6]">
                                                                     {{ ri.portion_label || ri.serving_size || `${ri.qty || 1}×` }}
                                                                 </div>
-                                                                <div class="text-[10px] font-bold text-[#5B21B6]">
+                                                                <div class="text-[9.5px] font-bold text-[#5B21B6]">
                                                                     {{ Math.round((ri.calories_kcal || 0) * (ri.qty || 1)) }} cal • {{ Math.round((ri.protein_g || 0) * (ri.qty || 1)) }}g P
                                                                 </div>
                                                             </div>
                                                         </div>
-                                                    </div>
-                                                    <div v-if="canDropOnDelivery(d)" class="text-xs font-semibold text-[#5B21B6]/80">
-                                                        + Drag individual recipes from right to add &amp; fill your meal targets
                                                     </div>
 
                                                     <!-- Micronutrients -->
@@ -707,7 +723,7 @@
                                                                 {{ m.meal_preference }}
                                                             </span>
                                                             <span v-if="m.serving_size"> • {{ m.serving_size }}</span>
-                                                            <span v-if="m.price" class="font-bold text-[#5B21B6]"> • ₹{{ m.price }}</span>
+                                                            <span v-if="m.recipe_role"> • {{ m.recipe_role }}</span>
                                                         </div>
                                                     </div>
                                                 </div>
@@ -1506,6 +1522,22 @@ export default {
         endDragDish() {
             this.draggedDish = null;
             this.dragOverDeliveryId = null;
+        },
+        portalDonutSegments(d) {
+            const rows = this.portalSlotMacroRows(d);
+            const colors = { calories_kcal: "#10B981", protein_g: "#F43F5E", carbs_g: "#7C3AED", fat_g: "#F59E0B" };
+            const offsets = { calories_kcal: 0, protein_g: -50.26, carbs_g: -100.53, fat_g: -150.8 };
+            return rows
+                .filter((r) => colors[r.key])
+                .map((r) => {
+                    const ratio = r.target > 0 ? Math.min(1, Math.max(0.06, r.actual / r.target)) : 0;
+                    return {
+                        key: r.key,
+                        color: colors[r.key],
+                        offset: offsets[r.key],
+                        dash: Math.round(ratio * 45 * 100) / 100,
+                    };
+                });
         },
         portalTargetPct(actual, target) {
             const t = Number(target || 0);

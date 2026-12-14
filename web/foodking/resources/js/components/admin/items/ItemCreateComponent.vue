@@ -39,7 +39,21 @@
                     </div>
 
                     <div class="form-col-12 sm:form-col-6">
-                        <label for="item_category_id" class="db-field-title required">{{ $t("label.category") }}</label>
+                        <div class="flex items-center justify-between gap-2">
+                            <label for="item_category_id" class="db-field-title required">{{ $t("label.category") }}</label>
+                            <button type="button" @click="showInstantCategory = !showInstantCategory"
+                                class="text-[11px] font-bold text-primary hover:underline">
+                                {{ showInstantCategory ? "Cancel" : "+ New Category" }}
+                            </button>
+                        </div>
+                        <div v-if="showInstantCategory" class="flex gap-1.5 mb-2">
+                            <input v-model="newCategoryName" type="text" placeholder="e.g. Protein Salads..."
+                                class="db-field-control h-8 text-xs flex-1" @keyup.enter.prevent="createInstantCategory" />
+                            <button type="button" @click="createInstantCategory" :disabled="instantCatSaving"
+                                class="px-3 h-8 rounded-lg bg-primary text-white text-xs font-bold shrink-0">
+                                {{ instantCatSaving ? "..." : "Add" }}
+                            </button>
+                        </div>
                         <vue-select class="db-field-control f-b-custom-select" id="item_category_id"
                             v-bind:class="errors.item_category_id ? 'invalid' : ''"
                             v-model="props.form.item_category_id" :options="itemCategories" label-by="name"
@@ -186,13 +200,23 @@
                         </label>
                         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-3">
                             <div>
-                                <label class="db-field-title text-[11px]">Recipe Role</label>
+                                <div class="flex items-center justify-between gap-2">
+                                    <label class="db-field-title text-[11px]">Recipe Role</label>
+                                    <button type="button" @click="showInstantRole = !showInstantRole"
+                                        class="text-[11px] font-bold text-primary hover:underline">
+                                        {{ showInstantRole ? "Cancel" : "+ New Role" }}
+                                    </button>
+                                </div>
+                                <div v-if="showInstantRole" class="flex gap-1.5 mb-1.5">
+                                    <input v-model="newRoleName" type="text" placeholder="e.g. soup, breakfast, drink..."
+                                        class="db-field-control bg-white h-8 text-xs flex-1" @keyup.enter.prevent="addInstantRole" />
+                                    <button type="button" @click="addInstantRole"
+                                        class="px-3 h-8 rounded-lg bg-primary text-white text-xs font-bold shrink-0">
+                                        Add
+                                    </button>
+                                </div>
                                 <select v-model="props.form.recipe_role" class="db-field-control bg-white text-xs">
-                                    <option value="protein">Protein Main</option>
-                                    <option value="base">Grain / Millet Base</option>
-                                    <option value="veggie">Veggie / Greens</option>
-                                    <option value="side">Salad / Side</option>
-                                    <option value="combo">Combo Bowl</option>
+                                    <option v-for="ro in roleOptions" :key="ro.value" :value="ro.value">{{ ro.label }}</option>
                                 </select>
                             </div>
                             <div>
@@ -287,6 +311,7 @@
     </div>
 </template>
 <script>
+import axios from "axios";
 import SmSidebarModalCreateComponent from "../components/buttons/SmSidebarModalCreateComponent";
 import LoadingComponent from "../components/LoadingComponent";
 import itemTypeEnum from "../../../enums/modules/itemTypeEnum";
@@ -308,6 +333,12 @@ export default {
             loading: {
                 isActive: false
             },
+            showInstantCategory: false,
+            newCategoryName: "",
+            instantCatSaving: false,
+            showInstantRole: false,
+            newRoleName: "",
+            customRecipeRoles: [],
             aiNameLoading: false,
             aiDescriptionLoading: false,
             aiCautionLoading: false,
@@ -345,6 +376,27 @@ export default {
         aiStatus: function () {
             return this.$store.getters['ai/status'];
         },
+        roleOptions: function () {
+            const base = [
+                { value: "protein", label: "Protein Main" },
+                { value: "base", label: "Grain / Millet Base" },
+                { value: "veggie", label: "Veggie / Greens" },
+                { value: "side", label: "Salad / Side" },
+                { value: "combo", label: "Combo Bowl" },
+            ];
+            const seen = new Set(base.map((o) => o.value));
+            (this.customRecipeRoles || []).forEach((r) => {
+                if (r && !seen.has(r.value)) {
+                    seen.add(r.value);
+                    base.push(r);
+                }
+            });
+            const cur = String(this.props?.form?.recipe_role || "").trim();
+            if (cur && !seen.has(cur)) {
+                base.push({ value: cur, label: cur.charAt(0).toUpperCase() + cur.slice(1) });
+            }
+            return base;
+        },
     },
     mounted() {
         this.loading.isActive = true;
@@ -367,6 +419,45 @@ export default {
     methods: {
         changeImage: function (e) {
             this.image = e.target.files[0];
+        },
+        createInstantCategory: async function () {
+            const name = (this.newCategoryName || "").trim();
+            if (!name) return;
+            this.instantCatSaving = true;
+            try {
+                const res = await axios.post("admin/setting/item-category", {
+                    name,
+                    status: statusEnum.ACTIVE,
+                });
+                const created = res.data?.data;
+                await this.$store.dispatch("itemCategory/lists", {
+                    order_column: "sort",
+                    order_type: "asc",
+                    status: statusEnum.ACTIVE,
+                });
+                if (created?.id) {
+                    this.props.form.item_category_id = created.id;
+                }
+                this.newCategoryName = "";
+                this.showInstantCategory = false;
+                alertService.success(`Category "${name}" added & selected.`);
+            } catch (err) {
+                alertService.error(err.response?.data?.errors?.name?.[0] || err.response?.data?.message || "Failed to add category.");
+            } finally {
+                this.instantCatSaving = false;
+            }
+        },
+        addInstantRole: function () {
+            const raw = (this.newRoleName || "").trim();
+            if (!raw) return;
+            const slug = raw.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+            if (!slug) return;
+            if (!this.customRecipeRoles.some((r) => r.value === slug)) {
+                this.customRecipeRoles.push({ value: slug, label: raw });
+            }
+            this.props.form.recipe_role = slug;
+            this.newRoleName = "";
+            this.showInstantRole = false;
         },
         blankMicros: function () {
             return {

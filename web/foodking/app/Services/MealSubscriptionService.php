@@ -763,7 +763,12 @@ class MealSubscriptionService
                 'id', 'name', 'slug', 'item_category_id', 'tax_id', 'item_type', 'price', 'is_featured',
                 'caution', 'description', 'order', 'calories_kcal', 'protein_g', 'carbs_g', 'fat_g', 'fiber_g',
                 'micronutrients', 'is_recipe', 'recipe_role', 'serving_size', 'status',
-            ]);
+            ])
+            ->map(function (Item $item) {
+                $arr = $item->toArray();
+                $arr['thumb'] = !empty($item->getFirstMediaUrl('item')) ? $item->thumb : null;
+                return $arr;
+            });
     }
 
     public function upsertIndividualRecipe(array $data, ?Item $item = null): Item
@@ -1003,6 +1008,7 @@ class MealSubscriptionService
             $composed[] = [
                 'item_id'         => $item->id,
                 'name'            => $item->name,
+                'thumb'           => !empty($item->getFirstMediaUrl('item')) ? $item->thumb : null,
                 'serving_size'    => $item->serving_size,
                 'base_amount'     => $basePortion['amount'],
                 'base_unit'       => $basePortion['unit'],

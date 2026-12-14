@@ -2049,7 +2049,8 @@ class _MealPlanViewState extends State<MealPlanView> {
               final m = dishes[i];
               final labelName = (m['meal_name'] ?? m['name'] ?? '').toString();
               final roleOrPref = (m['recipe_role'] ?? m['meal_preference'] ?? '').toString();
-              final priceStr = m['price'] != null ? ' • ₹${m['price']}' : '';
+              final serving = (m['serving_size'] ?? '').toString();
+              final servingStr = serving.isNotEmpty ? ' • $serving' : '';
               final chip = Container(
                 width: 175.w,
                 padding: EdgeInsets.all(8.r),
@@ -2074,7 +2075,7 @@ class _MealPlanViewState extends State<MealPlanView> {
                     ),
                     SizedBox(height: 3.h),
                     Text(
-                      '${m['calories_kcal'] ?? 0} kcal • ${m['protein_g'] ?? 0}g P • $roleOrPref$priceStr',
+                      '${m['calories_kcal'] ?? 0} kcal • ${m['protein_g'] ?? 0}g P • $roleOrPref$servingStr',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(

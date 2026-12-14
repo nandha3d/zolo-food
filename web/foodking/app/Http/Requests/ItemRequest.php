@@ -46,7 +46,7 @@ class ItemRequest extends FormRequest
             'fiber_g'          => ['nullable', 'integer', 'min:0', 'max:200'],
             'micronutrients'   => ['nullable'],
             'is_recipe'        => ['nullable', 'boolean'],
-            'recipe_role'      => ['nullable', 'in:protein,base,veggie,side,combo'],
+            'recipe_role'      => ['nullable', 'string', 'max:40'],
             'serving_size'     => ['nullable', 'string', 'max:60'],
             'status'           => ['required', 'numeric', 'max:24'],
             'order'            => ['required', 'numeric'],
