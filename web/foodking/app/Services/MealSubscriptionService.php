@@ -103,6 +103,7 @@ class MealSubscriptionService
             'promo_code',
             'promo_discount_percent',
             'custom_plans_json',
+            'custom_options_json',
             'delivery_days_mask',
             'upi_id',
             'webhook_secret',
@@ -111,6 +112,10 @@ class MealSubscriptionService
         if (isset($fillable['custom_plans_json']) && is_string($fillable['custom_plans_json'])) {
             $decodedPlans = json_decode($fillable['custom_plans_json'], true);
             $fillable['custom_plans_json'] = is_array($decodedPlans) ? $decodedPlans : null;
+        }
+        if (isset($fillable['custom_options_json']) && is_string($fillable['custom_options_json'])) {
+            $decodedOpts = json_decode($fillable['custom_options_json'], true);
+            $fillable['custom_options_json'] = is_array($decodedOpts) ? $decodedOpts : null;
         }
 
         if ($qrFile) {
@@ -615,8 +620,15 @@ class MealSubscriptionService
             if (isset($allowed['custom_duration_days']) && $allowed['custom_duration_days'] > 0) {
                 $allowed['duration_days'] = (int) $allowed['custom_duration_days'];
             }
+            if (array_key_exists('meals_per_day', $allowed) && $allowed['meals_per_day'] !== null && $allowed['meals_per_day'] !== '') {
+                $rawMpd = $allowed['meals_per_day'];
+                $allowed['meals_per_day'] = (is_numeric($rawMpd) ? (int) $rawMpd : (str_contains((string) $rawMpd, '2') ? 2 : 1));
+                $allowed['meals_per_day'] = $allowed['meals_per_day'] >= 2 ? 2 : 1;
+            }
             if (($allowed['meal_slot'] ?? null) === 'Lunch & Dinner') {
                 $allowed['meals_per_day'] = 2;
+            } elseif (($allowed['meals_per_day'] ?? null) === 2) {
+                $allowed['meal_slot'] = 'Lunch & Dinner';
             }
 
             $sub->fill($allowed);
@@ -634,20 +646,35 @@ class MealSubscriptionService
 
             // Update Customer Health Profile fields if provided from Admin edit modal
             $hpAllowed = array_intersect_key($overrides, array_flip([
+                'age',
+                'gender',
                 'fitness_goal',
                 'allergies_avoid',
                 'medical_conditions',
                 'height_weight_raw',
+                'dietitian_notes',
             ]));
-            if (!empty($hpAllowed) && $sub->healthProfile) {
+            if (!empty($hpAllowed)) {
                 $hpClean = [];
                 foreach ($hpAllowed as $k => $v) {
-                    if ($v !== null) {
-                        $hpClean[$k] = (string) $v;
+                    if ($v !== null && $v !== '') {
+                        if ($k === 'age') {
+                            $hpClean['age'] = (int) $v;
+                        } else {
+                            $hpClean[$k] = (string) $v;
+                        }
                     }
                 }
+                if (isset($hpClean['height_weight_raw'])) {
+                    [$heightCm, $weightKg] = $this->parseHeightWeight($hpClean['height_weight_raw']);
+                    $hpClean['height_cm'] = $heightCm;
+                    $hpClean['weight_kg'] = $weightKg;
+                }
                 if (!empty($hpClean)) {
-                    $sub->healthProfile->update($hpClean);
+                    CustomerHealthProfile::updateOrCreate(
+                        ['user_id' => $sub->user_id],
+                        $hpClean
+                    );
                 }
             }
 

@@ -162,6 +162,9 @@
                             <td class="db-table-body-td">
                                 <div class="font-semibold text-heading">{{ sub.user?.name }}</div>
                                 <div class="text-xs text-paragraph">+91 {{ sub.user?.phone }}</div>
+                                <div v-if="sub.delivery_address" class="text-[11px] text-paragraph truncate max-w-[190px]" :title="sub.delivery_address">
+                                    {{ sub.delivery_address }}
+                                </div>
                                 <span class="inline-block mt-1 px-2 py-0.5 text-[10px] font-semibold rounded bg-slate-100 text-slate-700 uppercase">
                                     {{ sub.source }}
                                 </span>
@@ -180,7 +183,10 @@
                             </td>
                             <td class="db-table-body-td text-xs max-w-xs">
                                 <div><span class="font-medium">Goal:</span> {{ sub.health_profile?.fitness_goal || '-' }}</div>
-                                <div><span class="font-medium">Body:</span> {{ sub.health_profile?.height_weight_raw || '-' }}</div>
+                                <div>
+                                    <span class="font-medium">Profile:</span>
+                                    {{ sub.health_profile?.age ? sub.health_profile.age + 'y • ' : '' }}{{ sub.health_profile?.gender ? sub.health_profile.gender + ' • ' : '' }}{{ sub.health_profile?.height_weight_raw || '-' }}
+                                </div>
                                 <div v-if="hasAlert(sub)" class="mt-1 p-1.5 rounded bg-red-50 border border-red-200 text-red-700 font-semibold">
                                     ⚠ {{ sub.health_profile?.allergies_avoid }} | {{ sub.health_profile?.medical_conditions }}
                                 </div>
@@ -709,30 +715,30 @@
                                         <!-- LEFT: FULL PIE CHART + PROGRESS BARS + EXPANDABLE MICROS COLUMN -->
                                         <div :class="shouldShowMicros(`w-${day.num}-${slot}`, (findWeekSlotItem(day.num, slot, menuBoardPref).recipe_items || []).length) ? 'w-full lg:w-[400px]' : 'w-full lg:w-[290px]'"
                                             class="shrink-0 rounded-2xl bg-slate-50/90 border border-slate-200/80 p-3 flex items-center gap-3 transition-all duration-200">
-                                            <div class="flex flex-col items-center shrink-0 w-[116px]">
-                                                <svg viewBox="0 0 120 120" class="w-[112px] h-[112px] overflow-visible">
+                                            <div class="flex flex-col items-center shrink-0 w-[118px]">
+                                                <svg viewBox="0 0 120 120" class="w-[112px] h-[112px]" @mouseleave="hoveredDonut = null">
                                                     <g v-for="seg in svgPieWedges(findWeekSlotItem(day.num, slot, menuBoardPref), slot, menuBoardPref, menuBoardGoal)"
                                                         :key="seg.key"
-                                                        class="cursor-pointer transition-all duration-200"
-                                                        :style="{
-                                                            transformOrigin: '60px 60px',
-                                                            transform: hoveredDonut && hoveredDonut.boxKey === `w-${day.num}-${slot}` && hoveredDonut.key === seg.key ? 'scale(1.07)' : 'scale(1)',
-                                                            opacity: hoveredDonut && hoveredDonut.boxKey === `w-${day.num}-${slot}` && hoveredDonut.key !== seg.key ? 0.45 : 1,
-                                                        }"
-                                                        @mouseenter="hoveredDonut = { boxKey: `w-${day.num}-${slot}`, key: seg.key, label: seg.label, actual: seg.actual, target: seg.target, unit: seg.unit, color: seg.color }"
-                                                        @mouseleave="hoveredDonut = null">
-                                                        <path :d="seg.bgPath" :fill="seg.trackColor" stroke="#ffffff" stroke-width="1.5" />
+                                                        class="cursor-pointer transition-opacity duration-150"
+                                                        :style="{ opacity: hoveredDonut && hoveredDonut.boxKey === `w-${day.num}-${slot}` && hoveredDonut.key !== seg.key ? 0.42 : 1 }"
+                                                        @mouseenter="hoveredDonut = { boxKey: `w-${day.num}-${slot}`, key: seg.key, label: seg.label, actual: seg.actual, target: seg.target, unit: seg.unit, color: seg.color }">
+                                                        <path :d="seg.bgPath" :fill="seg.trackColor" stroke="#ffffff"
+                                                            :stroke-width="hoveredDonut && hoveredDonut.boxKey === `w-${day.num}-${slot}` && hoveredDonut.key === seg.key ? 2 : 1.5" />
                                                         <path :d="seg.fgPath" :fill="seg.color" />
                                                     </g>
                                                 </svg>
-                                                <div class="mt-1 text-center px-1.5 py-0.5 rounded-full bg-white border border-purple-100 text-[10px] font-extrabold leading-tight shadow-2xs min-w-[96px]">
+                                                <div class="mt-1 h-[34px] w-full flex flex-col items-center justify-center overflow-hidden rounded-xl bg-white border border-purple-100 px-1.5 text-center leading-tight shadow-2xs">
                                                     <template v-if="hoveredDonut && hoveredDonut.boxKey === `w-${day.num}-${slot}`">
-                                                        <span :style="{ color: hoveredDonut.color }">
-                                                            {{ hoveredDonut.label }}: {{ hoveredDonut.actual }}/{{ hoveredDonut.target }}{{ hoveredDonut.unit }} ({{ targetPct(hoveredDonut.actual, hoveredDonut.target) }}%)
+                                                        <span class="text-[10px] font-extrabold truncate max-w-full" :style="{ color: hoveredDonut.color }">
+                                                            {{ hoveredDonut.label }} • {{ hoveredDonut.actual }}/{{ hoveredDonut.target }}{{ hoveredDonut.unit }}
+                                                        </span>
+                                                        <span class="text-[9px] font-bold text-paragraph">
+                                                            {{ targetPct(hoveredDonut.actual, hoveredDonut.target) }}% of target
                                                         </span>
                                                     </template>
                                                     <template v-else>
-                                                        <span class="text-heading">{{ findWeekSlotItem(day.num, slot, menuBoardPref).calories_kcal || 0 }} kcal Total</span>
+                                                        <span class="text-[11px] font-extrabold text-heading">{{ findWeekSlotItem(day.num, slot, menuBoardPref).calories_kcal || 0 }} kcal</span>
+                                                        <span class="text-[9px] font-semibold text-paragraph">Total Meal</span>
                                                     </template>
                                                 </div>
                                             </div>
@@ -930,57 +936,168 @@
             </div>
         </div>
 
-        <!-- EDIT SUBSCRIBER PLAN & OVERRIDES MODAL -->
+        <!-- EDIT SUBSCRIBER PLAN & OVERRIDES MODAL (ALL 14 GOOGLE FORM FIELDS + INLINE "+" ADD) -->
         <div v-if="overrideModal.open" class="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4 overflow-y-auto">
-            <div class="bg-white rounded-2xl max-w-2xl w-full p-6 shadow-xl my-6">
-                <h3 class="text-lg font-bold text-heading mb-1">Edit Subscriber Plan &amp; Custom Overrides</h3>
-                <p class="text-xs text-paragraph mb-4">
-                    Customer: <b>{{ overrideModal.sub?.user?.name }}</b> (+91 {{ overrideModal.sub?.user?.phone }}) — customize plan tier, preference, health notes, or per-lead cutoffs.
-                </p>
+            <div class="bg-white rounded-2xl max-w-3xl w-full p-6 shadow-xl my-4 max-h-[92vh] overflow-y-auto">
+                <div class="flex items-start justify-between gap-2 mb-3">
+                    <div>
+                        <h3 class="text-lg font-bold text-heading">Edit Subscriber Plan &amp; Custom Overrides</h3>
+                        <p class="text-xs text-paragraph">
+                            Customer: <b>{{ overrideModal.sub?.user?.name }}</b> (+91 {{ overrideModal.sub?.user?.phone }}) — all 14 Google Form fields, inline <b>+</b> option add, and per-lead cutoffs.
+                        </p>
+                    </div>
+                    <button type="button" @click="overrideModal.open = false" class="px-2.5 py-1 rounded-lg bg-slate-100 font-bold text-xs">✕</button>
+                </div>
                 <form @submit.prevent="saveOverrides" class="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
                     <label class="md:col-span-2 flex items-center gap-2 font-semibold">
                         <input type="checkbox" v-model="overrideModal.form.is_trial" />
                         Mark as Trial Plan
                     </label>
+
+                    <!-- Plan Tier with inline "+" -->
                     <div>
-                        <label class="db-field-title">Plan Code</label>
-                        <select v-model="overrideModal.form.plan_code" class="db-field-control">
-                            <option v-for="p in plansEditor" :key="p.code" :value="p.code">{{ p.name }} ({{ p.code }})</option>
+                        <div class="flex items-center justify-between">
+                            <label class="db-field-title mb-0">Plan Tier</label>
+                            <button type="button" @click="inlinePlanAdd = { open: !inlinePlanAdd.open, targetModal: 'override', name: '', days: 7, rate_per_meal: 220, saving: false }"
+                                class="text-[11px] font-extrabold text-primary hover:underline">+ New Plan</button>
+                        </div>
+                        <select v-model="overrideModal.form.plan_code" class="db-field-control mt-1">
+                            <option v-for="p in plansEditor" :key="p.code" :value="p.code">{{ p.name }} ({{ p.days }}d • ₹{{ p.rate_per_meal }}/meal)</option>
                             <option value="custom">custom</option>
                         </select>
+                        <div v-if="inlinePlanAdd.open && inlinePlanAdd.targetModal === 'override'" class="mt-1.5 p-2 rounded-lg bg-purple-50 border border-purple-200 grid grid-cols-12 gap-1.5">
+                            <input v-model="inlinePlanAdd.name" type="text" placeholder="Plan Name" class="col-span-5 db-field-control bg-white h-7 text-[11px]" />
+                            <input v-model.number="inlinePlanAdd.days" type="number" min="1" placeholder="Days" class="col-span-2 db-field-control bg-white h-7 text-[11px]" />
+                            <input v-model.number="inlinePlanAdd.rate_per_meal" type="number" min="1" placeholder="₹" class="col-span-3 db-field-control bg-white h-7 text-[11px]" />
+                            <button type="button" @click="saveInlinePlanTier(overrideModal.form)" :disabled="inlinePlanAdd.saving"
+                                class="col-span-2 rounded bg-primary text-white font-bold text-[10px]">Add</button>
+                        </div>
                     </div>
+
+                    <!-- Age & Gender (+ inline add) -->
+                    <div class="grid grid-cols-2 gap-2">
+                        <div>
+                            <label class="db-field-title">Age</label>
+                            <input v-model.number="overrideModal.form.age" type="number" min="10" max="100" placeholder="e.g. 28" class="db-field-control" />
+                        </div>
+                        <div>
+                            <div class="flex items-center justify-between">
+                                <label class="db-field-title mb-0">Gender</label>
+                                <button type="button" @click="toggleInlineOption('genders', 'override')"
+                                    class="text-[11px] font-extrabold text-primary hover:underline">+</button>
+                            </div>
+                            <select v-model="overrideModal.form.gender" class="db-field-control mt-1">
+                                <option v-for="g in optionListWithValue('genders', overrideModal.form.gender)" :key="g" :value="g">{{ g }}</option>
+                            </select>
+                            <div v-if="inlineOptionAdd.field === 'genders' && inlineOptionAdd.targetModal === 'override'" class="mt-1 flex gap-1">
+                                <input v-model="inlineOptionAdd.value" type="text" placeholder="Add Gender" class="db-field-control h-7 text-[11px] flex-1" @keyup.enter.prevent="saveInlineOption('genders', overrideModal.form, 'gender')" />
+                                <button type="button" @click="saveInlineOption('genders', overrideModal.form, 'gender')" :disabled="inlineOptionAdd.saving" class="px-2 rounded bg-primary text-white font-bold text-[10px]">Add</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Height & Weight -->
                     <div>
-                        <label class="db-field-title">Meal Preference</label>
-                        <select v-model="overrideModal.form.meal_preference" class="db-field-control">
-                            <option value="Non-Veg">Non-Veg</option>
-                            <option value="Veg">Veg</option>
-                            <option value="Both">Both</option>
+                        <label class="db-field-title">Height &amp; Weight</label>
+                        <input v-model="overrideModal.form.height_weight_raw" type="text" placeholder="e.g. 175 cm / 72 kg" class="db-field-control" />
+                    </div>
+
+                    <!-- Fitness Goal (+ inline add) -->
+                    <div>
+                        <div class="flex items-center justify-between">
+                            <label class="db-field-title mb-0">Fitness Goal</label>
+                            <button type="button" @click="toggleInlineOption('fitness_goals', 'override')"
+                                class="text-[11px] font-extrabold text-primary hover:underline">+ Add</button>
+                        </div>
+                        <select v-model="overrideModal.form.fitness_goal" class="db-field-control mt-1">
+                            <option v-for="g in optionListWithValue('fitness_goals', overrideModal.form.fitness_goal)" :key="g" :value="g">{{ g }}</option>
                         </select>
+                        <div v-if="inlineOptionAdd.field === 'fitness_goals' && inlineOptionAdd.targetModal === 'override'" class="mt-1 flex gap-1">
+                            <input v-model="inlineOptionAdd.value" type="text" placeholder="e.g. Weight Gain / PCOS" class="db-field-control h-7 text-[11px] flex-1" @keyup.enter.prevent="saveInlineOption('fitness_goals', overrideModal.form, 'fitness_goal')" />
+                            <button type="button" @click="saveInlineOption('fitness_goals', overrideModal.form, 'fitness_goal')" :disabled="inlineOptionAdd.saving" class="px-2.5 rounded bg-primary text-white font-bold text-[10px]">Add</button>
+                        </div>
                     </div>
+
+                    <!-- Meal Preference (+ inline add) -->
                     <div>
-                        <label class="db-field-title">Meal Slot</label>
-                        <select v-model="overrideModal.form.meal_slot" class="db-field-control">
-                            <option value="Lunch">Lunch</option>
-                            <option value="Dinner">Dinner</option>
-                            <option value="Lunch & Dinner">Lunch &amp; Dinner</option>
+                        <div class="flex items-center justify-between">
+                            <label class="db-field-title mb-0">Meal Preference</label>
+                            <button type="button" @click="toggleInlineOption('meal_preferences', 'override')"
+                                class="text-[11px] font-extrabold text-primary hover:underline">+ Add</button>
+                        </div>
+                        <select v-model="overrideModal.form.meal_preference" class="db-field-control mt-1">
+                            <option v-for="mp in optionListWithValue('meal_preferences', overrideModal.form.meal_preference)" :key="mp" :value="mp">{{ mp }}</option>
                         </select>
+                        <div v-if="inlineOptionAdd.field === 'meal_preferences' && inlineOptionAdd.targetModal === 'override'" class="mt-1 flex gap-1">
+                            <input v-model="inlineOptionAdd.value" type="text" placeholder="e.g. Eggetarian" class="db-field-control h-7 text-[11px] flex-1" @keyup.enter.prevent="saveInlineOption('meal_preferences', overrideModal.form, 'meal_preference')" />
+                            <button type="button" @click="saveInlineOption('meal_preferences', overrideModal.form, 'meal_preference')" :disabled="inlineOptionAdd.saving" class="px-2.5 rounded bg-primary text-white font-bold text-[10px]">Add</button>
+                        </div>
+                    </div>
+
+                    <!-- Medical Conditions (+ inline add) -->
+                    <div>
+                        <div class="flex items-center justify-between">
+                            <label class="db-field-title mb-0">Medical Conditions</label>
+                            <button type="button" @click="toggleInlineOption('medical_conditions', 'override')"
+                                class="text-[11px] font-extrabold text-primary hover:underline">+ Add</button>
+                        </div>
+                        <select v-model="overrideModal.form.medical_conditions" class="db-field-control mt-1">
+                            <option v-for="mc in optionListWithValue('medical_conditions', overrideModal.form.medical_conditions)" :key="mc" :value="mc">{{ mc }}</option>
+                        </select>
+                        <div v-if="inlineOptionAdd.field === 'medical_conditions' && inlineOptionAdd.targetModal === 'override'" class="mt-1 flex gap-1">
+                            <input v-model="inlineOptionAdd.value" type="text" placeholder="e.g. PCOS / Cholesterol" class="db-field-control h-7 text-[11px] flex-1" @keyup.enter.prevent="saveInlineOption('medical_conditions', overrideModal.form, 'medical_conditions')" />
+                            <button type="button" @click="saveInlineOption('medical_conditions', overrideModal.form, 'medical_conditions')" :disabled="inlineOptionAdd.saving" class="px-2.5 rounded bg-primary text-white font-bold text-[10px]">Add</button>
+                        </div>
+                    </div>
+
+                    <!-- Allergies / Foods to Avoid (+ preset & inline add) -->
+                    <div class="md:col-span-2">
+                        <div class="flex items-center justify-between">
+                            <label class="db-field-title mb-0">Any Allergies &amp; Foods to Avoid <span class="font-normal text-paragraph">(nuts, milk, gluten, seafood, eggs, spicy foods)</span></label>
+                            <button type="button" @click="toggleInlineOption('allergies', 'override')"
+                                class="text-[11px] font-extrabold text-primary hover:underline">+ Add Preset</button>
+                        </div>
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 mt-1">
+                            <select @change="applyAllergyPreset(overrideModal.form, $event.target.value); $event.target.value = ''" class="db-field-control">
+                                <option value="">Quick add allergy preset...</option>
+                                <option v-for="al in formOptions.allergies" :key="al" :value="al">{{ al }}</option>
+                            </select>
+                            <input v-model="overrideModal.form.allergies_avoid" type="text" placeholder="e.g. No Peanuts, No Mushrooms (or None)" class="sm:col-span-2 db-field-control" />
+                        </div>
+                        <div v-if="inlineOptionAdd.field === 'allergies' && inlineOptionAdd.targetModal === 'override'" class="mt-1 flex gap-1">
+                            <input v-model="inlineOptionAdd.value" type="text" placeholder="New allergy preset (e.g. Soy / Sesame)" class="db-field-control h-7 text-[11px] flex-1" @keyup.enter.prevent="saveInlineOption('allergies', overrideModal.form, 'allergies_avoid')" />
+                            <button type="button" @click="saveInlineOption('allergies', overrideModal.form, 'allergies_avoid')" :disabled="inlineOptionAdd.saving" class="px-2.5 rounded bg-primary text-white font-bold text-[10px]">Add</button>
+                        </div>
+                    </div>
+
+                    <!-- Meal Plan, Meal Type, Start Date -->
+                    <div class="grid grid-cols-2 gap-2">
+                        <div>
+                            <label class="db-field-title">Meal Plan</label>
+                            <select v-model="overrideModal.form.meals_per_day" @change="syncOverrideMealPlan" class="db-field-control">
+                                <option value="1 Meal/Day">1 Meal/Day</option>
+                                <option value="2 Meal/Day">2 Meal/Day</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="db-field-title">Meal Type</label>
+                            <select v-model="overrideModal.form.meal_slot" @change="syncOverrideMealSlot" class="db-field-control">
+                                <option value="Lunch">Lunch</option>
+                                <option value="Dinner">Dinner</option>
+                                <option value="Lunch & Dinner">Lunch &amp; Dinner</option>
+                            </select>
+                        </div>
                     </div>
                     <div>
-                        <label class="db-field-title">Fitness Goal</label>
-                        <input v-model="overrideModal.form.fitness_goal" type="text" class="db-field-control" />
+                        <label class="db-field-title">Starting Date</label>
+                        <input v-model="overrideModal.form.start_date" type="date" class="db-field-control" />
                     </div>
-                    <div>
-                        <label class="db-field-title">Allergies / Foods to Avoid</label>
-                        <input v-model="overrideModal.form.allergies_avoid" type="text" class="db-field-control" />
-                    </div>
-                    <div>
-                        <label class="db-field-title">Medical Conditions</label>
-                        <input v-model="overrideModal.form.medical_conditions" type="text" class="db-field-control" />
-                    </div>
+
                     <div class="md:col-span-2">
                         <label class="db-field-title">Delivery Address</label>
-                        <input v-model="overrideModal.form.delivery_address" type="text" class="db-field-control" />
+                        <textarea v-model="overrideModal.form.delivery_address" rows="2" class="db-field-control"></textarea>
                     </div>
+
                     <div>
                         <label class="db-field-title">Custom Lunch Cutoff</label>
                         <input v-model="overrideModal.form.custom_lunch_cutoff" type="time" step="1" class="db-field-control" />
@@ -1013,65 +1130,181 @@
             </div>
         </div>
 
-        <!-- CREATE NEW SUBSCRIBER / TRIAL MODAL -->
+        <!-- CREATE NEW SUBSCRIBER / TRIAL MODAL (ALL 14 GOOGLE FORM FIELDS + INLINE "+" ADD) -->
         <div v-if="createSubModal.open" class="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4 overflow-y-auto">
-            <div class="bg-white rounded-2xl max-w-2xl w-full p-6 shadow-xl my-6">
-                <h3 class="text-lg font-bold text-heading mb-1">Add New Subscriber / Custom Plan</h3>
-                <p class="text-xs text-paragraph mb-4">Manually create a subscription or trial plan for a walk-in or phone lead.</p>
+            <div class="bg-white rounded-2xl max-w-3xl w-full p-6 shadow-xl my-4 max-h-[92vh] overflow-y-auto">
+                <div class="flex items-start justify-between gap-2 mb-3">
+                    <div>
+                        <h3 class="text-lg font-bold text-heading">Add New Subscriber / Custom Plan</h3>
+                        <p class="text-xs text-paragraph">Complete 14-field Customer Details onboarding — add new dropdown options right inline via <b>+</b>.</p>
+                    </div>
+                    <button type="button" @click="createSubModal.open = false" class="px-2.5 py-1 rounded-lg bg-slate-100 font-bold text-xs">✕</button>
+                </div>
                 <form @submit.prevent="saveNewSubscriber" class="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
                     <div>
                         <label class="db-field-title">Customer Name *</label>
                         <input v-model="createSubModal.form.name" required type="text" placeholder="e.g. Karthik Selvam" class="db-field-control" />
                     </div>
                     <div>
-                        <label class="db-field-title">Mobile Number *</label>
+                        <label class="db-field-title">Phone Number *</label>
                         <input v-model="createSubModal.form.phone" required type="text" placeholder="9842212345" class="db-field-control" />
                     </div>
+
+                    <!-- Age & Gender (+ inline add) -->
+                    <div class="grid grid-cols-2 gap-2">
+                        <div>
+                            <label class="db-field-title">Age *</label>
+                            <input v-model.number="createSubModal.form.age" required type="number" min="10" max="100" placeholder="28" class="db-field-control" />
+                        </div>
+                        <div>
+                            <div class="flex items-center justify-between">
+                                <label class="db-field-title mb-0">Gender *</label>
+                                <button type="button" @click="toggleInlineOption('genders', 'create')"
+                                    class="text-[11px] font-extrabold text-primary hover:underline">+</button>
+                            </div>
+                            <select v-model="createSubModal.form.gender" required class="db-field-control mt-1">
+                                <option v-for="g in formOptions.genders" :key="g" :value="g">{{ g }}</option>
+                            </select>
+                            <div v-if="inlineOptionAdd.field === 'genders' && inlineOptionAdd.targetModal === 'create'" class="mt-1 flex gap-1">
+                                <input v-model="inlineOptionAdd.value" type="text" placeholder="New gender" class="db-field-control h-7 text-[11px] flex-1" @keyup.enter.prevent="saveInlineOption('genders', createSubModal.form, 'gender')" />
+                                <button type="button" @click="saveInlineOption('genders', createSubModal.form, 'gender')" :disabled="inlineOptionAdd.saving" class="px-2 rounded bg-primary text-white font-bold text-[10px]">Add</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Height & Weight -->
                     <div>
-                        <label class="db-field-title">Select Plan Tier</label>
-                        <select v-model="createSubModal.form.plan_code" @change="onCreatePlanSelect" class="db-field-control">
+                        <label class="db-field-title">Height &amp; Weight *</label>
+                        <input v-model="createSubModal.form.height_weight_raw" required type="text" placeholder="e.g. 175 cm / 72 kg" class="db-field-control" />
+                    </div>
+
+                    <!-- Fitness Goal (+ inline add) -->
+                    <div>
+                        <div class="flex items-center justify-between">
+                            <label class="db-field-title mb-0">Fitness Goal *</label>
+                            <button type="button" @click="toggleInlineOption('fitness_goals', 'create')"
+                                class="text-[11px] font-extrabold text-primary hover:underline">+ Add</button>
+                        </div>
+                        <select v-model="createSubModal.form.fitness_goal" required class="db-field-control mt-1">
+                            <option v-for="fg in formOptions.fitness_goals" :key="fg" :value="fg">{{ fg }}</option>
+                        </select>
+                        <div v-if="inlineOptionAdd.field === 'fitness_goals' && inlineOptionAdd.targetModal === 'create'" class="mt-1 flex gap-1">
+                            <input v-model="inlineOptionAdd.value" type="text" placeholder="e.g. Weight Gain / Strength" class="db-field-control h-7 text-[11px] flex-1" @keyup.enter.prevent="saveInlineOption('fitness_goals', createSubModal.form, 'fitness_goal')" />
+                            <button type="button" @click="saveInlineOption('fitness_goals', createSubModal.form, 'fitness_goal')" :disabled="inlineOptionAdd.saving" class="px-2.5 rounded bg-primary text-white font-bold text-[10px]">Add</button>
+                        </div>
+                    </div>
+
+                    <!-- Meal Preference (+ inline add) -->
+                    <div>
+                        <div class="flex items-center justify-between">
+                            <label class="db-field-title mb-0">Meal Preference *</label>
+                            <button type="button" @click="toggleInlineOption('meal_preferences', 'create')"
+                                class="text-[11px] font-extrabold text-primary hover:underline">+ Add</button>
+                        </div>
+                        <select v-model="createSubModal.form.meal_preference" required class="db-field-control mt-1">
+                            <option v-for="mp in formOptions.meal_preferences" :key="mp" :value="mp">{{ mp }}</option>
+                        </select>
+                        <div v-if="inlineOptionAdd.field === 'meal_preferences' && inlineOptionAdd.targetModal === 'create'" class="mt-1 flex gap-1">
+                            <input v-model="inlineOptionAdd.value" type="text" placeholder="e.g. Eggetarian" class="db-field-control h-7 text-[11px] flex-1" @keyup.enter.prevent="saveInlineOption('meal_preferences', createSubModal.form, 'meal_preference')" />
+                            <button type="button" @click="saveInlineOption('meal_preferences', createSubModal.form, 'meal_preference')" :disabled="inlineOptionAdd.saving" class="px-2.5 rounded bg-primary text-white font-bold text-[10px]">Add</button>
+                        </div>
+                    </div>
+
+                    <!-- Medical Conditions (+ inline add) -->
+                    <div>
+                        <div class="flex items-center justify-between">
+                            <label class="db-field-title mb-0">Medical Conditions *</label>
+                            <button type="button" @click="toggleInlineOption('medical_conditions', 'create')"
+                                class="text-[11px] font-extrabold text-primary hover:underline">+ Add</button>
+                        </div>
+                        <select v-model="createSubModal.form.medical_conditions" required class="db-field-control mt-1">
+                            <option v-for="mc in formOptions.medical_conditions" :key="mc" :value="mc">{{ mc }}</option>
+                        </select>
+                        <div v-if="inlineOptionAdd.field === 'medical_conditions' && inlineOptionAdd.targetModal === 'create'" class="mt-1 flex gap-1">
+                            <input v-model="inlineOptionAdd.value" type="text" placeholder="e.g. PCOS / Thyroid" class="db-field-control h-7 text-[11px] flex-1" @keyup.enter.prevent="saveInlineOption('medical_conditions', createSubModal.form, 'medical_conditions')" />
+                            <button type="button" @click="saveInlineOption('medical_conditions', createSubModal.form, 'medical_conditions')" :disabled="inlineOptionAdd.saving" class="px-2.5 rounded bg-primary text-white font-bold text-[10px]">Add</button>
+                        </div>
+                    </div>
+
+                    <!-- Plan Tier (+ inline create) -->
+                    <div>
+                        <div class="flex items-center justify-between">
+                            <label class="db-field-title mb-0">Select Plan Tier</label>
+                            <button type="button" @click="inlinePlanAdd = { open: !inlinePlanAdd.open, targetModal: 'create', name: '', days: 7, rate_per_meal: 220, saving: false }"
+                                class="text-[11px] font-extrabold text-primary hover:underline">+ New Plan</button>
+                        </div>
+                        <select v-model="createSubModal.form.plan_code" @change="onCreatePlanSelect" class="db-field-control mt-1">
                             <option v-for="p in plansEditor" :key="p.code" :value="p.code">{{ p.name }} ({{ p.days }}d • ₹{{ p.rate_per_meal }}/meal)</option>
                         </select>
+                        <div v-if="inlinePlanAdd.open && inlinePlanAdd.targetModal === 'create'" class="mt-1.5 p-2 rounded-lg bg-purple-50 border border-purple-200 grid grid-cols-12 gap-1.5">
+                            <input v-model="inlinePlanAdd.name" type="text" placeholder="Plan Name" class="col-span-5 db-field-control bg-white h-7 text-[11px]" />
+                            <input v-model.number="inlinePlanAdd.days" type="number" min="1" placeholder="Days" class="col-span-2 db-field-control bg-white h-7 text-[11px]" />
+                            <input v-model.number="inlinePlanAdd.rate_per_meal" type="number" min="1" placeholder="₹" class="col-span-3 db-field-control bg-white h-7 text-[11px]" />
+                            <button type="button" @click="saveInlinePlanTier(createSubModal.form)" :disabled="inlinePlanAdd.saving"
+                                class="col-span-2 rounded bg-primary text-white font-bold text-[10px]">Add</button>
+                        </div>
                     </div>
-                    <div>
-                        <label class="db-field-title">Duration (Days)</label>
-                        <input v-model.number="createSubModal.form.duration_days" required type="number" min="1" class="db-field-control" />
+
+                    <!-- Allergies & Foods to Avoid (+ inline preset add) -->
+                    <div class="md:col-span-2">
+                        <div class="flex items-center justify-between">
+                            <label class="db-field-title mb-0">Any Allergies &amp; Foods to Avoid * <span class="font-normal text-paragraph">(nuts, milk, gluten, seafood, eggs, spicy foods)</span></label>
+                            <button type="button" @click="toggleInlineOption('allergies', 'create')"
+                                class="text-[11px] font-extrabold text-primary hover:underline">+ Add Preset</button>
+                        </div>
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 mt-1">
+                            <select @change="applyAllergyPreset(createSubModal.form, $event.target.value); $event.target.value = ''" class="db-field-control">
+                                <option value="">Quick add allergy...</option>
+                                <option v-for="al in formOptions.allergies" :key="al" :value="al">{{ al }}</option>
+                            </select>
+                            <input v-model="createSubModal.form.allergies_avoid" required type="text" placeholder="e.g. nuts, milk, gluten — or None" class="sm:col-span-2 db-field-control" />
+                        </div>
+                        <div v-if="inlineOptionAdd.field === 'allergies' && inlineOptionAdd.targetModal === 'create'" class="mt-1 flex gap-1">
+                            <input v-model="inlineOptionAdd.value" type="text" placeholder="New allergy preset (e.g. Soy)" class="db-field-control h-7 text-[11px] flex-1" @keyup.enter.prevent="saveInlineOption('allergies', createSubModal.form, 'allergies_avoid')" />
+                            <button type="button" @click="saveInlineOption('allergies', createSubModal.form, 'allergies_avoid')" :disabled="inlineOptionAdd.saving" class="px-2.5 rounded bg-primary text-white font-bold text-[10px]">Add</button>
+                        </div>
                     </div>
+
+                    <!-- Meal Plan & Meal Type -->
                     <div>
-                        <label class="db-field-title">Meal Preference</label>
-                        <select v-model="createSubModal.form.meal_preference" class="db-field-control">
-                            <option value="Non-Veg">Non-Veg</option>
-                            <option value="Veg">Veg</option>
-                            <option value="Both">Both</option>
+                        <label class="db-field-title">Meal Plan *</label>
+                        <select v-model="createSubModal.form.meals_per_day" @change="syncCreateMealPlan" class="db-field-control">
+                            <option value="1 Meal/Day">1 Meal/Day</option>
+                            <option value="2 Meal/Day">2 Meal/Day</option>
                         </select>
                     </div>
                     <div>
-                        <label class="db-field-title">Meal Slot</label>
-                        <select v-model="createSubModal.form.meal_slot" class="db-field-control">
+                        <label class="db-field-title">Meal Type *</label>
+                        <select v-model="createSubModal.form.meal_slot" @change="syncCreateMealSlot" class="db-field-control">
                             <option value="Lunch">Lunch</option>
                             <option value="Dinner">Dinner</option>
-                            <option value="Lunch & Dinner">Lunch &amp; Dinner (2 Meals/Day)</option>
+                            <option value="Lunch & Dinner">Lunch &amp; Dinner</option>
                         </select>
                     </div>
+
+                    <!-- Duration + Google Form Presets & Start Date -->
                     <div>
-                        <label class="db-field-title">Start Date</label>
+                        <div class="flex items-center justify-between gap-2">
+                            <label class="db-field-title mb-0">Duration (Days) *</label>
+                            <div class="flex gap-1">
+                                <button v-for="d in googleFormDurationPresets" :key="d" type="button"
+                                    @click="createSubModal.form.duration_days = d"
+                                    :class="Number(createSubModal.form.duration_days) === d ? 'bg-primary text-white' : 'bg-purple-50 text-primary'"
+                                    class="px-1.5 py-0.5 rounded text-[10px] font-bold">
+                                    {{ d }}d
+                                </button>
+                            </div>
+                        </div>
+                        <input v-model.number="createSubModal.form.duration_days" required type="number" min="1" class="db-field-control mt-1" />
+                    </div>
+                    <div>
+                        <label class="db-field-title">Starting Date *</label>
                         <input v-model="createSubModal.form.start_date" required type="date" class="db-field-control" />
                     </div>
-                    <div>
-                        <label class="db-field-title">Fitness Goal</label>
-                        <input v-model="createSubModal.form.fitness_goal" type="text" class="db-field-control" />
-                    </div>
-                    <div>
-                        <label class="db-field-title">Allergies / Foods to Avoid</label>
-                        <input v-model="createSubModal.form.allergies_avoid" type="text" class="db-field-control" />
-                    </div>
-                    <div>
-                        <label class="db-field-title">Medical Conditions</label>
-                        <input v-model="createSubModal.form.medical_conditions" type="text" class="db-field-control" />
-                    </div>
+
                     <div class="md:col-span-2">
                         <label class="db-field-title">Delivery Address (Erode) *</label>
-                        <input v-model="createSubModal.form.delivery_address" required type="text" class="db-field-control" />
+                        <textarea v-model="createSubModal.form.delivery_address" required rows="2" class="db-field-control"></textarea>
                     </div>
                     <label class="md:col-span-2 flex items-center gap-2 font-semibold">
                         <input type="checkbox" v-model="createSubModal.form.activate_now" />
@@ -1372,30 +1605,30 @@
                                     <div class="flex flex-col lg:flex-row gap-3.5 items-stretch">
                                         <div :class="shouldShowMicros(`sub-${d.id}`, (d.recipe_items || []).length) ? 'w-full lg:w-[390px]' : 'w-full lg:w-[285px]'"
                                             class="shrink-0 rounded-2xl bg-slate-50/90 border border-slate-200/80 p-3 flex items-center gap-3 transition-all duration-200">
-                                            <div class="flex flex-col items-center shrink-0 w-[112px]">
-                                                <svg viewBox="0 0 120 120" class="w-[108px] h-[108px] overflow-visible">
+                                            <div class="flex flex-col items-center shrink-0 w-[114px]">
+                                                <svg viewBox="0 0 120 120" class="w-[108px] h-[108px]" @mouseleave="hoveredDonut = null">
                                                     <g v-for="seg in svgPieWedges(d, d.meal_slot, d.meal_preference || plannerModal.sub?.meal_preference || 'Non-Veg', subscriberGoalType(plannerModal.sub))"
                                                         :key="seg.key"
-                                                        class="cursor-pointer transition-all duration-200"
-                                                        :style="{
-                                                            transformOrigin: '60px 60px',
-                                                            transform: hoveredDonut && hoveredDonut.boxKey === `sub-${d.id}` && hoveredDonut.key === seg.key ? 'scale(1.07)' : 'scale(1)',
-                                                            opacity: hoveredDonut && hoveredDonut.boxKey === `sub-${d.id}` && hoveredDonut.key !== seg.key ? 0.45 : 1,
-                                                        }"
-                                                        @mouseenter="hoveredDonut = { boxKey: `sub-${d.id}`, key: seg.key, label: seg.label, actual: seg.actual, target: seg.target, unit: seg.unit, color: seg.color }"
-                                                        @mouseleave="hoveredDonut = null">
-                                                        <path :d="seg.bgPath" :fill="seg.trackColor" stroke="#ffffff" stroke-width="1.5" />
+                                                        class="cursor-pointer transition-opacity duration-150"
+                                                        :style="{ opacity: hoveredDonut && hoveredDonut.boxKey === `sub-${d.id}` && hoveredDonut.key !== seg.key ? 0.42 : 1 }"
+                                                        @mouseenter="hoveredDonut = { boxKey: `sub-${d.id}`, key: seg.key, label: seg.label, actual: seg.actual, target: seg.target, unit: seg.unit, color: seg.color }">
+                                                        <path :d="seg.bgPath" :fill="seg.trackColor" stroke="#ffffff"
+                                                            :stroke-width="hoveredDonut && hoveredDonut.boxKey === `sub-${d.id}` && hoveredDonut.key === seg.key ? 2 : 1.5" />
                                                         <path :d="seg.fgPath" :fill="seg.color" />
                                                     </g>
                                                 </svg>
-                                                <div class="mt-1 text-center px-1.5 py-0.5 rounded-full bg-white border border-purple-100 text-[10px] font-extrabold leading-tight shadow-2xs min-w-[92px]">
+                                                <div class="mt-1 h-[34px] w-full flex flex-col items-center justify-center overflow-hidden rounded-xl bg-white border border-purple-100 px-1.5 text-center leading-tight shadow-2xs">
                                                     <template v-if="hoveredDonut && hoveredDonut.boxKey === `sub-${d.id}`">
-                                                        <span :style="{ color: hoveredDonut.color }">
-                                                            {{ hoveredDonut.label }}: {{ hoveredDonut.actual }}/{{ hoveredDonut.target }}{{ hoveredDonut.unit }} ({{ targetPct(hoveredDonut.actual, hoveredDonut.target) }}%)
+                                                        <span class="text-[10px] font-extrabold truncate max-w-full" :style="{ color: hoveredDonut.color }">
+                                                            {{ hoveredDonut.label }} • {{ hoveredDonut.actual }}/{{ hoveredDonut.target }}{{ hoveredDonut.unit }}
+                                                        </span>
+                                                        <span class="text-[9px] font-bold text-paragraph">
+                                                            {{ targetPct(hoveredDonut.actual, hoveredDonut.target) }}% of target
                                                         </span>
                                                     </template>
                                                     <template v-else>
-                                                        <span class="text-heading">{{ d.calories_kcal || 0 }} kcal Total</span>
+                                                        <span class="text-[11px] font-extrabold text-heading">{{ d.calories_kcal || 0 }} kcal</span>
+                                                        <span class="text-[9px] font-semibold text-paragraph">Total Meal</span>
                                                     </template>
                                                 </div>
                                             </div>
@@ -1778,6 +2011,16 @@ export default {
             subExpandedDays: {},
             expandedMicros: {},
             hoveredDonut: null,
+            googleFormDurationPresets: [4, 7, 14, 30],
+            formOptions: {
+                fitness_goals: ["Weight Loss", "Hitting my daily protein requirement", "Eating Healthy", "Gaining weight / Bulking"],
+                genders: ["MALE", "FEMALE", "PREFER NOT TO SAY"],
+                meal_preferences: ["Non-Veg", "Veg", "Both"],
+                medical_conditions: ["Nothing", "Diabetes (Sugar)", "Thyroid Issues", "Blood Pressure (High/Low)", "Lactose Intolerance / Milk Allergy", "Gastric / Acidity / Ulcer Problems"],
+                allergies: ["None", "Nuts", "Milk / Dairy", "Gluten", "Seafood", "Eggs", "Spicy Foods"],
+            },
+            inlineOptionAdd: { field: null, targetModal: null, value: "", saving: false },
+            inlinePlanAdd: { open: false, targetModal: null, name: "", days: 7, rate_per_meal: 220, saving: false },
             quickPickModal: {
                 open: false,
                 mode: "week",
@@ -1993,6 +2236,16 @@ export default {
             const res = await axios.get("admin/meal-subscriptions/settings");
             this.settings = res.data.data || {};
             this.settingsForm = { ...this.settings };
+            const serverOpts = this.settings.form_options;
+            if (serverOpts && typeof serverOpts === "object") {
+                this.formOptions = {
+                    fitness_goals: Array.isArray(serverOpts.fitness_goals) && serverOpts.fitness_goals.length ? serverOpts.fitness_goals : this.formOptions.fitness_goals,
+                    genders: Array.isArray(serverOpts.genders) && serverOpts.genders.length ? serverOpts.genders : this.formOptions.genders,
+                    meal_preferences: Array.isArray(serverOpts.meal_preferences) && serverOpts.meal_preferences.length ? serverOpts.meal_preferences : this.formOptions.meal_preferences,
+                    medical_conditions: Array.isArray(serverOpts.medical_conditions) && serverOpts.medical_conditions.length ? serverOpts.medical_conditions : this.formOptions.medical_conditions,
+                    allergies: Array.isArray(serverOpts.allergies) && serverOpts.allergies.length ? serverOpts.allergies : this.formOptions.allergies,
+                };
+            }
             const catalog = this.settings.plans_catalog || this.settings.custom_plans_json || [];
             this.plansEditor = Array.isArray(catalog)
                 ? catalog.map((p) => ({
@@ -2048,21 +2301,155 @@ export default {
         removeCustomPlan(idx) {
             this.plansEditor.splice(idx, 1);
         },
+        optionListWithValue(field, currentVal) {
+            const list = [...(this.formOptions[field] || [])];
+            const val = String(currentVal || "").trim();
+            if (val && !list.includes(val)) {
+                list.push(val);
+            }
+            return list;
+        },
+        toggleInlineOption(field, targetModal) {
+            if (this.inlineOptionAdd.field === field && this.inlineOptionAdd.targetModal === targetModal) {
+                this.inlineOptionAdd = { field: null, targetModal: null, value: "", saving: false };
+            } else {
+                this.inlineOptionAdd = { field, targetModal, value: "", saving: false };
+            }
+        },
+        applyAllergyPreset(formObj, val) {
+            const v = String(val || "").trim();
+            if (!v || !formObj) return;
+            if (v.toLowerCase() === "none") {
+                formObj.allergies_avoid = "None";
+                return;
+            }
+            const cur = String(formObj.allergies_avoid || "").trim();
+            if (!cur || cur.toLowerCase() === "none") {
+                formObj.allergies_avoid = v;
+                return;
+            }
+            const parts = cur.split(",").map((s) => s.trim()).filter(Boolean);
+            if (!parts.some((p) => p.toLowerCase() === v.toLowerCase())) {
+                formObj.allergies_avoid = [...parts, v].join(", ");
+            }
+        },
+        async saveInlineOption(field, formObj, formKey) {
+            const val = String(this.inlineOptionAdd.value || "").trim();
+            if (!val) return;
+            const list = [...(this.formOptions[field] || [])];
+            const existing = list.find((x) => x.toLowerCase() === val.toLowerCase());
+            const chosen = existing || val;
+            if (!existing) {
+                list.push(val);
+                this.formOptions = { ...this.formOptions, [field]: list };
+            }
+            if (formKey === "allergies_avoid") {
+                this.applyAllergyPreset(formObj, chosen);
+            } else if (formObj && formKey) {
+                formObj[formKey] = chosen;
+            }
+            this.inlineOptionAdd = { field: null, targetModal: null, value: "", saving: true };
+            try {
+                await axios.post("admin/meal-subscriptions/settings", {
+                    custom_options_json: JSON.stringify(this.formOptions),
+                });
+                this.flash(`Added "${chosen}" & saved to dropdown options.`);
+            } catch (e) {
+                this.flash(e.response?.data?.message || "Saved locally, but failed to persist option.", true);
+            } finally {
+                this.inlineOptionAdd.saving = false;
+            }
+        },
+        async saveInlinePlanTier(formObj) {
+            const name = String(this.inlinePlanAdd.name || "").trim();
+            if (!name) return;
+            const days = Math.max(1, Number(this.inlinePlanAdd.days || 7));
+            const rate = Math.max(1, Number(this.inlinePlanAdd.rate_per_meal || 220));
+            let code = name.toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "") || `plan_${Date.now()}`;
+            if (this.plansEditor.some((p) => p.code === code)) {
+                code = `${code}_${days}d`;
+            }
+            const newPlan = {
+                code,
+                name,
+                days,
+                min_days: 1,
+                max_days: Math.max(30, days),
+                rate_per_meal: rate,
+                veg_rate_per_meal: Math.max(1, rate - 20),
+                two_meal_discount_percent: 5,
+                allowed_slots: "all",
+                default_goal_type: "",
+                badge: "Custom",
+                subtitle: `${days}-day custom FitPanther meal plan`,
+                is_trial: days <= 4,
+                enabled: true,
+                _featuresText: "Custom macro balanced, Free chilled delivery",
+            };
+            this.plansEditor.push(newPlan);
+            if (formObj) {
+                formObj.plan_code = newPlan.code;
+                if ("duration_days" in formObj) {
+                    formObj.duration_days = days;
+                }
+            }
+            this.inlinePlanAdd = { open: false, targetModal: null, name: "", days: 7, rate_per_meal: 220, saving: true };
+            try {
+                await axios.post("admin/meal-subscriptions/settings", {
+                    custom_plans_json: JSON.stringify(this.serializePlansEditor()),
+                });
+                this.flash(`Created plan tier "${name}" & selected it.`);
+            } catch (e) {
+                this.flash(e.response?.data?.message || "Added plan locally, but failed to persist.", true);
+            } finally {
+                this.inlinePlanAdd.saving = false;
+            }
+        },
+        syncCreateMealPlan() {
+            const f = this.createSubModal.form;
+            if (f.meals_per_day === "2 Meal/Day") {
+                f.meal_slot = "Lunch & Dinner";
+            } else if (f.meal_slot === "Lunch & Dinner") {
+                f.meal_slot = "Lunch";
+            }
+        },
+        syncCreateMealSlot() {
+            const f = this.createSubModal.form;
+            f.meals_per_day = f.meal_slot === "Lunch & Dinner" ? "2 Meal/Day" : "1 Meal/Day";
+        },
+        syncOverrideMealPlan() {
+            const f = this.overrideModal.form;
+            if (f.meals_per_day === "2 Meal/Day") {
+                f.meal_slot = "Lunch & Dinner";
+            } else if (f.meal_slot === "Lunch & Dinner") {
+                f.meal_slot = "Lunch";
+            }
+        },
+        syncOverrideMealSlot() {
+            const f = this.overrideModal.form;
+            f.meals_per_day = f.meal_slot === "Lunch & Dinner" ? "2 Meal/Day" : "1 Meal/Day";
+        },
         openCreateSubscriberModal() {
             const firstPlan = this.plansEditor[0] || { code: "trial", days: 4 };
+            this.inlineOptionAdd = { field: null, targetModal: null, value: "", saving: false };
+            this.inlinePlanAdd = { open: false, targetModal: null, name: "", days: 7, rate_per_meal: 220, saving: false };
             this.createSubModal = {
                 open: true,
                 form: {
                     name: "",
                     phone: "",
+                    age: 28,
+                    gender: this.formOptions.genders[0] || "MALE",
+                    height_weight_raw: "",
                     plan_code: firstPlan.code || "trial",
                     duration_days: Number(firstPlan.days || 4),
-                    meal_preference: "Non-Veg",
+                    meal_preference: this.formOptions.meal_preferences[0] || "Non-Veg",
+                    meals_per_day: "1 Meal/Day",
                     meal_slot: "Lunch",
                     start_date: new Date().toISOString().slice(0, 10),
-                    fitness_goal: "Hitting my daily protein requirement",
+                    fitness_goal: this.formOptions.fitness_goals[1] || "Hitting my daily protein requirement",
                     allergies_avoid: "None",
-                    medical_conditions: "Nothing",
+                    medical_conditions: this.formOptions.medical_conditions[0] || "Nothing",
                     delivery_address: "789 Perundurai Road, Erode, Tamil Nadu 638011",
                     activate_now: true,
                 },
@@ -2070,21 +2457,43 @@ export default {
         },
         onCreatePlanSelect() {
             const found = this.plansEditor.find((p) => p.code === this.createSubModal.form.plan_code);
-            if (found && found.days) {
+            if (!found) return;
+            if (found.days) {
                 this.createSubModal.form.duration_days = Number(found.days);
+            }
+            if (found.allowed_slots === "both_required") {
+                this.createSubModal.form.meals_per_day = "2 Meal/Day";
+                this.createSubModal.form.meal_slot = "Lunch & Dinner";
+            } else if (found.allowed_slots === "lunch_only") {
+                this.createSubModal.form.meals_per_day = "1 Meal/Day";
+                this.createSubModal.form.meal_slot = "Lunch";
+            } else if (found.allowed_slots === "dinner_only") {
+                this.createSubModal.form.meals_per_day = "1 Meal/Day";
+                this.createSubModal.form.meal_slot = "Dinner";
+            }
+            if (found.default_goal_type === "weight_loss") {
+                this.createSubModal.form.fitness_goal = "Weight Loss";
+            } else if (found.default_goal_type === "weight_gain") {
+                this.createSubModal.form.fitness_goal = "Gaining weight / Bulking";
+            } else if (found.default_goal_type === "eating_healthy") {
+                this.createSubModal.form.fitness_goal = "Eating Healthy";
+            } else if (found.default_goal_type === "high_protein") {
+                this.createSubModal.form.fitness_goal = "Hitting my daily protein requirement";
             }
         },
         async saveNewSubscriber() {
             this.busy = true;
             try {
                 const f = this.createSubModal.form;
+                const foundPlan = this.plansEditor.find((p) => p.code === f.plan_code);
+                const mealsPerDay = f.meal_slot === "Lunch & Dinner" || f.meals_per_day === "2 Meal/Day" ? "2 Meal/Day" : "1 Meal/Day";
                 await axios.post("admin/meal-subscriptions", {
                     ...f,
-                    meals_per_day: f.meal_slot === "Lunch & Dinner" ? "2 Meal/Day" : "1 Meal/Day",
-                    is_trial: f.plan_code === "trial" ? 1 : 0,
+                    meals_per_day: mealsPerDay,
+                    is_trial: foundPlan ? (foundPlan.is_trial ? 1 : 0) : (f.plan_code === "trial" ? 1 : 0),
                 });
                 this.createSubModal.open = false;
-                this.flash("Subscriber created successfully.");
+                this.flash("Subscriber created with all 14 Google Form details.");
                 await this.refreshAll();
             } catch (e) {
                 this.flash(e.response?.data?.message || "Failed to create subscriber.", true);
@@ -2897,16 +3306,24 @@ export default {
             }
         },
         openOverrideModal(sub) {
+            this.inlineOptionAdd = { field: null, targetModal: null, value: "", saving: false };
+            this.inlinePlanAdd = { open: false, targetModal: null, name: "", days: 7, rate_per_meal: 220, saving: false };
+            const isTwoMeals = Number(sub.meals_per_day) === 2 || sub.meal_slot === "Lunch & Dinner";
             this.overrideModal = {
                 open: true,
                 sub,
                 form: {
                     is_trial: !!sub.is_trial,
                     plan_code: sub.plan_code || "trial",
+                    age: sub.health_profile?.age ?? "",
+                    gender: sub.health_profile?.gender || "MALE",
+                    height_weight_raw: sub.health_profile?.height_weight_raw || "",
                     meal_preference: sub.meal_preference || "Non-Veg",
-                    meal_slot: sub.meal_slot || "Lunch",
+                    meals_per_day: isTwoMeals ? "2 Meal/Day" : "1 Meal/Day",
+                    meal_slot: isTwoMeals ? "Lunch & Dinner" : (sub.meal_slot || "Lunch"),
+                    start_date: sub.start_date || new Date().toISOString().slice(0, 10),
                     delivery_address: sub.delivery_address || "",
-                    fitness_goal: sub.health_profile?.fitness_goal || "",
+                    fitness_goal: sub.health_profile?.fitness_goal || "Hitting my daily protein requirement",
                     allergies_avoid: sub.health_profile?.allergies_avoid || "None",
                     medical_conditions: sub.health_profile?.medical_conditions || "Nothing",
                     custom_lunch_cutoff: sub.custom_lunch_cutoff || "",
@@ -2917,6 +3334,28 @@ export default {
                     custom_price_per_meal: sub.custom_price_per_meal || "",
                 },
             };
+        },
+        serializePlansEditor() {
+            return (this.plansEditor || []).map((p) => ({
+                code: String(p.code || "custom").trim(),
+                name: String(p.name || "Custom Plan").trim(),
+                subtitle: p.subtitle || "",
+                badge: p.badge || "",
+                is_trial: !!p.is_trial,
+                enabled: p.enabled !== false,
+                days: Math.max(1, Number(p.days || 7)),
+                min_days: Math.max(1, Number(p.min_days || 1)),
+                max_days: Math.max(Number(p.min_days || 1), Number(p.max_days || 90)),
+                rate_per_meal: Number(p.rate_per_meal || 220),
+                veg_rate_per_meal: p.veg_rate_per_meal !== null && p.veg_rate_per_meal !== "" && p.veg_rate_per_meal !== undefined ? Number(p.veg_rate_per_meal) : null,
+                two_meal_discount_percent: Math.max(0, Math.min(50, Number(p.two_meal_discount_percent || 0))),
+                allowed_slots: p.allowed_slots || "all",
+                default_goal_type: p.default_goal_type || "",
+                features: String(p._featuresText || "")
+                    .split(",")
+                    .map((s) => s.trim())
+                    .filter(Boolean),
+            }));
         },
         async saveOverrides() {
             this.busy = true;
@@ -2980,27 +3419,8 @@ export default {
                         fd.append(k, this.settingsForm[k]);
                     }
                 });
-                const serializedPlans = (this.plansEditor || []).map((p) => ({
-                    code: String(p.code || "custom").trim(),
-                    name: String(p.name || "Custom Plan").trim(),
-                    subtitle: p.subtitle || "",
-                    badge: p.badge || "",
-                    is_trial: !!p.is_trial,
-                    enabled: p.enabled !== false,
-                    days: Math.max(1, Number(p.days || 7)),
-                    min_days: Math.max(1, Number(p.min_days || 1)),
-                    max_days: Math.max(Number(p.min_days || 1), Number(p.max_days || 90)),
-                    rate_per_meal: Number(p.rate_per_meal || 220),
-                    veg_rate_per_meal: p.veg_rate_per_meal !== null && p.veg_rate_per_meal !== "" && p.veg_rate_per_meal !== undefined ? Number(p.veg_rate_per_meal) : null,
-                    two_meal_discount_percent: Math.max(0, Math.min(50, Number(p.two_meal_discount_percent || 0))),
-                    allowed_slots: p.allowed_slots || "all",
-                    default_goal_type: p.default_goal_type || "",
-                    features: String(p._featuresText || "")
-                        .split(",")
-                        .map((s) => s.trim())
-                        .filter(Boolean),
-                }));
-                fd.append("custom_plans_json", JSON.stringify(serializedPlans));
+                fd.append("custom_plans_json", JSON.stringify(this.serializePlansEditor()));
+                fd.append("custom_options_json", JSON.stringify(this.formOptions));
                 if (this.qrFile) {
                     fd.append("upi_qr_image", this.qrFile);
                 }

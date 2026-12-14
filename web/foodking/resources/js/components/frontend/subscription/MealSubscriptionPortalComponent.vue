@@ -230,18 +230,13 @@
                             <div>
                                 <label class="block text-xs font-semibold mb-1">Gender *</label>
                                 <select v-model="form.gender" class="w-full border rounded-lg px-3 py-2">
-                                    <option value="MALE">MALE</option>
-                                    <option value="FEMALE">FEMALE</option>
-                                    <option value="PREFER NOT TO SAY">PREFER NOT TO SAY</option>
+                                    <option v-for="g in (settings.form_options?.genders || ['MALE', 'FEMALE', 'PREFER NOT TO SAY'])" :key="g" :value="g">{{ g }}</option>
                                 </select>
                             </div>
                             <div>
                                 <label class="block text-xs font-semibold mb-1">Fitness Goal *</label>
                                 <select v-model="form.fitness_goal" class="w-full border rounded-lg px-3 py-2">
-                                    <option value="Weight Loss">Weight Loss</option>
-                                    <option value="Hitting my daily protein requirement">Hitting my daily protein requirement</option>
-                                    <option value="Eating Healthy">Eating Healthy</option>
-                                    <option value="Gaining weight / Bulking">Gaining weight / Bulking</option>
+                                    <option v-for="fg in (settings.form_options?.fitness_goals || ['Weight Loss', 'Hitting my daily protein requirement', 'Eating Healthy', 'Gaining weight / Bulking'])" :key="fg" :value="fg">{{ fg }}</option>
                                 </select>
                             </div>
                             <div>
@@ -251,20 +246,13 @@
                             <div>
                                 <label class="block text-xs font-semibold mb-1">Meal Preference *</label>
                                 <select v-model="form.meal_preference" class="w-full border rounded-lg px-3 py-2">
-                                    <option value="Non-Veg">Non-Veg</option>
-                                    <option value="Veg">Veg</option>
-                                    <option value="Both">Both</option>
+                                    <option v-for="mp in (settings.form_options?.meal_preferences || ['Non-Veg', 'Veg', 'Both'])" :key="mp" :value="mp">{{ mp }}</option>
                                 </select>
                             </div>
                             <div>
                                 <label class="block text-xs font-semibold mb-1">Medical Conditions *</label>
                                 <select v-model="form.medical_conditions" class="w-full border rounded-lg px-3 py-2">
-                                    <option value="Nothing">Nothing</option>
-                                    <option value="Diabetes (Sugar)">Diabetes (Sugar)</option>
-                                    <option value="Thyroid Issues">Thyroid Issues</option>
-                                    <option value="Blood Pressure (High/Low)">Blood Pressure (High/Low)</option>
-                                    <option value="Lactose Intolerance / Milk Allergy">Lactose Intolerance / Milk Allergy</option>
-                                    <option value="Gastric / Acidity / Ulcer Problems">Gastric / Acidity / Ulcer Problems</option>
+                                    <option v-for="mc in (settings.form_options?.medical_conditions || ['Nothing', 'Diabetes (Sugar)', 'Thyroid Issues', 'Blood Pressure (High/Low)', 'Lactose Intolerance / Milk Allergy', 'Gastric / Acidity / Ulcer Problems'])" :key="mc" :value="mc">{{ mc }}</option>
                                 </select>
                             </div>
                             <div class="md:col-span-2">
@@ -564,29 +552,29 @@
 
                                                     <!-- Full Interactive Pie Chart + Nutrient Gaps + Macro Bars -->
                                                     <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 flex flex-col sm:flex-row items-center gap-3.5">
-                                                        <div class="flex flex-col items-center shrink-0 w-[112px]">
-                                                            <svg viewBox="0 0 120 120" class="w-[106px] h-[106px] overflow-visible">
+                                                        <div class="flex flex-col items-center shrink-0 w-[114px]">
+                                                            <svg viewBox="0 0 120 120" class="w-[106px] h-[106px]" @mouseleave="hoveredPortalDonut = null">
                                                                 <g v-for="seg in portalDonutSegments(d)" :key="seg.key"
-                                                                    class="cursor-pointer transition-all duration-200"
-                                                                    :style="{
-                                                                        transformOrigin: '60px 60px',
-                                                                        transform: hoveredPortalDonut && hoveredPortalDonut.deliveryId === d.id && hoveredPortalDonut.key === seg.key ? 'scale(1.07)' : 'scale(1)',
-                                                                        opacity: hoveredPortalDonut && hoveredPortalDonut.deliveryId === d.id && hoveredPortalDonut.key !== seg.key ? 0.45 : 1,
-                                                                    }"
-                                                                    @mouseenter="hoveredPortalDonut = { deliveryId: d.id, key: seg.key, label: seg.label, actual: seg.actual, target: seg.target, unit: seg.unit, color: seg.color }"
-                                                                    @mouseleave="hoveredPortalDonut = null">
-                                                                    <path :d="seg.bgPath" :fill="seg.trackColor" stroke="#ffffff" stroke-width="1.5" />
+                                                                    class="cursor-pointer transition-opacity duration-150"
+                                                                    :style="{ opacity: hoveredPortalDonut && hoveredPortalDonut.deliveryId === d.id && hoveredPortalDonut.key !== seg.key ? 0.42 : 1 }"
+                                                                    @mouseenter="hoveredPortalDonut = { deliveryId: d.id, key: seg.key, label: seg.label, actual: seg.actual, target: seg.target, unit: seg.unit, color: seg.color }">
+                                                                    <path :d="seg.bgPath" :fill="seg.trackColor" stroke="#ffffff"
+                                                                        :stroke-width="hoveredPortalDonut && hoveredPortalDonut.deliveryId === d.id && hoveredPortalDonut.key === seg.key ? 2 : 1.5" />
                                                                     <path :d="seg.fgPath" :fill="seg.color" />
                                                                 </g>
                                                             </svg>
-                                                            <div class="mt-1 text-center px-1.5 py-0.5 rounded-full bg-white border border-purple-100 text-[10px] font-extrabold leading-tight shadow-2xs min-w-[92px]">
+                                                            <div class="mt-1 h-[34px] w-full flex flex-col items-center justify-center overflow-hidden rounded-xl bg-white border border-purple-100 px-1.5 text-center leading-tight shadow-2xs">
                                                                 <template v-if="hoveredPortalDonut && hoveredPortalDonut.deliveryId === d.id">
-                                                                    <span :style="{ color: hoveredPortalDonut.color }">
-                                                                        {{ hoveredPortalDonut.label }}: {{ hoveredPortalDonut.actual }}/{{ hoveredPortalDonut.target }}{{ hoveredPortalDonut.unit }} ({{ portalTargetPct(hoveredPortalDonut.actual, hoveredPortalDonut.target) }}%)
+                                                                    <span class="text-[10px] font-extrabold truncate max-w-full" :style="{ color: hoveredPortalDonut.color }">
+                                                                        {{ hoveredPortalDonut.label }} • {{ hoveredPortalDonut.actual }}/{{ hoveredPortalDonut.target }}{{ hoveredPortalDonut.unit }}
+                                                                    </span>
+                                                                    <span class="text-[9px] font-bold text-[#6E7191]">
+                                                                        {{ portalTargetPct(hoveredPortalDonut.actual, hoveredPortalDonut.target) }}% of target
                                                                     </span>
                                                                 </template>
                                                                 <template v-else>
-                                                                    <span class="text-[#1A0B2E]">{{ d.calories_kcal || 0 }} kcal Total</span>
+                                                                    <span class="text-[11px] font-extrabold text-[#1A0B2E]">{{ d.calories_kcal || 0 }} kcal</span>
+                                                                    <span class="text-[9px] font-semibold text-[#6E7191]">Total Meal</span>
                                                                 </template>
                                                             </div>
                                                         </div>

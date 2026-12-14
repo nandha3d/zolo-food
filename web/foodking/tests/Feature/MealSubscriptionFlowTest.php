@@ -1127,4 +1127,72 @@ class MealSubscriptionFlowTest extends TestCase
         $customSub->assertStatus(201);
         $this->assertEquals(3600.0, (float) $customSub->json('data.total_amount'));
     }
+
+    public function test_custom_dropdown_options_and_all_14_google_form_fields_in_create_and_override(): void
+    {
+        $headers = ['x-api-key' => $this->apiKey];
+
+        // 1. Admin persists custom inline "+" options via subscription settings
+        $optRes = $this->actingAs($this->admin, 'sanctum')->postJson('/api/admin/meal-subscriptions/settings', [
+            'custom_options_json' => [
+                'fitness_goals'    => ['PCOS Management'],
+                'meal_preferences' => ['Eggetarian'],
+            ],
+        ], $headers);
+        $optRes->assertStatus(200);
+        $goals = $optRes->json('data.form_options.fitness_goals');
+        $prefs = $optRes->json('data.form_options.meal_preferences');
+        $this->assertContains('Weight Loss', $goals);
+        $this->assertContains('PCOS Management', $goals);
+        $this->assertContains('Eggetarian', $prefs);
+
+        // 2. Admin creates subscriber with all 14 Google Form fields
+        $createRes = $this->actingAs($this->admin, 'sanctum')->postJson('/api/admin/meal-subscriptions', [
+            'name'               => 'Anitha Murugan',
+            'phone'              => '9842299001',
+            'age'                => 29,
+            'gender'             => 'FEMALE',
+            'height_weight_raw'  => '162 cm / 64 kg',
+            'fitness_goal'       => 'PCOS Management',
+            'meal_preference'    => 'Eggetarian',
+            'allergies_avoid'    => 'No Peanuts, Gluten',
+            'medical_conditions' => 'Thyroid Issues',
+            'start_date'         => '2026-12-16',
+            'meals_per_day'      => '2 Meal/Day',
+            'duration_days'      => 14,
+            'meal_slot'          => 'Lunch & Dinner',
+            'delivery_address'   => '12B Sathy Road, Erode 638001',
+            'plan_code'          => 'biweekly_14d',
+            'activate_now'       => true,
+        ], $headers);
+        $createRes->assertStatus(201);
+        $subId = (int) $createRes->json('data.id');
+        $this->assertSame(29, (int) $createRes->json('data.health_profile.age'));
+        $this->assertSame('FEMALE', $createRes->json('data.health_profile.gender'));
+        $this->assertEquals(162.0, (float) $createRes->json('data.health_profile.height_cm'));
+        $this->assertEquals(64.0, (float) $createRes->json('data.health_profile.weight_kg'));
+        $this->assertSame('PCOS Management', $createRes->json('data.health_profile.fitness_goal'));
+        $this->assertSame('Thyroid Issues', $createRes->json('data.health_profile.medical_conditions'));
+        $this->assertSame(2, (int) $createRes->json('data.meals_per_day'));
+
+        // 3. Admin overrides all health + meal fields & normalizes '2 Meal/Day' string
+        $overrideRes = $this->actingAs($this->admin, 'sanctum')->putJson("/api/admin/meal-subscriptions/{$subId}/overrides", [
+            'age'                => 30,
+            'gender'             => 'PREFER NOT TO SAY',
+            'height_weight_raw'  => '164 cm / 60 kg',
+            'fitness_goal'       => 'Weight Loss',
+            'medical_conditions' => 'Diabetes (Sugar)',
+            'allergies_avoid'    => 'Seafood',
+            'meals_per_day'      => '2 Meal/Day',
+        ], $headers);
+        $overrideRes->assertStatus(200)
+            ->assertJsonPath('data.meals_per_day', 2)
+            ->assertJsonPath('data.health_profile.age', 30)
+            ->assertJsonPath('data.health_profile.gender', 'PREFER NOT TO SAY')
+            ->assertJsonPath('data.health_profile.fitness_goal', 'Weight Loss')
+            ->assertJsonPath('data.health_profile.medical_conditions', 'Diabetes (Sugar)')
+            ->assertJsonPath('data.health_profile.allergies_avoid', 'Seafood');
+        $this->assertEquals(164.0, (float) $overrideRes->json('data.health_profile.height_cm'));
+        $this->assertEquals(60.0, (float) $overrideRes->json('data.health_profile.weight_kg'));
+    }
 }

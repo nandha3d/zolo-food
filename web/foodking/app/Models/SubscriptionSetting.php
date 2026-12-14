@@ -32,6 +32,7 @@ class SubscriptionSetting extends Model
         'promo_code',
         'promo_discount_percent',
         'custom_plans_json',
+        'custom_options_json',
         'delivery_days_mask',
         'upi_id',
         'upi_qr_image_path',
@@ -52,9 +53,65 @@ class SubscriptionSetting extends Model
         'delivery_radius_km'     => 'integer',
         'promo_discount_percent' => 'integer',
         'custom_plans_json'      => 'array',
+        'custom_options_json'    => 'array',
     ];
 
-    protected $appends = ['upi_qr_url', 'plans_catalog'];
+    protected $appends = ['upi_qr_url', 'plans_catalog', 'form_options'];
+
+    public function getFormOptionsAttribute(): array
+    {
+        $defaults = [
+            'fitness_goals' => [
+                'Weight Loss',
+                'Hitting my daily protein requirement',
+                'Eating Healthy',
+                'Gaining weight / Bulking',
+            ],
+            'genders' => [
+                'MALE',
+                'FEMALE',
+                'PREFER NOT TO SAY',
+            ],
+            'meal_preferences' => [
+                'Non-Veg',
+                'Veg',
+                'Both',
+            ],
+            'medical_conditions' => [
+                'Nothing',
+                'Diabetes (Sugar)',
+                'Thyroid Issues',
+                'Blood Pressure (High/Low)',
+                'Lactose Intolerance / Milk Allergy',
+                'Gastric / Acidity / Ulcer Problems',
+            ],
+            'allergies' => [
+                'None',
+                'Nuts',
+                'Milk / Dairy',
+                'Gluten',
+                'Seafood',
+                'Eggs',
+                'Spicy Foods',
+            ],
+        ];
+
+        $saved = is_array($this->custom_options_json) ? $this->custom_options_json : [];
+        $merged = [];
+        foreach ($defaults as $key => $baseList) {
+            $combined = $baseList;
+            if (!empty($saved[$key]) && is_array($saved[$key])) {
+                foreach ($saved[$key] as $item) {
+                    $trimmed = trim((string) $item);
+                    if ($trimmed !== '' && !in_array($trimmed, $combined, true)) {
+                        $combined[] = $trimmed;
+                    }
+                }
+            }
+            $merged[$key] = array_values($combined);
+        }
+        return $merged;
+    }
 
     public function branch(): BelongsTo
     {
