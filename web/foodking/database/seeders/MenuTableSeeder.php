@@ -39,7 +39,7 @@ class MenuTableSeeder extends Seeder
 
             ],
             [
-                'name'       => 'Meal Subscriptions',
+                'name'       => 'Subscription Portal',
                 'language'   => 'meal_subscriptions',
                 'url'        => 'meal-subscriptions',
                 'icon'       => 'lab lab-reserve-line',
@@ -54,7 +54,7 @@ class MenuTableSeeder extends Seeder
                 'language'   => 'dining_tables',
                 'url'        => 'dining-tables',
                 'icon'       => 'lab lab-dining-table',
-                'priority'   => 100,
+                'priority'   => 999,
                 'status'     => 0,
                 'created_at' => now(),
                 'updated_at' => now()

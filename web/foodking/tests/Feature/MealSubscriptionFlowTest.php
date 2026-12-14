@@ -1195,4 +1195,47 @@ class MealSubscriptionFlowTest extends TestCase
         $this->assertEquals(164.0, (float) $overrideRes->json('data.health_profile.height_cm'));
         $this->assertEquals(60.0, (float) $overrideRes->json('data.health_profile.weight_kg'));
     }
+
+    public function test_public_form_onboarding_and_subscription_portal_menu_position(): void
+    {
+        $res = $this->withHeaders([
+            'x-api-key' => $this->apiKey,
+        ])->postJson('/api/frontend/meal-subscriptions/onboard', [
+            'lead_source'        => 'public_form',
+            'name'               => 'Priya Dharshini',
+            'phone'              => '9842299011',
+            'age'                => 26,
+            'gender'             => 'FEMALE',
+            'fitness_goal'       => 'Weight Loss',
+            'height_weight_raw'  => '162 cm / 64 kg',
+            'meal_preference'    => 'Veg',
+            'medical_conditions' => 'Nothing',
+            'allergies_avoid'    => 'Nuts',
+            'start_date'         => now()->addDay()->toDateString(),
+            'meals_per_day'      => '1 Meal/Day',
+            'duration_days'      => 7,
+            'meal_slot'          => 'Lunch',
+            'delivery_address'   => 'Perundurai Road, Erode 638011',
+            'payment_method'     => 'upi_qr',
+        ]);
+
+        $res->assertCreated()
+            ->assertJsonPath('status', true)
+            ->assertJsonPath('data.source', 'public_form')
+            ->assertJsonPath('data.meal_preference', 'Veg');
+
+        $this->seed(\Database\Seeders\MenuTableSeeder::class);
+
+        $this->assertDatabaseHas('menus', [
+            'url'      => 'meal-subscriptions',
+            'name'     => 'Subscription Portal',
+            'priority' => 15,
+            'status'   => 1,
+        ]);
+
+        $this->assertDatabaseHas('menus', [
+            'url'    => 'dining-tables',
+            'status' => 0,
+        ]);
+    }
 }

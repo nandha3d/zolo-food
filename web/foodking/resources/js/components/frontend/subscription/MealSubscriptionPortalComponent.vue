@@ -16,16 +16,22 @@
             <div class="flex flex-wrap items-center justify-between gap-4">
                 <div>
                     <span class="inline-block px-3 py-1 rounded-full text-xs font-bold bg-[#EDE9FE] text-[#5B21B6] mb-2">
-                        Fit Panther • We are your Health Partner
+                        Fit Panther • {{ isPublicForm ? 'Public Customer Details Form' : 'We are your Health Partner' }}
                     </span>
                     <h1 class="text-2xl md:text-3xl font-bold text-[#1A0B2E]">
-                        Healthy Meal Plans, Calculator &amp; Customer Portal
+                        {{ isPublicForm ? 'Customer Details & Meal Plan Onboarding Form' : 'Healthy Meal Plans, Calculator & Customer Portal' }}
                     </h1>
                     <p class="text-sm text-paragraph mt-1">
                         Lunch skip cutoff: <b>{{ settings.lunch_cutoff_time || "09:30:00" }}</b> • Dinner skip cutoff: <b>{{ settings.dinner_cutoff_time || "16:00:00" }}</b> • Radius: <b>{{ settings.delivery_radius_km || 20 }} km</b>
                     </p>
                 </div>
-                <div class="flex flex-wrap gap-2">
+                <div v-if="isPublicForm" class="flex flex-wrap gap-2">
+                    <router-link :to="{ name: 'frontend.mealPlans' }"
+                        class="px-4 py-2 rounded-full text-xs font-semibold bg-white text-[#5B21B6] border border-purple-200 hover:bg-purple-50 transition">
+                        Open Price Calculator &amp; Customer Portal →
+                    </router-link>
+                </div>
+                <div v-else class="flex flex-wrap gap-2">
                     <button v-for="t in portalTabs" :key="t.key" @click="tab = t.key"
                         :class="tab === t.key ? 'bg-[#5B21B6] text-white shadow-sm' : 'bg-white text-[#1A0B2E] border border-purple-200'"
                         class="px-4 py-2 rounded-full text-xs font-semibold transition">
@@ -39,10 +45,43 @@
                 {{ notice }}
             </div>
 
+            <div v-if="submittedLead" class="p-4 rounded-2xl bg-white border-2 border-emerald-300 shadow-xs flex flex-wrap items-center justify-between gap-4">
+                <div>
+                    <div class="text-xs font-bold uppercase text-emerald-700">Registration #{{ submittedLead.id }} Received</div>
+                    <div class="text-sm font-bold text-[#1A0B2E] mt-0.5">
+                        {{ submittedLead.plan_code }} • {{ submittedLead.meal_preference }} • {{ submittedLead.meal_slot }} • {{ submittedLead.duration_days }} Days (₹{{ Number(submittedLead.total_amount || 0).toLocaleString('en-IN') }})
+                    </div>
+                    <div class="text-xs text-paragraph mt-0.5">
+                        Starts: <b>{{ submittedLead.start_date }}</b> • Status: <b class="uppercase">{{ submittedLead.status }}</b>
+                    </div>
+                </div>
+                <router-link :to="{ name: 'frontend.mealPlans' }" class="px-4 py-2 rounded-full text-xs font-bold bg-[#5B21B6] text-white">
+                    Go to Customer Portal
+                </router-link>
+            </div>
+
             <!-- TAB 1: FITPANTHER INTERACTIVE PRICE CALCULATOR + ONBOARDING -->
-            <div v-if="tab === 'onboard'" class="space-y-8">
+            <div v-if="tab === 'onboard' || isPublicForm" class="space-y-8">
+                <!-- COMPACT PUBLIC FORM PLAN BAR WHEN ON /subscription-form -->
+                <div v-if="isPublicForm" class="rounded-2xl p-5 text-white shadow-md"
+                    style="background: linear-gradient(135deg, #2A0845 0%, #3B0764 55%, #43126B 100%);">
+                    <div class="flex flex-wrap items-center justify-between gap-4">
+                        <div class="flex flex-wrap gap-2">
+                            <button v-for="p in displayPlans" :key="p.code" type="button" @click="selectCalculatorPlan(p)"
+                                :class="selectedPlanCode === p.code ? 'bg-[#FACC15] text-[#1A0B2E] font-extrabold' : 'bg-white/10 text-white border border-purple-300/30 hover:bg-white/20'"
+                                class="px-3.5 py-2 rounded-xl text-xs transition">
+                                {{ p.name }} ({{ p.days }}d • ₹{{ p.rate_per_meal }}/meal)
+                            </button>
+                        </div>
+                        <div class="text-right">
+                            <div class="text-[11px] uppercase text-purple-200">Selected Total ({{ totalMealsCount }} Meals)</div>
+                            <div class="text-2xl font-extrabold text-[#FACC15]">₹{{ finalTotalAmount.toLocaleString('en-IN') }}</div>
+                        </div>
+                    </div>
+                </div>
+
                 <!-- INTERACTIVE FITPANTHER PRICE CALCULATOR -->
-                <div class="rounded-3xl p-6 md:p-8 text-white shadow-xl"
+                <div v-else class="rounded-3xl p-6 md:p-8 text-white shadow-xl"
                     style="background: linear-gradient(135deg, #2A0845 0%, #3B0764 55%, #43126B 100%);">
                     <div class="text-center max-w-2xl mx-auto mb-7">
                         <div class="text-[11px] font-bold tracking-[0.18em] text-[#FACC15] uppercase">
@@ -257,7 +296,18 @@
                             </div>
                             <div class="md:col-span-2">
                                 <label class="block text-xs font-semibold mb-1">Any Allergies &amp; Foods to Avoid *</label>
-                                <input v-model="form.allergies_avoid" required type="text" placeholder="e.g., nuts, milk, gluten, seafood, eggs, spicy foods (or None)" class="w-full border rounded-lg px-3 py-2" />
+                                <input v-model="form.allergies_avoid" list="portal-allergy-suggestions" required type="text" placeholder="e.g., nuts, milk, gluten, seafood, eggs, spicy foods (or None)" class="w-full border rounded-lg px-3 py-2" />
+                                <datalist id="portal-allergy-suggestions">
+                                    <option v-for="al in (settings.form_options?.allergies || ['None', 'Nuts', 'Milk / Dairy', 'Gluten', 'Seafood', 'Eggs', 'Spicy Foods'])" :key="al" :value="al" />
+                                </datalist>
+                                <div class="flex flex-wrap gap-1.5 mt-1.5">
+                                    <button v-for="al in (settings.form_options?.allergies || ['None', 'Nuts', 'Milk / Dairy', 'Gluten', 'Seafood', 'Eggs', 'Spicy Foods'])" :key="al" type="button"
+                                        @click="form.allergies_avoid = al"
+                                        :class="form.allergies_avoid === al ? 'bg-[#5B21B6] text-white border-[#5B21B6]' : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-purple-50'"
+                                        class="px-2 py-0.5 rounded-full border text-[11px] font-medium transition">
+                                        {{ al }}
+                                    </button>
+                                </div>
                             </div>
                             <div>
                                 <label class="block text-xs font-semibold mb-1">Starting Date *</label>
@@ -1031,6 +1081,7 @@ export default {
                 { num: 6, label: "Day 6 (Sat)" },
             ],
             mySubs: [],
+            submittedLead: null,
             proofFile: null,
             utrBySub: {},
             form: {
@@ -1057,6 +1108,9 @@ export default {
     computed: {
         logged() {
             return this.$store.getters.authStatus;
+        },
+        isPublicForm() {
+            return Boolean(this.$route?.meta?.publicFormMode);
         },
         sliderMin() {
             return Number(this.activePlan?.min_days || this.settings.slider_min_days || 1);
@@ -1270,7 +1324,17 @@ export default {
             };
         },
     },
+    watch: {
+        "$route.meta.publicFormMode"(val) {
+            if (val) {
+                this.tab = "onboard";
+            }
+        },
+    },
     mounted() {
+        if (this.isPublicForm) {
+            this.tab = "onboard";
+        }
         this.loadConfig();
         if (this.logged) {
             this.loadMySubscriptions();
@@ -1362,10 +1426,12 @@ export default {
                     if (v !== null && v !== undefined && v !== "") fd.append(k, v);
                 });
                 fd.append("plan_code", this.selectedPlanCode || "");
+                fd.append("lead_source", this.isPublicForm ? "public_form" : "customer_portal");
                 if (this.proofFile) {
                     fd.append("payment_proof", this.proofFile);
                 }
                 const res = await axios.post("frontend/meal-subscriptions/onboard", fd);
+                this.submittedLead = res.data?.data || null;
                 this.flash(
                     this.form.payment_method === "gateway"
                         ? "Subscription activated via Fit Panther gateway!"

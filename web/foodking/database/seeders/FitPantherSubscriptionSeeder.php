@@ -1001,7 +1001,7 @@ class FitPantherSubscriptionSeeder extends Seeder
         $menu = Menu::updateOrCreate(
             ['url' => 'meal-subscriptions'],
             [
-                'name'     => 'Meal Subscriptions',
+                'name'     => 'Subscription Portal',
                 'language' => 'meal_subscriptions',
                 'icon'     => 'lab lab-reserve-line',
                 'priority' => 15,

@@ -18,15 +18,15 @@
                     class="capitalize text-sm font-medium text-heading">
                     {{ $t('label.menu') }}
                 </router-link>
+                <router-link :to="{ name: 'frontend.mealPlans' }"
+                    :class="checkIsPathAndRoutePathSame('/meal-plans') || checkIsPathAndRoutePathSame('/subscription-form') ? 'text-primary' : ''"
+                    class="capitalize text-sm font-medium text-heading">
+                    Subscription Portal
+                </router-link>
                 <router-link :to="{ name: 'frontend.offers' }"
                     :class="checkIsPathAndRoutePathSame('/offers') ? 'text-primary' : ''"
                     class="capitalize text-sm font-medium text-heading">
                     {{ $t('label.offers') }}
-                </router-link>
-                <router-link :to="{ name: 'frontend.mealPlans' }"
-                    :class="checkIsPathAndRoutePathSame('/meal-plans') ? 'text-primary' : ''"
-                    class="capitalize text-sm font-medium text-heading">
-                    Meal Plans
                 </router-link>
             </nav>
 

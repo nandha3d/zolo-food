@@ -140,4 +140,18 @@ export default [
             auth: false,
         },
     },
+    {
+        path: "/subscription-form",
+        component: MealSubscriptionPortalComponent,
+        name: "frontend.subscriptionForm",
+        meta: {
+            isFrontend: true,
+            auth: false,
+            publicFormMode: true,
+        },
+    },
+    {
+        path: "/subscribe",
+        redirect: { name: "frontend.subscriptionForm" },
+    },
 ];

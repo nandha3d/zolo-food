@@ -60,7 +60,45 @@ export default {
             return this.$store.getters['frontendSetting/lists'];
         },
         menus: function () {
-            return this.$store.getters.authMenu;
+            const raw = Array.isArray(this.$store.getters.authMenu) ? this.$store.getters.authMenu : [];
+            const hidden = new Set(["dining-tables", "subscribers"]);
+            let subMenu = null;
+            const filtered = raw
+                .filter((m) => !hidden.has(m?.url))
+                .map((m) => {
+                    const copy = { ...m };
+                    if (Array.isArray(copy.children)) {
+                        copy.children = copy.children.filter((c) => !hidden.has(c?.url));
+                    }
+                    if (copy.url === "meal-subscriptions") {
+                        copy.name = "Subscription Portal";
+                        copy.language = "meal_subscriptions";
+                        copy.priority = 15;
+                        subMenu = copy;
+                    }
+                    return copy;
+                })
+                .filter((m) => m.url !== "meal-subscriptions");
+
+            const perms = this.$store.getters.authPermission || {};
+            if (!subMenu && (perms["meal-subscriptions"] || raw.length > 0)) {
+                subMenu = {
+                    id: 33,
+                    name: "Subscription Portal",
+                    language: "meal_subscriptions",
+                    url: "meal-subscriptions",
+                    icon: "lab lab-reserve-line",
+                    priority: 15,
+                    status: 1,
+                };
+            }
+
+            if (subMenu) {
+                const itemsIdx = filtered.findIndex((m) => m.url === "items");
+                const insertAt = itemsIdx >= 0 ? itemsIdx + 1 : 0;
+                filtered.splice(insertAt, 0, subMenu);
+            }
+            return filtered;
         },
         sidebar() {
             return this.$store.getters['globalState/lists'].topSidebar;

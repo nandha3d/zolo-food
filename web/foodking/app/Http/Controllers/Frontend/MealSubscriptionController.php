@@ -46,7 +46,8 @@ class MealSubscriptionController extends Controller
     public function onboard(Request $request): JsonResponse
     {
         try {
-            $sub = $this->service->ingestLead($request->all(), 'customer_portal', $request->user('sanctum'));
+            $source = $request->input('lead_source') === 'public_form' ? 'public_form' : 'customer_portal';
+            $sub = $this->service->ingestLead($request->all(), $source, $request->user('sanctum'));
 
             if ($request->hasFile('payment_proof') || $request->filled('utr_reference') || $request->input('payment_method') === 'gateway') {
                 $sub = $this->service->submitPaymentProof(

@@ -8,9 +8,9 @@
                         <i class="fa-solid fa-utensils text-lg"></i>
                     </div>
                     <div>
-                        <h2 class="text-xl font-extrabold text-heading">FitPanther Meal Subscriptions &amp; Kitchen Ops</h2>
+                        <h2 class="text-xl font-extrabold text-heading">FitPanther Subscription Portal &amp; Kitchen Ops</h2>
                         <p class="text-xs text-paragraph mt-0.5">
-                            Dual onboarding (Google Form Webhook + Customer Portal), per-slot cutoffs, trial overrides, and Admin UPI QR verification.
+                            Public Onboarding Form + Customer Portal (Google Form transition supported), per-slot cutoffs, trial overrides, and Admin UPI QR verification.
                         </p>
                     </div>
                 </div>
@@ -23,6 +23,16 @@
                         class="px-4 py-2 rounded-full text-xs font-bold text-white bg-emerald-500 hover:bg-emerald-600 shadow-xs transition">
                         + Add Subscriber / Trial
                     </button>
+                    <button type="button" @click="copyPublicLink(publicFormUrl, 'Public Subscription Form link')"
+                        class="px-3.5 py-2 rounded-full text-xs font-bold text-purple-800 bg-purple-50 border border-purple-200 hover:bg-purple-100 transition flex items-center gap-1.5">
+                        <i class="fa-regular fa-copy text-[11px]"></i>
+                        <span>Copy Public Form Link</span>
+                    </button>
+                    <a :href="publicFormUrl" target="_blank"
+                        class="px-3.5 py-2 rounded-full text-xs font-bold text-sky-700 bg-sky-50 border border-sky-200 hover:bg-sky-100 transition flex items-center gap-1.5">
+                        <i class="fa-solid fa-arrow-up-right-from-square text-[11px]"></i>
+                        <span>Open Public Form</span>
+                    </a>
                     <button @click="simulateGoogleFormLead" :disabled="busy"
                         class="px-3.5 py-2 rounded-full text-xs font-bold text-indigo-700 bg-indigo-50 border border-indigo-200 hover:bg-indigo-100 transition">
                         Simulate Lead
@@ -166,7 +176,7 @@
                                     {{ sub.delivery_address }}
                                 </div>
                                 <span class="inline-block mt-1 px-2 py-0.5 text-[10px] font-semibold rounded bg-slate-100 text-slate-700 uppercase">
-                                    {{ sub.source }}
+                                    {{ formatSourceLabel(sub.source) }}
                                 </span>
                                 <span v-if="sub.is_trial"
                                     class="inline-block mt-1 ml-1 px-2 py-0.5 text-[10px] font-semibold rounded bg-purple-100 text-purple-700">
@@ -543,9 +553,50 @@
                     </div>
                 </div>
 
-                <div class="p-3 rounded-lg bg-slate-50 border text-xs">
-                    <b>Google Form Webhook URL:</b>
-                    <code class="ml-2 text-primary select-all">https://food.animazon.in/api/webhooks/google-form-lead</code>
+                <div class="p-4 rounded-xl bg-purple-50/70 border border-purple-200 space-y-2.5 text-xs">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <div>
+                            <span class="px-2 py-0.5 rounded bg-[#5B21B6] text-white font-bold text-[10px] uppercase mr-2">Primary</span>
+                            <b>Public Customer Onboarding Form Link (Share Instead of Google Form):</b>
+                            <code class="ml-2 text-primary font-semibold select-all">{{ publicFormUrl }}</code>
+                        </div>
+                        <div class="flex gap-2">
+                            <button type="button" @click="copyPublicLink(publicFormUrl, 'Public Form link')"
+                                class="px-3 py-1 rounded-lg bg-white border border-purple-300 text-purple-800 font-bold hover:bg-purple-100">
+                                Copy Form Link
+                            </button>
+                            <a :href="publicFormUrl" target="_blank"
+                                class="px-3 py-1 rounded-lg bg-[#5B21B6] text-white font-bold hover:opacity-90">
+                                Open Form
+                            </a>
+                        </div>
+                    </div>
+                    <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-purple-200/70">
+                        <div>
+                            <b>Full Customer Subscription Portal Link:</b>
+                            <code class="ml-2 text-primary select-all">{{ portalUrl }}</code>
+                        </div>
+                        <div class="flex gap-2">
+                            <button type="button" @click="copyPublicLink(portalUrl, 'Subscription Portal link')"
+                                class="px-3 py-1 rounded-lg bg-white border border-purple-200 text-heading font-semibold hover:bg-slate-50">
+                                Copy Portal Link
+                            </button>
+                            <a :href="portalUrl" target="_blank"
+                                class="px-3 py-1 rounded-lg bg-white border border-purple-200 text-primary font-semibold hover:bg-purple-50">
+                                Open Portal
+                            </a>
+                        </div>
+                    </div>
+                    <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-purple-200/70 text-slate-600">
+                        <div>
+                            <b>Google Form Webhook URL (Kept Active During Changeover):</b>
+                            <code class="ml-2 text-slate-800 select-all">{{ googleWebhookUrl }}</code>
+                        </div>
+                        <button type="button" @click="copyPublicLink(googleWebhookUrl, 'Google Form webhook URL')"
+                            class="px-3 py-1 rounded-lg bg-white border border-slate-200 text-slate-700 font-semibold hover:bg-slate-100">
+                            Copy Webhook
+                        </button>
+                    </div>
                 </div>
                 <div>
                     <button type="submit" :disabled="busy" class="db-btn py-2.5 px-6 text-white bg-primary rounded-lg">
@@ -2200,6 +2251,21 @@ export default {
                 return true;
             });
         },
+        siteOrigin() {
+            if (typeof window !== "undefined" && window.location?.origin) {
+                return window.location.origin;
+            }
+            return "https://food.animazon.in";
+        },
+        publicFormUrl() {
+            return `${this.siteOrigin}/subscription-form`;
+        },
+        portalUrl() {
+            return `${this.siteOrigin}/meal-plans`;
+        },
+        googleWebhookUrl() {
+            return `${this.siteOrigin}/api/webhooks/google-form-lead`;
+        },
     },
     mounted() {
         this.refreshAll();
@@ -2208,6 +2274,29 @@ export default {
         flash(msg, isError = false) {
             this.notice = msg;
             this.noticeError = isError;
+        },
+        formatSourceLabel(src) {
+            if (src === "public_form") return "Public Form";
+            if (src === "google_form") return "Google Form";
+            if (src === "customer_portal") return "Customer Portal";
+            return String(src || "admin").replace(/_/g, " ");
+        },
+        async copyPublicLink(url, label) {
+            try {
+                if (navigator?.clipboard?.writeText) {
+                    await navigator.clipboard.writeText(url);
+                } else {
+                    const el = document.createElement("textarea");
+                    el.value = url;
+                    document.body.appendChild(el);
+                    el.select();
+                    document.execCommand("copy");
+                    document.body.removeChild(el);
+                }
+                this.flash(`Copied ${label}: ${url}`);
+            } catch {
+                this.flash(`Share link: ${url}`);
+            }
         },
         hasAlert(sub) {
             const a = (sub.health_profile?.allergies_avoid || "").trim().toLowerCase();
