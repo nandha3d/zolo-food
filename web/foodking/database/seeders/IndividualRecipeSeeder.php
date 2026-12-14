@@ -320,9 +320,97 @@ class IndividualRecipeSeeder extends Seeder
         // Ensure all rotating_menu_schedules rows have default target_nutrition when null
         RotatingMenuSchedule::whereNull('target_nutrition')->get()->each(function (RotatingMenuSchedule $rm) use ($service) {
             $rm->update([
-                'target_nutrition' => $service->defaultTargetNutrition((string) $rm->meal_slot, (string) $rm->meal_preference),
+                'target_nutrition' => $service->defaultTargetNutrition((string) $rm->meal_slot, (string) $rm->meal_preference, (string) ($rm->goal_type ?: 'high_protein')),
             ]);
         });
+
+        // Seed 4-Week Goal Templates (weight_loss, weight_gain, eating_healthy) cloned & portion-tuned from base high_protein schedule
+        $baseSchedules = RotatingMenuSchedule::where('goal_type', 'high_protein')->get();
+        if ($baseSchedules->isNotEmpty()) {
+            $eggItem = Item::where('slug', 'recipe-boiled-eggs-2-pcs')->first();
+            $sideSalad = $fallbackSide;
+            $baseVeg = $fallbackVeggie;
+
+            foreach (['weight_loss', 'weight_gain', 'eating_healthy'] as $goalType) {
+                $existingKeys = RotatingMenuSchedule::where('goal_type', $goalType)
+                    ->get(['week_number', 'day_of_week', 'meal_slot', 'meal_preference'])
+                    ->mapWithKeys(fn ($r) => ["{$r->week_number}-{$r->day_of_week}-{$r->meal_slot}-{$r->meal_preference}" => true]);
+
+                foreach ($baseSchedules as $baseRow) {
+                    $key = "{$baseRow->week_number}-{$baseRow->day_of_week}-{$baseRow->meal_slot}-{$baseRow->meal_preference}";
+                    if ($existingKeys->has($key)) {
+                        continue;
+                    }
+
+                    $entries = [];
+                    $baseItems = is_array($baseRow->recipe_items) ? $baseRow->recipe_items : [];
+                    foreach ($baseItems as $bi) {
+                        $id = (int) ($bi['item_id'] ?? 0);
+                        if ($id <= 0) {
+                            continue;
+                        }
+                        $role = (string) ($bi['recipe_role'] ?? 'side');
+                        $qty = (float) ($bi['qty'] ?? 1);
+
+                        if ($goalType === 'weight_loss') {
+                            if ($role === 'base') {
+                                if (strcasecmp((string) $baseRow->meal_slot, 'Dinner') === 0) {
+                                    continue; // Skip carb base at dinner for calorie deficit
+                                }
+                                $qty = 0.6;
+                            } elseif ($role === 'veggie' || $role === 'side') {
+                                $qty = 1.5;
+                            }
+                        } elseif ($goalType === 'weight_gain') {
+                            if ($role === 'protein' || $role === 'base') {
+                                $qty = 1.5;
+                            }
+                        } elseif ($goalType === 'eating_healthy') {
+                            if ($role === 'veggie') {
+                                $qty = 1.4;
+                            } elseif ($role === 'base') {
+                                $qty = 0.85;
+                            }
+                        }
+                        $entries[] = ['item_id' => $id, 'qty' => $qty];
+                    }
+
+                    if ($goalType === 'weight_loss' && $baseVeg && !collect($entries)->contains('item_id', $baseVeg->id)) {
+                        $entries[] = ['item_id' => $baseVeg->id, 'qty' => 1];
+                    }
+                    if ($goalType === 'weight_gain' && $baseRow->meal_preference === 'Non-Veg' && $eggItem && !collect($entries)->contains('item_id', $eggItem->id)) {
+                        $entries[] = ['item_id' => $eggItem->id, 'qty' => 1];
+                    }
+                    if ($goalType === 'eating_healthy' && $sideSalad && !collect($entries)->contains('item_id', $sideSalad->id)) {
+                        $entries[] = ['item_id' => $sideSalad->id, 'qty' => 1];
+                    }
+
+                    $composed = $service->composeMealFromRecipes($entries);
+                    if (empty($composed['recipe_items'])) {
+                        continue;
+                    }
+
+                    RotatingMenuSchedule::create([
+                        'week_number'      => $baseRow->week_number,
+                        'day_of_week'      => $baseRow->day_of_week,
+                        'meal_slot'        => $baseRow->meal_slot,
+                        'meal_preference'  => $baseRow->meal_preference,
+                        'goal_type'        => $goalType,
+                        'item_id'          => $composed['recipe_items'][0]['item_id'] ?? $baseRow->item_id,
+                        'meal_name'        => $composed['meal_name'],
+                        'recipe_items'     => $composed['recipe_items'],
+                        'calories_kcal'    => $composed['calories_kcal'],
+                        'protein_g'        => $composed['protein_g'],
+                        'carbs_g'          => $composed['carbs_g'],
+                        'fat_g'            => $composed['fat_g'],
+                        'fiber_g'          => $composed['fiber_g'],
+                        'micronutrients'   => $composed['micronutrients'],
+                        'target_nutrition' => $service->defaultTargetNutrition((string) $baseRow->meal_slot, (string) $baseRow->meal_preference, $goalType),
+                        'status'           => Status::ACTIVE,
+                    ]);
+                }
+            }
+        }
 
         // Backfill subscription_daily_deliveries missing recipe_items or target_nutrition
         SubscriptionDailyDelivery::where(function ($q) {

@@ -336,121 +336,147 @@
                 </button>
             </div>
             <form @submit.prevent="saveSettings" class="space-y-6">
-                <!-- 1. CUSTOM PLAN CARDS EDITOR (AT TOP FOR IMMEDIATE ACCESS) -->
+                <!-- 1. PLAN-WISE CONFIGURATOR: RATES, VEGGIE/NON-VEG PRICING, SLIDER BOUNDS & RULES PER PLAN -->
                 <div class="p-4 rounded-xl border-2 border-purple-200 bg-white space-y-3">
                     <div class="flex flex-wrap items-center justify-between gap-2">
                         <div>
                             <div class="text-xs font-bold uppercase tracking-wider text-primary">
-                                1. Subscription Plan Formats (Create / Edit / Enable / Delete)
+                                1. Plan-Wise Rate Calculator, Slider Bounds &amp; Rules Configurator
                             </div>
-                            <p class="text-[11px] text-paragraph">Each enabled plan appears as a selectable tier card in the Web &amp; Mobile Price Calculator.</p>
+                            <p class="text-[11px] text-paragraph">Configure Non-Veg/Veg ₹/meal rates, 2-meal combo discount %, slider min/max days, allowed slots &amp; goal template per plan.</p>
                         </div>
                         <button type="button" @click="addCustomPlan" class="px-3.5 py-2 rounded-lg bg-primary text-white text-xs font-bold">
                             + Add New Plan Card
                         </button>
                     </div>
-                    <div class="space-y-2">
+                    <div class="space-y-3">
                         <div v-for="(plan, idx) in plansEditor" :key="idx"
-                            class="grid grid-cols-1 md:grid-cols-12 gap-2 p-3 rounded-lg bg-slate-50 border items-center text-xs">
-                            <div class="md:col-span-2">
-                                <label class="block text-[10px] font-bold text-paragraph">Plan Code</label>
-                                <input v-model="plan.code" type="text" class="db-field-control bg-white h-8 text-xs" />
+                            class="p-3.5 rounded-2xl bg-purple-50/40 border border-purple-200 space-y-2.5 text-xs">
+                            <!-- Row 1: Identity & Status -->
+                            <div class="grid grid-cols-1 sm:grid-cols-12 gap-2 items-center">
+                                <div class="sm:col-span-2">
+                                    <label class="block text-[10px] font-bold text-paragraph">Plan Code</label>
+                                    <input v-model="plan.code" type="text" class="db-field-control bg-white h-8 text-xs font-mono" />
+                                </div>
+                                <div class="sm:col-span-3">
+                                    <label class="block text-[10px] font-bold text-paragraph">Plan Title</label>
+                                    <input v-model="plan.name" type="text" class="db-field-control bg-white h-8 text-xs font-bold" />
+                                </div>
+                                <div class="sm:col-span-2">
+                                    <label class="block text-[10px] font-bold text-paragraph">Badge Tag</label>
+                                    <input v-model="plan.badge" type="text" placeholder="Popular" class="db-field-control bg-white h-8 text-xs" />
+                                </div>
+                                <div class="sm:col-span-2">
+                                    <label class="block text-[10px] font-bold text-paragraph">Goal Template</label>
+                                    <select v-model="plan.default_goal_type" class="db-field-control bg-white h-8 text-xs">
+                                        <option value="">Any Goal</option>
+                                        <option v-for="gt in goalTemplates" :key="gt.key" :value="gt.key">{{ gt.label }}</option>
+                                    </select>
+                                </div>
+                                <div class="sm:col-span-3 flex flex-wrap items-center justify-end gap-2 pt-3">
+                                    <label class="flex items-center gap-1 font-semibold cursor-pointer">
+                                        <input type="checkbox" v-model="plan.is_trial" />
+                                        Trial
+                                    </label>
+                                    <label class="flex items-center gap-1 font-semibold cursor-pointer">
+                                        <input type="checkbox" v-model="plan.enabled" />
+                                        Active
+                                    </label>
+                                    <button type="button" @click="duplicateCustomPlan(plan)" title="Duplicate plan"
+                                        class="px-2 py-1 rounded bg-white border border-purple-200 text-primary font-bold">
+                                        Clone
+                                    </button>
+                                    <button type="button" @click="removeCustomPlan(idx)" class="px-2 py-1 rounded bg-red-50 text-red-700 font-bold">✕</button>
+                                </div>
                             </div>
-                            <div class="md:col-span-2">
-                                <label class="block text-[10px] font-bold text-paragraph">Plan Title</label>
-                                <input v-model="plan.name" type="text" class="db-field-control bg-white h-8 text-xs" />
+
+                            <!-- Row 2: Plan-Wise Rates & Days Slider Bounds -->
+                            <div class="grid grid-cols-2 sm:grid-cols-6 gap-2 p-2.5 rounded-xl bg-white border border-purple-100">
+                                <div>
+                                    <label class="block text-[10px] font-bold text-primary">Non-Veg ₹/Meal</label>
+                                    <input v-model.number="plan.rate_per_meal" type="number" step="1" min="1" class="db-field-control h-8 text-xs font-bold" />
+                                </div>
+                                <div>
+                                    <label class="block text-[10px] font-bold text-emerald-700">Veg ₹/Meal</label>
+                                    <input v-model.number="plan.veg_rate_per_meal" type="number" step="1" min="1" placeholder="Same" class="db-field-control h-8 text-xs font-bold" />
+                                </div>
+                                <div>
+                                    <label class="block text-[10px] font-bold text-indigo-700">2-Meal Disc %</label>
+                                    <input v-model.number="plan.two_meal_discount_percent" type="number" step="1" min="0" max="50" class="db-field-control h-8 text-xs font-bold" />
+                                </div>
+                                <div>
+                                    <label class="block text-[10px] font-bold text-heading">Default Days</label>
+                                    <input v-model.number="plan.days" type="number" min="1" max="180" class="db-field-control h-8 text-xs font-bold" />
+                                </div>
+                                <div>
+                                    <label class="block text-[10px] font-bold text-heading">Slider Min Days</label>
+                                    <input v-model.number="plan.min_days" type="number" min="1" max="180" class="db-field-control h-8 text-xs font-bold" />
+                                </div>
+                                <div>
+                                    <label class="block text-[10px] font-bold text-heading">Slider Max Days</label>
+                                    <input v-model.number="plan.max_days" type="number" min="1" max="365" class="db-field-control h-8 text-xs font-bold" />
+                                </div>
                             </div>
-                            <div class="md:col-span-1">
-                                <label class="block text-[10px] font-bold text-paragraph">Days</label>
-                                <input v-model.number="plan.days" type="number" min="1" class="db-field-control bg-white h-8 text-xs" />
-                            </div>
-                            <div class="md:col-span-2">
-                                <label class="block text-[10px] font-bold text-paragraph">Rate ₹/Meal</label>
-                                <input v-model.number="plan.rate_per_meal" type="number" step="1" class="db-field-control bg-white h-8 text-xs" />
-                            </div>
-                            <div class="md:col-span-2">
-                                <label class="block text-[10px] font-bold text-paragraph">Badge</label>
-                                <input v-model="plan.badge" type="text" placeholder="Popular" class="db-field-control bg-white h-8 text-xs" />
-                            </div>
-                            <div class="md:col-span-3 flex items-center justify-end gap-2 pt-3">
-                                <label class="flex items-center gap-1 font-semibold cursor-pointer">
-                                    <input type="checkbox" v-model="plan.is_trial" />
-                                    Trial
-                                </label>
-                                <label class="flex items-center gap-1 font-semibold cursor-pointer">
-                                    <input type="checkbox" v-model="plan.enabled" />
-                                    Active
-                                </label>
-                                <button type="button" @click="removeCustomPlan(idx)" class="px-2 py-1 rounded bg-red-50 text-red-700 font-bold">✕</button>
-                            </div>
-                            <div class="md:col-span-12">
-                                <input v-model="plan.subtitle" type="text" placeholder="Plan subtitle / benefit summary" class="db-field-control bg-white h-8 text-xs" />
+
+                            <!-- Row 3: Allowed Slots, Subtitle & Features -->
+                            <div class="grid grid-cols-1 sm:grid-cols-12 gap-2">
+                                <div class="sm:col-span-3">
+                                    <label class="block text-[10px] font-bold text-paragraph">Allowed Slots</label>
+                                    <select v-model="plan.allowed_slots" class="db-field-control bg-white h-8 text-xs">
+                                        <option value="all">Lunch, Dinner or Both</option>
+                                        <option value="lunch_only">Lunch Only</option>
+                                        <option value="dinner_only">Dinner Only</option>
+                                        <option value="both_required">2 Meals/Day Mandatory</option>
+                                    </select>
+                                </div>
+                                <div class="sm:col-span-4">
+                                    <label class="block text-[10px] font-bold text-paragraph">Subtitle</label>
+                                    <input v-model="plan.subtitle" type="text" placeholder="Plan benefit headline" class="db-field-control bg-white h-8 text-xs" />
+                                </div>
+                                <div class="sm:col-span-5">
+                                    <label class="block text-[10px] font-bold text-paragraph">Included Highlights (comma separated)</label>
+                                    <input v-model="plan._featuresText" type="text" placeholder="Chilled delivery, Flexible skip, Macro tracked" class="db-field-control bg-white h-8 text-xs" />
+                                </div>
                             </div>
                         </div>
                     </div>
                 </div>
 
-                <!-- 2. CALCULATOR PRICING & SLIDER BOUNDS -->
-                <div class="p-4 rounded-xl bg-purple-50/60 border border-purple-200 space-y-4">
-                    <div class="text-xs font-bold uppercase tracking-wider text-primary">
-                        2. Price Calculator Rates &amp; Days Slider Bounds
-                    </div>
-                    <div class="grid grid-cols-2 md:grid-cols-6 gap-3">
-                        <div>
-                            <label class="db-field-title">Trial Rate (₹/meal)</label>
-                            <input v-model="settingsForm.trial_rate_per_meal" type="number" step="1" class="db-field-control bg-white" />
-                        </div>
-                        <div>
-                            <label class="db-field-title">Weekly Rate (₹/meal)</label>
-                            <input v-model="settingsForm.weekly_rate_per_meal" type="number" step="1" class="db-field-control bg-white" />
-                        </div>
-                        <div>
-                            <label class="db-field-title">Biweekly Rate (₹/meal)</label>
-                            <input v-model="settingsForm.biweekly_rate_per_meal" type="number" step="1" class="db-field-control bg-white" />
-                        </div>
-                        <div>
-                            <label class="db-field-title">Monthly Rate (₹/meal)</label>
-                            <input v-model="settingsForm.monthly_rate_per_meal" type="number" step="1" class="db-field-control bg-white" />
-                        </div>
-                        <div>
-                            <label class="db-field-title">Slider Min Days</label>
-                            <input v-model="settingsForm.slider_min_days" type="number" min="1" max="30" class="db-field-control bg-white" />
-                        </div>
-                        <div>
-                            <label class="db-field-title">Slider Max Days</label>
-                            <input v-model="settingsForm.slider_max_days" type="number" min="7" max="180" class="db-field-control bg-white" />
-                        </div>
-                    </div>
-                </div>
-
-                <!-- 3. CUTOFFS & TRIAL DEFAULTS -->
-                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <!-- 2. CUTOFFS, DELIVERY WINDOWS & FALLBACK DEFAULTS -->
+                <div class="grid grid-cols-1 md:grid-cols-4 gap-3 p-4 rounded-xl bg-slate-50 border">
                     <div>
-                        <label class="db-field-title">Lunch Morning Cutoff (e.g., 09:30)</label>
-                        <input v-model="settingsForm.lunch_cutoff_time" type="time" step="1" class="db-field-control" />
+                        <label class="db-field-title">Lunch Morning Cutoff</label>
+                        <input v-model="settingsForm.lunch_cutoff_time" type="time" step="1" class="db-field-control bg-white" />
                     </div>
                     <div>
-                        <label class="db-field-title">Dinner Cutoff (e.g., 16:00)</label>
-                        <input v-model="settingsForm.dinner_cutoff_time" type="time" step="1" class="db-field-control" />
+                        <label class="db-field-title">Dinner Cutoff</label>
+                        <input v-model="settingsForm.dinner_cutoff_time" type="time" step="1" class="db-field-control bg-white" />
                     </div>
                     <div>
                         <label class="db-field-title">Delivery Days (1=Mon..7=Sun)</label>
-                        <input v-model="settingsForm.delivery_days_mask" type="text" class="db-field-control" placeholder="1,2,3,4,5,6,7" />
+                        <input v-model="settingsForm.delivery_days_mask" type="text" class="db-field-control bg-white" placeholder="1,2,3,4,5,6,7" />
+                    </div>
+                    <div>
+                        <label class="db-field-title">Global Fallback Slider Min / Max</label>
+                        <div class="flex gap-2">
+                            <input v-model.number="settingsForm.slider_min_days" type="number" min="1" class="db-field-control bg-white" placeholder="Min" />
+                            <input v-model.number="settingsForm.slider_max_days" type="number" min="7" class="db-field-control bg-white" placeholder="Max" />
+                        </div>
                     </div>
                     <div>
                         <label class="db-field-title">Lunch Delivery Window</label>
-                        <input v-model="settingsForm.lunch_delivery_window" type="text" class="db-field-control" />
+                        <input v-model="settingsForm.lunch_delivery_window" type="text" class="db-field-control bg-white" />
                     </div>
                     <div>
                         <label class="db-field-title">Dinner Delivery Window</label>
-                        <input v-model="settingsForm.dinner_delivery_window" type="text" class="db-field-control" />
+                        <input v-model="settingsForm.dinner_delivery_window" type="text" class="db-field-control bg-white" />
                     </div>
-                    <div>
-                        <label class="db-field-title">Default Trial Days / Meals / Price (₹)</label>
+                    <div class="md:col-span-2">
+                        <label class="db-field-title">Webhook Fallback Trial Days / Meals / Price (₹)</label>
                         <div class="flex gap-2">
-                            <input v-model="settingsForm.default_trial_days" type="number" class="db-field-control" placeholder="Days" />
-                            <input v-model="settingsForm.default_trial_meals" type="number" class="db-field-control" placeholder="Meals" />
-                            <input v-model="settingsForm.default_trial_price" type="number" class="db-field-control" placeholder="Price" />
+                            <input v-model="settingsForm.default_trial_days" type="number" class="db-field-control bg-white" placeholder="Days" />
+                            <input v-model="settingsForm.default_trial_meals" type="number" class="db-field-control bg-white" placeholder="Meals" />
+                            <input v-model="settingsForm.default_trial_price" type="number" class="db-field-control bg-white" placeholder="Price" />
                         </div>
                     </div>
                 </div>
@@ -561,6 +587,15 @@
                             + Add Item / Recipe (Walk-In &amp; Planner)
                         </button>
                     </div>
+                    <!-- 4-Week Goal Template Selector -->
+                    <div class="flex flex-wrap items-center gap-1.5 pt-1">
+                        <span class="text-[11px] font-extrabold uppercase tracking-wider text-[#5B21B6] mr-1">Goal Template:</span>
+                        <button v-for="gt in goalTemplates" :key="gt.key" type="button" @click="menuBoardGoal = gt.key"
+                            :class="menuBoardGoal === gt.key ? 'bg-indigo-600 text-white border-indigo-600 shadow-xs' : 'bg-white text-heading border-purple-200 hover:bg-purple-50'"
+                            class="px-3 py-1 rounded-full border text-[11px] font-bold transition">
+                            {{ gt.label }}
+                        </button>
+                    </div>
                 </div>
             </div>
 
@@ -669,72 +704,88 @@
                                         </button>
                                     </div>
 
-                                    <!-- Main Body: Larger Aligned Interactive Hover Donut Left + 7-Col Square Cards Right -->
+                                    <!-- Main Body: Full Pie Chart + Macro Bars + Auto-Hide Micros Column Left + 7-Col Square Cards Right -->
                                     <div class="flex flex-col lg:flex-row gap-3.5 items-stretch">
-                                        <!-- LEFT: ALIGNED INTERACTIVE HOVER DONUT RING + NUTRITION TARGETS -->
-                                        <div class="w-full lg:w-[300px] shrink-0 rounded-2xl bg-slate-50/90 border border-slate-200/80 p-3 flex items-center gap-3.5">
-                                            <div class="relative w-[118px] h-[118px] shrink-0">
-                                                <svg viewBox="0 0 120 120" class="w-full h-full -rotate-90 overflow-visible">
-                                                    <circle v-for="seg in svgDonutSegments(findWeekSlotItem(day.num, slot, menuBoardPref), slot, menuBoardPref)"
-                                                        :key="`bg-${seg.key}`"
-                                                        cx="60" cy="60" r="46" fill="none"
-                                                        :stroke="seg.trackColor" stroke-width="12" stroke-linecap="round"
-                                                        :stroke-dasharray="`${seg.trackDash} 289.03`"
-                                                        :stroke-dashoffset="seg.offset"
-                                                        class="cursor-pointer transition-opacity duration-150"
-                                                        :style="{ opacity: hoveredDonut && hoveredDonut.boxKey === `w-${day.num}-${slot}` && hoveredDonut.key !== seg.key ? 0.45 : 1 }"
-                                                        @mouseenter="hoveredDonut = { boxKey: `w-${day.num}-${slot}`, key: seg.key, label: seg.label, actual: seg.actual, target: seg.target, unit: seg.unit, color: seg.color }"
-                                                        @mouseleave="hoveredDonut = null" />
-                                                    <circle v-for="seg in svgDonutSegments(findWeekSlotItem(day.num, slot, menuBoardPref), slot, menuBoardPref)"
+                                        <!-- LEFT: FULL PIE CHART + PROGRESS BARS + EXPANDABLE MICROS COLUMN -->
+                                        <div :class="shouldShowMicros(`w-${day.num}-${slot}`, (findWeekSlotItem(day.num, slot, menuBoardPref).recipe_items || []).length) ? 'w-full lg:w-[400px]' : 'w-full lg:w-[290px]'"
+                                            class="shrink-0 rounded-2xl bg-slate-50/90 border border-slate-200/80 p-3 flex items-center gap-3 transition-all duration-200">
+                                            <div class="flex flex-col items-center shrink-0 w-[116px]">
+                                                <svg viewBox="0 0 120 120" class="w-[112px] h-[112px] overflow-visible">
+                                                    <g v-for="seg in svgPieWedges(findWeekSlotItem(day.num, slot, menuBoardPref), slot, menuBoardPref, menuBoardGoal)"
                                                         :key="seg.key"
-                                                        cx="60" cy="60" r="46" fill="none"
-                                                        :stroke="seg.color"
-                                                        :stroke-width="hoveredDonut && hoveredDonut.boxKey === `w-${day.num}-${slot}` && hoveredDonut.key === seg.key ? 15 : 12"
-                                                        stroke-linecap="round"
-                                                        :stroke-dasharray="`${seg.dash} 289.03`"
-                                                        :stroke-dashoffset="seg.offset"
                                                         class="cursor-pointer transition-all duration-200"
-                                                        :style="{ opacity: hoveredDonut && hoveredDonut.boxKey === `w-${day.num}-${slot}` && hoveredDonut.key !== seg.key ? 0.35 : 1 }"
+                                                        :style="{
+                                                            transformOrigin: '60px 60px',
+                                                            transform: hoveredDonut && hoveredDonut.boxKey === `w-${day.num}-${slot}` && hoveredDonut.key === seg.key ? 'scale(1.07)' : 'scale(1)',
+                                                            opacity: hoveredDonut && hoveredDonut.boxKey === `w-${day.num}-${slot}` && hoveredDonut.key !== seg.key ? 0.45 : 1,
+                                                        }"
                                                         @mouseenter="hoveredDonut = { boxKey: `w-${day.num}-${slot}`, key: seg.key, label: seg.label, actual: seg.actual, target: seg.target, unit: seg.unit, color: seg.color }"
-                                                        @mouseleave="hoveredDonut = null" />
+                                                        @mouseleave="hoveredDonut = null">
+                                                        <path :d="seg.bgPath" :fill="seg.trackColor" stroke="#ffffff" stroke-width="1.5" />
+                                                        <path :d="seg.fgPath" :fill="seg.color" />
+                                                    </g>
                                                 </svg>
-                                                <div class="absolute inset-0 flex flex-col items-center justify-center text-center pointer-events-none px-1">
+                                                <div class="mt-1 text-center px-1.5 py-0.5 rounded-full bg-white border border-purple-100 text-[10px] font-extrabold leading-tight shadow-2xs min-w-[96px]">
                                                     <template v-if="hoveredDonut && hoveredDonut.boxKey === `w-${day.num}-${slot}`">
-                                                        <span class="text-sm font-extrabold leading-none" :style="{ color: hoveredDonut.color }">
-                                                            {{ hoveredDonut.actual }}/{{ hoveredDonut.target }}{{ hoveredDonut.unit }}
-                                                        </span>
-                                                        <span class="text-[9.5px] font-bold text-heading mt-0.5">
-                                                            {{ hoveredDonut.label }} • {{ targetPct(hoveredDonut.actual, hoveredDonut.target) }}%
+                                                        <span :style="{ color: hoveredDonut.color }">
+                                                            {{ hoveredDonut.label }}: {{ hoveredDonut.actual }}/{{ hoveredDonut.target }}{{ hoveredDonut.unit }} ({{ targetPct(hoveredDonut.actual, hoveredDonut.target) }}%)
                                                         </span>
                                                     </template>
                                                     <template v-else>
-                                                        <span class="text-xl font-extrabold text-heading leading-none">
-                                                            {{ findWeekSlotItem(day.num, slot, menuBoardPref).calories_kcal || 0 }}
-                                                        </span>
-                                                        <span class="text-[11px] font-bold text-paragraph mt-0.5">kcal</span>
+                                                        <span class="text-heading">{{ findWeekSlotItem(day.num, slot, menuBoardPref).calories_kcal || 0 }} kcal Total</span>
                                                     </template>
                                                 </div>
                                             </div>
-                                            <div class="flex-1 min-w-0 space-y-0.5 text-[11px]">
-                                                <div class="font-extrabold text-heading text-xs mb-1">Nutrition Target</div>
-                                                <div v-for="bar in slotMacroRows(findWeekSlotItem(day.num, slot, menuBoardPref), slot, menuBoardPref)" :key="bar.key"
-                                                    @mouseenter="bar.donutKey && (hoveredDonut = { boxKey: `w-${day.num}-${slot}`, key: bar.donutKey, label: bar.label, actual: bar.actual, target: bar.target, unit: bar.unit, color: macroDotColor(bar.key) })"
-                                                    @mouseleave="hoveredDonut = null"
-                                                    :class="hoveredDonut && hoveredDonut.boxKey === `w-${day.num}-${slot}` && hoveredDonut.key === bar.donutKey ? 'bg-white ring-1 ring-purple-200 px-1 rounded' : ''"
-                                                    class="flex items-center justify-between gap-1.5 leading-snug cursor-default transition-all">
-                                                    <span class="flex items-center gap-1.5 font-semibold text-heading">
-                                                        <span class="w-2 h-2 rounded-full shrink-0" :style="{ backgroundColor: macroDotColor(bar.key) }"></span>
-                                                        <span>{{ bar.label }}</span>
-                                                    </span>
-                                                    <span class="font-bold whitespace-nowrap"
-                                                        :class="targetPct(bar.actual, bar.target) > 110 ? 'text-rose-600' : (targetPct(bar.actual, bar.target) >= 85 ? 'text-emerald-700' : 'text-primary')">
-                                                        {{ bar.actual }}/{{ bar.target }}{{ bar.unit }}
-                                                    </span>
+
+                                            <div class="flex-1 min-w-0 flex gap-2.5 items-start">
+                                                <!-- Column 1: Macros with Bars & Values -->
+                                                <div class="flex-1 min-w-0 space-y-1 text-[10.5px]">
+                                                    <div class="flex items-center justify-between gap-1 mb-0.5">
+                                                        <span class="font-extrabold text-heading text-[11px]">Nutrition Target</span>
+                                                        <button type="button"
+                                                            @click.stop="toggleMicrosExpanded(`w-${day.num}-${slot}`, (findWeekSlotItem(day.num, slot, menuBoardPref).recipe_items || []).length)"
+                                                            class="px-1.5 py-0.5 rounded bg-white border border-purple-200 text-[9.5px] font-bold text-primary hover:bg-purple-50 shrink-0"
+                                                            title="Show or hide Vitamins & Minerals">
+                                                            Micros {{ shouldShowMicros(`w-${day.num}-${slot}`, (findWeekSlotItem(day.num, slot, menuBoardPref).recipe_items || []).length) ? "▴" : "▾" }}
+                                                        </button>
+                                                    </div>
+                                                    <div v-for="bar in slotMacroRows(findWeekSlotItem(day.num, slot, menuBoardPref), slot, menuBoardPref, menuBoardGoal)" :key="bar.key"
+                                                        @mouseenter="hoveredDonut = { boxKey: `w-${day.num}-${slot}`, key: bar.donutKey, label: bar.label, actual: bar.actual, target: bar.target, unit: bar.unit, color: macroDotColor(bar.key) }"
+                                                        @mouseleave="hoveredDonut = null"
+                                                        :class="hoveredDonut && hoveredDonut.boxKey === `w-${day.num}-${slot}` && hoveredDonut.key === bar.donutKey ? 'bg-white ring-1 ring-purple-200 px-1 -mx-1 rounded' : ''"
+                                                        class="space-y-0.5 cursor-default transition-all">
+                                                        <div class="flex items-center justify-between gap-1 leading-tight">
+                                                            <span class="flex items-center gap-1 font-semibold text-heading">
+                                                                <span class="w-1.5 h-1.5 rounded-full shrink-0" :style="{ backgroundColor: macroDotColor(bar.key) }"></span>
+                                                                <span>{{ bar.label }}</span>
+                                                            </span>
+                                                            <span class="font-bold whitespace-nowrap"
+                                                                :class="targetPct(bar.actual, bar.target) > 110 ? 'text-rose-600' : (targetPct(bar.actual, bar.target) >= 85 ? 'text-emerald-700' : 'text-primary')">
+                                                                {{ bar.actual }}/{{ bar.target }}{{ bar.unit }}
+                                                            </span>
+                                                        </div>
+                                                        <div class="h-1.5 w-full rounded-full bg-slate-200 overflow-hidden">
+                                                            <div class="h-full rounded-full transition-all duration-300"
+                                                                :style="{ width: Math.min(100, targetPct(bar.actual, bar.target)) + '%', backgroundColor: macroDotColor(bar.key) }"></div>
+                                                        </div>
+                                                    </div>
                                                 </div>
-                                                <div class="pt-1 mt-1 border-t border-slate-200 grid grid-cols-2 gap-x-1.5 gap-y-0.5 text-[9.5px] font-semibold text-emerald-800">
-                                                    <span v-for="mbar in slotMicroRows(findWeekSlotItem(day.num, slot, menuBoardPref), slot, menuBoardPref)" :key="mbar.key" class="whitespace-nowrap">
-                                                        {{ mbar.label }}: {{ mbar.actual }}/{{ mbar.target }}
-                                                    </span>
+
+                                                <!-- Column 2: Vitamins & Minerals (Auto-hidden when crowded >= 4 recipes; expandable via arrow) -->
+                                                <div v-if="shouldShowMicros(`w-${day.num}-${slot}`, (findWeekSlotItem(day.num, slot, menuBoardPref).recipe_items || []).length)"
+                                                    class="w-[104px] shrink-0 border-l border-slate-200 pl-2.5 space-y-1 text-[10px]">
+                                                    <div class="font-extrabold text-emerald-800 text-[10.5px] mb-0.5">Vit &amp; Min</div>
+                                                    <div v-for="mbar in slotMicroRows(findWeekSlotItem(day.num, slot, menuBoardPref), slot, menuBoardPref, menuBoardGoal)" :key="mbar.key"
+                                                        class="space-y-0.5">
+                                                        <div class="flex items-center justify-between gap-1 leading-tight">
+                                                            <span class="font-semibold text-emerald-900">{{ mbar.label }}</span>
+                                                            <span class="font-bold text-emerald-700 whitespace-nowrap">{{ mbar.actual }}/{{ mbar.target }}</span>
+                                                        </div>
+                                                        <div class="h-1 w-full rounded-full bg-emerald-100 overflow-hidden">
+                                                            <div class="h-full rounded-full bg-emerald-500 transition-all duration-300"
+                                                                :style="{ width: Math.min(100, targetPct(mbar.actual, mbar.target)) + '%' }"></div>
+                                                        </div>
+                                                    </div>
                                                 </div>
                                             </div>
                                         </div>
@@ -1317,69 +1368,84 @@
                                         </button>
                                     </div>
 
-                                    <!-- Main Body: Interactive Donut Left + 7-Col Squared Recipe Cards Right -->
+                                    <!-- Main Body: Full Pie Chart + Macro Bars + Expandable Micros Column Left + 6-Col Squared Recipe Cards Right -->
                                     <div class="flex flex-col lg:flex-row gap-3.5 items-stretch">
-                                        <div class="w-full lg:w-[285px] shrink-0 rounded-2xl bg-slate-50/90 border border-slate-200/80 p-3 flex items-center gap-3">
-                                            <div class="relative w-[112px] h-[112px] shrink-0">
-                                                <svg viewBox="0 0 120 120" class="w-full h-full -rotate-90 overflow-visible">
-                                                    <circle v-for="seg in svgDonutSegments(d, d.meal_slot, d.meal_preference || plannerModal.sub?.meal_preference || 'Non-Veg')"
-                                                        :key="`bg-${seg.key}`"
-                                                        cx="60" cy="60" r="46" fill="none"
-                                                        :stroke="seg.trackColor" stroke-width="12" stroke-linecap="round"
-                                                        :stroke-dasharray="`${seg.trackDash} 289.03`"
-                                                        :stroke-dashoffset="seg.offset"
-                                                        class="cursor-pointer transition-opacity duration-150"
-                                                        :style="{ opacity: hoveredDonut && hoveredDonut.boxKey === `sub-${d.id}` && hoveredDonut.key !== seg.key ? 0.45 : 1 }"
-                                                        @mouseenter="hoveredDonut = { boxKey: `sub-${d.id}`, key: seg.key, label: seg.label, actual: seg.actual, target: seg.target, unit: seg.unit, color: seg.color }"
-                                                        @mouseleave="hoveredDonut = null" />
-                                                    <circle v-for="seg in svgDonutSegments(d, d.meal_slot, d.meal_preference || plannerModal.sub?.meal_preference || 'Non-Veg')"
+                                        <div :class="shouldShowMicros(`sub-${d.id}`, (d.recipe_items || []).length) ? 'w-full lg:w-[390px]' : 'w-full lg:w-[285px]'"
+                                            class="shrink-0 rounded-2xl bg-slate-50/90 border border-slate-200/80 p-3 flex items-center gap-3 transition-all duration-200">
+                                            <div class="flex flex-col items-center shrink-0 w-[112px]">
+                                                <svg viewBox="0 0 120 120" class="w-[108px] h-[108px] overflow-visible">
+                                                    <g v-for="seg in svgPieWedges(d, d.meal_slot, d.meal_preference || plannerModal.sub?.meal_preference || 'Non-Veg', subscriberGoalType(plannerModal.sub))"
                                                         :key="seg.key"
-                                                        cx="60" cy="60" r="46" fill="none"
-                                                        :stroke="seg.color"
-                                                        :stroke-width="hoveredDonut && hoveredDonut.boxKey === `sub-${d.id}` && hoveredDonut.key === seg.key ? 15 : 12"
-                                                        stroke-linecap="round"
-                                                        :stroke-dasharray="`${seg.dash} 289.03`"
-                                                        :stroke-dashoffset="seg.offset"
                                                         class="cursor-pointer transition-all duration-200"
-                                                        :style="{ opacity: hoveredDonut && hoveredDonut.boxKey === `sub-${d.id}` && hoveredDonut.key !== seg.key ? 0.35 : 1 }"
+                                                        :style="{
+                                                            transformOrigin: '60px 60px',
+                                                            transform: hoveredDonut && hoveredDonut.boxKey === `sub-${d.id}` && hoveredDonut.key === seg.key ? 'scale(1.07)' : 'scale(1)',
+                                                            opacity: hoveredDonut && hoveredDonut.boxKey === `sub-${d.id}` && hoveredDonut.key !== seg.key ? 0.45 : 1,
+                                                        }"
                                                         @mouseenter="hoveredDonut = { boxKey: `sub-${d.id}`, key: seg.key, label: seg.label, actual: seg.actual, target: seg.target, unit: seg.unit, color: seg.color }"
-                                                        @mouseleave="hoveredDonut = null" />
+                                                        @mouseleave="hoveredDonut = null">
+                                                        <path :d="seg.bgPath" :fill="seg.trackColor" stroke="#ffffff" stroke-width="1.5" />
+                                                        <path :d="seg.fgPath" :fill="seg.color" />
+                                                    </g>
                                                 </svg>
-                                                <div class="absolute inset-0 flex flex-col items-center justify-center text-center pointer-events-none px-1">
+                                                <div class="mt-1 text-center px-1.5 py-0.5 rounded-full bg-white border border-purple-100 text-[10px] font-extrabold leading-tight shadow-2xs min-w-[92px]">
                                                     <template v-if="hoveredDonut && hoveredDonut.boxKey === `sub-${d.id}`">
-                                                        <span class="text-sm font-extrabold leading-none" :style="{ color: hoveredDonut.color }">
-                                                            {{ hoveredDonut.actual }}/{{ hoveredDonut.target }}{{ hoveredDonut.unit }}
-                                                        </span>
-                                                        <span class="text-[9.5px] font-bold text-heading mt-0.5">
-                                                            {{ hoveredDonut.label }} • {{ targetPct(hoveredDonut.actual, hoveredDonut.target) }}%
+                                                        <span :style="{ color: hoveredDonut.color }">
+                                                            {{ hoveredDonut.label }}: {{ hoveredDonut.actual }}/{{ hoveredDonut.target }}{{ hoveredDonut.unit }} ({{ targetPct(hoveredDonut.actual, hoveredDonut.target) }}%)
                                                         </span>
                                                     </template>
                                                     <template v-else>
-                                                        <span class="text-xl font-extrabold text-heading leading-none">{{ d.calories_kcal || 0 }}</span>
-                                                        <span class="text-[11px] font-bold text-paragraph mt-0.5">kcal</span>
+                                                        <span class="text-heading">{{ d.calories_kcal || 0 }} kcal Total</span>
                                                     </template>
                                                 </div>
                                             </div>
-                                            <div class="flex-1 min-w-0 space-y-0.5 text-[11px]">
-                                                <div class="font-extrabold text-heading text-xs mb-1">Nutrition Target</div>
-                                                <div v-for="bar in slotMacroRows(d, d.meal_slot, d.meal_preference || plannerModal.sub?.meal_preference || 'Non-Veg')" :key="bar.key"
-                                                    @mouseenter="bar.donutKey && (hoveredDonut = { boxKey: `sub-${d.id}`, key: bar.donutKey, label: bar.label, actual: bar.actual, target: bar.target, unit: bar.unit, color: macroDotColor(bar.key) })"
-                                                    @mouseleave="hoveredDonut = null"
-                                                    :class="hoveredDonut && hoveredDonut.boxKey === `sub-${d.id}` && hoveredDonut.key === bar.donutKey ? 'bg-white ring-1 ring-purple-200 px-1 rounded' : ''"
-                                                    class="flex items-center justify-between gap-1.5 leading-snug cursor-default transition-all">
-                                                    <span class="flex items-center gap-1.5 font-semibold text-heading">
-                                                        <span class="w-2 h-2 rounded-full shrink-0" :style="{ backgroundColor: macroDotColor(bar.key) }"></span>
-                                                        <span>{{ bar.label }}</span>
-                                                    </span>
-                                                    <span class="font-bold whitespace-nowrap"
-                                                        :class="targetPct(bar.actual, bar.target) > 110 ? 'text-rose-600' : (targetPct(bar.actual, bar.target) >= 85 ? 'text-emerald-700' : 'text-primary')">
-                                                        {{ bar.actual }}/{{ bar.target }}{{ bar.unit }}
-                                                    </span>
+                                            <div class="flex-1 min-w-0 flex gap-2 items-start">
+                                                <div class="flex-1 min-w-0 space-y-1 text-[10.5px]">
+                                                    <div class="flex items-center justify-between gap-1 mb-0.5">
+                                                        <span class="font-extrabold text-heading text-[11px]">Nutrition Target</span>
+                                                        <button type="button"
+                                                            @click.stop="toggleMicrosExpanded(`sub-${d.id}`, (d.recipe_items || []).length)"
+                                                            class="px-1.5 py-0.5 rounded bg-white border border-purple-200 text-[9.5px] font-bold text-primary hover:bg-purple-50 shrink-0"
+                                                            title="Show or hide Vitamins & Minerals">
+                                                            Micros {{ shouldShowMicros(`sub-${d.id}`, (d.recipe_items || []).length) ? "▴" : "▾" }}
+                                                        </button>
+                                                    </div>
+                                                    <div v-for="bar in slotMacroRows(d, d.meal_slot, d.meal_preference || plannerModal.sub?.meal_preference || 'Non-Veg', subscriberGoalType(plannerModal.sub))" :key="bar.key"
+                                                        @mouseenter="hoveredDonut = { boxKey: `sub-${d.id}`, key: bar.donutKey, label: bar.label, actual: bar.actual, target: bar.target, unit: bar.unit, color: macroDotColor(bar.key) }"
+                                                        @mouseleave="hoveredDonut = null"
+                                                        :class="hoveredDonut && hoveredDonut.boxKey === `sub-${d.id}` && hoveredDonut.key === bar.donutKey ? 'bg-white ring-1 ring-purple-200 px-1 -mx-1 rounded' : ''"
+                                                        class="space-y-0.5 cursor-default transition-all">
+                                                        <div class="flex items-center justify-between gap-1 leading-tight">
+                                                            <span class="flex items-center gap-1 font-semibold text-heading">
+                                                                <span class="w-1.5 h-1.5 rounded-full shrink-0" :style="{ backgroundColor: macroDotColor(bar.key) }"></span>
+                                                                <span>{{ bar.label }}</span>
+                                                            </span>
+                                                            <span class="font-bold whitespace-nowrap"
+                                                                :class="targetPct(bar.actual, bar.target) > 110 ? 'text-rose-600' : (targetPct(bar.actual, bar.target) >= 85 ? 'text-emerald-700' : 'text-primary')">
+                                                                {{ bar.actual }}/{{ bar.target }}{{ bar.unit }}
+                                                            </span>
+                                                        </div>
+                                                        <div class="h-1.5 w-full rounded-full bg-slate-200 overflow-hidden">
+                                                            <div class="h-full rounded-full transition-all duration-300"
+                                                                :style="{ width: Math.min(100, targetPct(bar.actual, bar.target)) + '%', backgroundColor: macroDotColor(bar.key) }"></div>
+                                                        </div>
+                                                    </div>
                                                 </div>
-                                                <div class="pt-1 mt-1 border-t border-slate-200 grid grid-cols-2 gap-x-1.5 gap-y-0.5 text-[9.5px] font-semibold text-emerald-800">
-                                                    <span v-for="mbar in slotMicroRows(d, d.meal_slot, d.meal_preference || plannerModal.sub?.meal_preference || 'Non-Veg')" :key="mbar.key" class="whitespace-nowrap">
-                                                        {{ mbar.label }}: {{ mbar.actual }}/{{ mbar.target }}
-                                                    </span>
+
+                                                <div v-if="shouldShowMicros(`sub-${d.id}`, (d.recipe_items || []).length)"
+                                                    class="w-[100px] shrink-0 border-l border-slate-200 pl-2 space-y-1 text-[10px]">
+                                                    <div class="font-extrabold text-emerald-800 text-[10.5px] mb-0.5">Vit &amp; Min</div>
+                                                    <div v-for="mbar in slotMicroRows(d, d.meal_slot, d.meal_preference || plannerModal.sub?.meal_preference || 'Non-Veg', subscriberGoalType(plannerModal.sub))" :key="mbar.key"
+                                                        class="space-y-0.5">
+                                                        <div class="flex items-center justify-between gap-1 leading-tight">
+                                                            <span class="font-semibold text-emerald-900">{{ mbar.label }}</span>
+                                                            <span class="font-bold text-emerald-700 whitespace-nowrap">{{ mbar.actual }}/{{ mbar.target }}</span>
+                                                        </div>
+                                                        <div class="h-1 w-full rounded-full bg-emerald-100 overflow-hidden">
+                                                            <div class="h-full rounded-full bg-emerald-500 transition-all duration-300"
+                                                                :style="{ width: Math.min(100, targetPct(mbar.actual, mbar.target)) + '%' }"></div>
+                                                        </div>
+                                                    </div>
                                                 </div>
                                             </div>
                                         </div>
@@ -1686,6 +1752,13 @@ export default {
             catalogItems: [],
             selectedWeek: 1,
             menuBoardPref: "Non-Veg",
+            menuBoardGoal: "high_protein",
+            goalTemplates: [
+                { key: "high_protein", label: "High Protein (Default)" },
+                { key: "weight_loss", label: "Weight Loss (Calorie Deficit)" },
+                { key: "weight_gain", label: "Weight Gain / Bulking" },
+                { key: "eating_healthy", label: "Eating Healthy (Balanced)" },
+            ],
             weekDays: [
                 { num: 1, label: "Day 1 (Mon)" },
                 { num: 2, label: "Day 2 (Tue)" },
@@ -1703,6 +1776,7 @@ export default {
             dragOverSubscriberDeliveryId: null,
             expandedDays: { 1: true },
             subExpandedDays: {},
+            expandedMicros: {},
             hoveredDonut: null,
             quickPickModal: {
                 open: false,
@@ -1789,16 +1863,21 @@ export default {
             },
             adminPlannerStrategies: [
                 { key: "high_protein", label: "Auto-Plan: High Protein" },
-                { key: "low_carb_fat_burn", label: "Auto-Plan: Fat Burn" },
-                { key: "tamil_traditional", label: "Auto-Plan: Tamil Traditional" },
+                { key: "low_carb_fat_burn", label: "Auto-Plan: Weight Loss" },
+                { key: "weight_gain", label: "Auto-Plan: Weight Gain" },
+                { key: "eating_healthy", label: "Auto-Plan: Eating Healthy" },
                 { key: "pure_veg", label: "Auto-Plan: Pure Veg" },
-                { key: "balanced", label: "Reset 4-Wk Rotation" },
+                { key: "balanced", label: "Reset to Goal Template" },
             ],
         };
     },
     computed: {
         weekMenu() {
-            return this.rotatingMenu.filter((m) => Number(m.week_number) === this.selectedWeek);
+            return this.rotatingMenu.filter(
+                (m) =>
+                    Number(m.week_number) === this.selectedWeek &&
+                    String(m.goal_type || "high_protein") === this.menuBoardGoal
+            );
         },
         uniquePlannerDishes() {
             const seen = new Set();
@@ -1920,11 +1999,18 @@ export default {
                       code: p.code || "custom",
                       name: p.name || "Custom Plan",
                       days: Number(p.days || 7),
+                      min_days: Number(p.min_days || 1),
+                      max_days: Number(p.max_days || 90),
                       rate_per_meal: Number(p.rate_per_meal || 220),
+                      veg_rate_per_meal: p.veg_rate_per_meal !== undefined && p.veg_rate_per_meal !== null && p.veg_rate_per_meal !== "" ? Number(p.veg_rate_per_meal) : null,
+                      two_meal_discount_percent: Number(p.two_meal_discount_percent || 0),
+                      allowed_slots: p.allowed_slots || "all",
+                      default_goal_type: p.default_goal_type || "",
                       badge: p.badge || "",
                       subtitle: p.subtitle || p.description || "",
                       is_trial: !!p.is_trial,
                       enabled: p.enabled !== false,
+                      _featuresText: Array.isArray(p.features) ? p.features.join(", ") : "",
                   }))
                 : [];
         },
@@ -1938,11 +2024,25 @@ export default {
                 code: `plan_${this.plansEditor.length + 1}`,
                 name: "Custom Macro Plan",
                 days: 15,
+                min_days: 5,
+                max_days: 60,
                 rate_per_meal: Number(this.settingsForm.biweekly_rate_per_meal || 210),
+                veg_rate_per_meal: Math.max(1, Number(this.settingsForm.biweekly_rate_per_meal || 210) - 20),
+                two_meal_discount_percent: 5,
+                allowed_slots: "all",
+                default_goal_type: "",
                 badge: "Custom",
                 subtitle: "Flexible macro-counted Fit Panther subscription.",
                 is_trial: false,
                 enabled: true,
+                _featuresText: "Free chilled delivery, Skip anytime, Macro tracked",
+            });
+        },
+        duplicateCustomPlan(plan) {
+            this.plansEditor.push({
+                ...plan,
+                code: `${plan.code}_copy`,
+                name: `${plan.name} Copy`,
             });
         },
         removeCustomPlan(idx) {
@@ -2169,24 +2269,58 @@ export default {
             if (key === "fat_g") return "#F59E0B";
             return "#0EA5E9";
         },
-        svgDonutSegments(slotObj, slot, pref) {
-            const t = this.slotTargets(slotObj, slot, pref);
-            // Circumference r=46 is 289.03; each quadrant = 72.26. sectorMax=53 leaves room for round caps (stroke-width 12) cleanly!
-            const sectorMax = 53;
+        pieSectorPath(cx, cy, r, startDeg, endDeg) {
+            const sweep = endDeg - startDeg;
+            if (sweep <= 0.2) return "";
+            const rad1 = ((startDeg - 90) * Math.PI) / 180;
+            const rad2 = ((endDeg - 90) * Math.PI) / 180;
+            const x1 = cx + r * Math.cos(rad1);
+            const y1 = cy + r * Math.sin(rad1);
+            const x2 = cx + r * Math.cos(rad2);
+            const y2 = cy + r * Math.sin(rad2);
+            const large = sweep > 180 ? 1 : 0;
+            return `M ${cx} ${cy} L ${x1.toFixed(2)} ${y1.toFixed(2)} A ${r} ${r} 0 ${large} 1 ${x2.toFixed(2)} ${y2.toFixed(2)} Z`;
+        },
+        svgPieWedges(slotObj, slot, pref, goalType = "high_protein") {
+            const t = this.slotTargets(slotObj, slot, pref, goalType);
             const metrics = [
-                { key: "cal", label: "Calories", unit: "", actual: Number(slotObj?.calories_kcal || 0), target: Number(t.calories_kcal || 600), color: "#10B981", trackColor: "#D1FAE5", offset: -9.6 },
-                { key: "pro", label: "Protein", unit: "g", actual: Number(slotObj?.protein_g || 0), target: Number(t.protein_g || 40), color: "#F43F5E", trackColor: "#FFE4E6", offset: -81.86 },
-                { key: "carb", label: "Carbs", unit: "g", actual: Number(slotObj?.carbs_g || 0), target: Number(t.carbs_g || 55), color: "#7C3AED", trackColor: "#EDE9FE", offset: -154.11 },
-                { key: "fat", label: "Fats", unit: "g", actual: Number(slotObj?.fat_g || 0), target: Number(t.fat_g || 18), color: "#F59E0B", trackColor: "#FEF3C7", offset: -226.37 },
+                { key: "cal", label: "Calories", unit: "", actual: Number(slotObj?.calories_kcal || 0), target: Number(t.calories_kcal || 600), color: "#10B981", trackColor: "#D1FAE5" },
+                { key: "pro", label: "Protein", unit: "g", actual: Number(slotObj?.protein_g || 0), target: Number(t.protein_g || 40), color: "#F43F5E", trackColor: "#FFE4E6" },
+                { key: "carb", label: "Carbs", unit: "g", actual: Number(slotObj?.carbs_g || 0), target: Number(t.carbs_g || 55), color: "#7C3AED", trackColor: "#EDE9FE" },
+                { key: "fat", label: "Fats", unit: "g", actual: Number(slotObj?.fat_g || 0), target: Number(t.fat_g || 18), color: "#F59E0B", trackColor: "#FEF3C7" },
+                { key: "fib", label: "Fiber", unit: "g", actual: Number(slotObj?.fiber_g || 0), target: Number(t.fiber_g || 10), color: "#0EA5E9", trackColor: "#E0F2FE" },
             ];
-            return metrics.map((m) => {
+            const sectorDeg = 72;
+            const gapDeg = 5;
+            const sweepMax = sectorDeg - gapDeg;
+            return metrics.map((m, idx) => {
+                const startDeg = idx * sectorDeg + gapDeg / 2;
+                const endDeg = startDeg + sweepMax;
                 const ratio = m.target > 0 ? Math.min(1, Math.max(0.08, m.actual / m.target)) : 0;
+                const fillEnd = startDeg + ratio * sweepMax;
                 return {
                     ...m,
-                    trackDash: sectorMax,
-                    dash: Math.round(ratio * sectorMax * 100) / 100,
+                    bgPath: this.pieSectorPath(60, 60, 52, startDeg, endDeg),
+                    fgPath: this.pieSectorPath(60, 60, 52, startDeg, fillEnd),
                 };
             });
+        },
+        shouldShowMicros(boxKey, recipeCount) {
+            if (this.expandedMicros && Object.prototype.hasOwnProperty.call(this.expandedMicros, boxKey)) {
+                return !!this.expandedMicros[boxKey];
+            }
+            return Number(recipeCount || 0) <= 3;
+        },
+        toggleMicrosExpanded(boxKey, recipeCount) {
+            const cur = this.shouldShowMicros(boxKey, recipeCount);
+            this.expandedMicros = { ...this.expandedMicros, [boxKey]: !cur };
+        },
+        subscriberGoalType(sub) {
+            const g = String(sub?.health_profile?.fitness_goal || "").toLowerCase();
+            if (g.includes("loss") || g.includes("fat")) return "weight_loss";
+            if (g.includes("gain") || g.includes("bulk")) return "weight_gain";
+            if (g.includes("healthy")) return "eating_healthy";
+            return "high_protein";
         },
         slotMicroSummaryLine(slotObj, slot, pref) {
             const m = this.slotMicroRows(slotObj, slot, pref);
@@ -2237,6 +2371,7 @@ export default {
                         day_of_week: this.quickPickModal.day,
                         meal_slot: this.quickPickModal.slot,
                         meal_preference: this.quickPickModal.pref,
+                        goal_type: this.menuBoardGoal,
                         action: "add_recipe",
                         item_id: r.id,
                     });
@@ -2250,9 +2385,39 @@ export default {
                 this.busy = false;
             }
         },
-        defaultTargets(slot = "Lunch", pref = "Non-Veg") {
+        defaultTargets(slot = "Lunch", pref = "Non-Veg", goalType = "high_protein") {
             const isDinner = String(slot).toLowerCase() === "dinner";
             const isVeg = String(pref).toLowerCase() === "veg";
+            if (goalType === "weight_loss") {
+                if (isDinner) {
+                    return isVeg
+                        ? { calories_kcal: 360, protein_g: 24, carbs_g: 32, fat_g: 11, fiber_g: 12, iron_mg: 6.0, calcium_mg: 220, vitamin_c_mg: 35, magnesium_mg: 115 }
+                        : { calories_kcal: 380, protein_g: 34, carbs_g: 26, fat_g: 11, fiber_g: 11, iron_mg: 5.5, calcium_mg: 200, vitamin_c_mg: 32, magnesium_mg: 110 };
+                }
+                return isVeg
+                    ? { calories_kcal: 420, protein_g: 28, carbs_g: 40, fat_g: 12, fiber_g: 13, iron_mg: 6.5, calcium_mg: 240, vitamin_c_mg: 38, magnesium_mg: 125 }
+                    : { calories_kcal: 440, protein_g: 38, carbs_g: 34, fat_g: 12, fiber_g: 11, iron_mg: 6.0, calcium_mg: 210, vitamin_c_mg: 34, magnesium_mg: 120 };
+            }
+            if (goalType === "weight_gain") {
+                if (isDinner) {
+                    return isVeg
+                        ? { calories_kcal: 650, protein_g: 34, carbs_g: 80, fat_g: 20, fiber_g: 12, iron_mg: 7.0, calcium_mg: 280, vitamin_c_mg: 30, magnesium_mg: 140 }
+                        : { calories_kcal: 680, protein_g: 44, carbs_g: 76, fat_g: 22, fiber_g: 11, iron_mg: 6.5, calcium_mg: 250, vitamin_c_mg: 30, magnesium_mg: 135 };
+                }
+                return isVeg
+                    ? { calories_kcal: 740, protein_g: 38, carbs_g: 92, fat_g: 22, fiber_g: 13, iron_mg: 7.5, calcium_mg: 300, vitamin_c_mg: 35, magnesium_mg: 150 }
+                    : { calories_kcal: 780, protein_g: 50, carbs_g: 88, fat_g: 24, fiber_g: 12, iron_mg: 7.0, calcium_mg: 260, vitamin_c_mg: 32, magnesium_mg: 145 };
+            }
+            if (goalType === "eating_healthy") {
+                if (isDinner) {
+                    return isVeg
+                        ? { calories_kcal: 430, protein_g: 24, carbs_g: 48, fat_g: 13, fiber_g: 13, iron_mg: 7.0, calcium_mg: 250, vitamin_c_mg: 38, magnesium_mg: 130 }
+                        : { calories_kcal: 460, protein_g: 32, carbs_g: 46, fat_g: 14, fiber_g: 12, iron_mg: 6.5, calcium_mg: 230, vitamin_c_mg: 36, magnesium_mg: 125 };
+                }
+                return isVeg
+                    ? { calories_kcal: 510, protein_g: 28, carbs_g: 58, fat_g: 15, fiber_g: 14, iron_mg: 7.5, calcium_mg: 260, vitamin_c_mg: 40, magnesium_mg: 140 }
+                    : { calories_kcal: 540, protein_g: 36, carbs_g: 54, fat_g: 16, fiber_g: 13, iron_mg: 7.0, calcium_mg: 240, vitamin_c_mg: 38, magnesium_mg: 135 };
+            }
             if (isDinner) {
                 return isVeg
                     ? { calories_kcal: 460, protein_g: 25, carbs_g: 55, fat_g: 14, fiber_g: 11, iron_mg: 6.0, calcium_mg: 220, vitamin_c_mg: 30, magnesium_mg: 110 }
@@ -2262,8 +2427,8 @@ export default {
                 ? { calories_kcal: 550, protein_g: 30, carbs_g: 65, fat_g: 16, fiber_g: 12, iron_mg: 6.5, calcium_mg: 240, vitamin_c_mg: 35, magnesium_mg: 125 }
                 : { calories_kcal: 600, protein_g: 42, carbs_g: 60, fat_g: 18, fiber_g: 10, iron_mg: 6.0, calcium_mg: 210, vitamin_c_mg: 30, magnesium_mg: 115 };
         },
-        slotTargets(slotObj, slot = "Lunch", pref = "Non-Veg") {
-            const base = this.defaultTargets(slot, pref);
+        slotTargets(slotObj, slot = "Lunch", pref = "Non-Veg", goalType = "high_protein") {
+            const base = this.defaultTargets(slot, pref, goalType || this.menuBoardGoal);
             const saved = slotObj?.target_nutrition;
             return saved && typeof saved === "object" ? { ...base, ...saved } : base;
         },
@@ -2278,18 +2443,18 @@ export default {
             if (pct >= 85) return "bg-emerald-500";
             return "bg-primary";
         },
-        slotMacroRows(slotObj, slot, pref) {
-            const t = this.slotTargets(slotObj, slot, pref);
+        slotMacroRows(slotObj, slot, pref, goalType = "high_protein") {
+            const t = this.slotTargets(slotObj, slot, pref, goalType);
             return [
                 { key: "calories_kcal", donutKey: "cal", label: "Calories", unit: "", actual: Number(slotObj?.calories_kcal || 0), target: Number(t.calories_kcal || 600) },
                 { key: "protein_g", donutKey: "pro", label: "Protein", unit: "g", actual: Number(slotObj?.protein_g || 0), target: Number(t.protein_g || 40) },
                 { key: "carbs_g", donutKey: "carb", label: "Carbs", unit: "g", actual: Number(slotObj?.carbs_g || 0), target: Number(t.carbs_g || 55) },
                 { key: "fat_g", donutKey: "fat", label: "Fats", unit: "g", actual: Number(slotObj?.fat_g || 0), target: Number(t.fat_g || 18) },
-                { key: "fiber_g", donutKey: null, label: "Fiber", unit: "g", actual: Number(slotObj?.fiber_g || 0), target: Number(t.fiber_g || 10) },
+                { key: "fiber_g", donutKey: "fib", label: "Fiber", unit: "g", actual: Number(slotObj?.fiber_g || 0), target: Number(t.fiber_g || 10) },
             ];
         },
-        slotMicroRows(slotObj, slot, pref) {
-            const t = this.slotTargets(slotObj, slot, pref);
+        slotMicroRows(slotObj, slot, pref, goalType = "high_protein") {
+            const t = this.slotTargets(slotObj, slot, pref, goalType);
             const m = slotObj?.micronutrients || {};
             return [
                 { key: "iron_mg", label: "Iron", unit: "mg", actual: Number(m.iron_mg || 0), target: Number(t.iron_mg || 6) },
@@ -2299,7 +2464,7 @@ export default {
             ];
         },
         openTargetModal(dayNum, slot, slotObj) {
-            const t = this.slotTargets(slotObj, slot, this.menuBoardPref);
+            const t = this.slotTargets(slotObj, slot, this.menuBoardPref, this.menuBoardGoal);
             this.targetModal = {
                 open: true,
                 mode: "week",
@@ -2315,7 +2480,7 @@ export default {
         },
         openTargetModalForDelivery(d) {
             const pref = d.meal_preference || this.plannerModal.sub?.meal_preference || "Non-Veg";
-            const t = this.slotTargets(d, d.meal_slot, pref);
+            const t = this.slotTargets(d, d.meal_slot, pref, this.subscriberGoalType(this.plannerModal.sub));
             this.targetModal = {
                 open: true,
                 mode: "subscriber",
@@ -2331,12 +2496,14 @@ export default {
         },
         upsertLocalWeekSlot(updatedRow) {
             if (!updatedRow) return;
+            const rowGoal = String(updatedRow.goal_type || "high_protein");
             const idx = this.rotatingMenu.findIndex(
                 (m) =>
                     Number(m.week_number) === Number(updatedRow.week_number) &&
                     Number(m.day_of_week) === Number(updatedRow.day_of_week) &&
                     m.meal_slot === updatedRow.meal_slot &&
-                    m.meal_preference === updatedRow.meal_preference
+                    m.meal_preference === updatedRow.meal_preference &&
+                    String(m.goal_type || "high_protein") === rowGoal
             );
             if (idx >= 0) {
                 this.rotatingMenu.splice(idx, 1, updatedRow);
@@ -2361,6 +2528,7 @@ export default {
                         day_of_week: this.targetModal.day,
                         meal_slot: this.targetModal.slot,
                         meal_preference: this.targetModal.pref,
+                        goal_type: this.menuBoardGoal,
                         action: "set_targets",
                         target_nutrition: this.targetModal.form,
                         apply_to_week: this.targetModal.applyToWeek,
@@ -2430,6 +2598,7 @@ export default {
                     day_of_week: dayNum,
                     meal_slot: slot,
                     meal_preference: this.menuBoardPref,
+                    goal_type: this.menuBoardGoal,
                     action: nextQty <= 0.05 ? "remove_recipe" : "set_qty",
                     item_id: ri.item_id,
                     qty: nextQty,
@@ -2455,6 +2624,7 @@ export default {
                     day_of_week: dayNum,
                     meal_slot: slot,
                     meal_preference: this.menuBoardPref,
+                    goal_type: this.menuBoardGoal,
                     action: nextQty <= 0.05 ? "remove_recipe" : "set_qty",
                     item_id: ri.item_id,
                     qty: nextQty,
@@ -2540,6 +2710,7 @@ export default {
                     day_of_week: dayNum,
                     meal_slot: slot,
                     meal_preference: this.menuBoardPref,
+                    goal_type: this.menuBoardGoal,
                     action: nextQty <= 0 ? "remove_recipe" : "set_qty",
                     item_id: ri.item_id,
                     qty: nextQty,
@@ -2559,6 +2730,7 @@ export default {
                     day_of_week: dayNum,
                     meal_slot: slot,
                     meal_preference: this.menuBoardPref,
+                    goal_type: this.menuBoardGoal,
                     action: "remove_recipe",
                     item_id: ri.item_id,
                 });
@@ -2648,6 +2820,7 @@ export default {
                     day_of_week: dayNum,
                     meal_slot: slot,
                     meal_preference: this.menuBoardPref,
+                    goal_type: this.menuBoardGoal,
                     action: "add_recipe",
                     item_id: dish.id,
                 });
@@ -2807,7 +2980,27 @@ export default {
                         fd.append(k, this.settingsForm[k]);
                     }
                 });
-                fd.append("custom_plans_json", JSON.stringify(this.plansEditor));
+                const serializedPlans = (this.plansEditor || []).map((p) => ({
+                    code: String(p.code || "custom").trim(),
+                    name: String(p.name || "Custom Plan").trim(),
+                    subtitle: p.subtitle || "",
+                    badge: p.badge || "",
+                    is_trial: !!p.is_trial,
+                    enabled: p.enabled !== false,
+                    days: Math.max(1, Number(p.days || 7)),
+                    min_days: Math.max(1, Number(p.min_days || 1)),
+                    max_days: Math.max(Number(p.min_days || 1), Number(p.max_days || 90)),
+                    rate_per_meal: Number(p.rate_per_meal || 220),
+                    veg_rate_per_meal: p.veg_rate_per_meal !== null && p.veg_rate_per_meal !== "" && p.veg_rate_per_meal !== undefined ? Number(p.veg_rate_per_meal) : null,
+                    two_meal_discount_percent: Math.max(0, Math.min(50, Number(p.two_meal_discount_percent || 0))),
+                    allowed_slots: p.allowed_slots || "all",
+                    default_goal_type: p.default_goal_type || "",
+                    features: String(p._featuresText || "")
+                        .split(",")
+                        .map((s) => s.trim())
+                        .filter(Boolean),
+                }));
+                fd.append("custom_plans_json", JSON.stringify(serializedPlans));
                 if (this.qrFile) {
                     fd.append("upi_qr_image", this.qrFile);
                 }

@@ -259,7 +259,7 @@ class MealSubscriptionService
                 ? (int) $settings->default_trial_meals
                 : ($durationDays * $mealsPerDay);
 
-            $pricePerMeal = $this->resolveRateForPlan($planCode, $durationDays, $isTrial, $settings);
+            $pricePerMeal = $this->resolveRateForPlan($planCode, $durationDays, $isTrial, $settings, $mealPreference, $mealsPerDay);
             $totalAmount = round($totalMeals * $pricePerMeal, 2);
 
             $promoCodeInput = strtoupper(trim((string) $this->pick($payload, ['promo_code'], '')));
@@ -823,10 +823,63 @@ class MealSubscriptionService
         return Item::create(array_merge($attrs, ['slug' => $slug]))->fresh();
     }
 
-    public function defaultTargetNutrition(string $slot = 'Lunch', string $pref = 'Non-Veg'): array
+    public const GOAL_TYPES = ['high_protein', 'weight_loss', 'weight_gain', 'eating_healthy'];
+
+    public function resolveGoalTemplateKey(?string $fitnessGoal): string
+    {
+        $g = strtolower(trim((string) $fitnessGoal));
+        if ($g === '' || str_contains($g, 'protein') || str_contains($g, 'muscle')) {
+            return 'high_protein';
+        }
+        if (str_contains($g, 'loss') || str_contains($g, 'fat') || str_contains($g, 'lean') || str_contains($g, 'cut')) {
+            return 'weight_loss';
+        }
+        if (str_contains($g, 'gain') || str_contains($g, 'bulk') || str_contains($g, 'mass')) {
+            return 'weight_gain';
+        }
+        if (str_contains($g, 'healthy') || str_contains($g, 'maintain') || str_contains($g, 'clean')) {
+            return 'eating_healthy';
+        }
+        return 'high_protein';
+    }
+
+    public function defaultTargetNutrition(string $slot = 'Lunch', string $pref = 'Non-Veg', string $goalType = 'high_protein'): array
     {
         $isDinner = strcasecmp($slot, 'Dinner') === 0;
         $isVeg = strcasecmp($pref, 'Veg') === 0;
+
+        if ($goalType === 'weight_loss') {
+            if ($isDinner) {
+                return $isVeg
+                    ? ['calories_kcal' => 360, 'protein_g' => 24, 'carbs_g' => 32, 'fat_g' => 11, 'fiber_g' => 12, 'iron_mg' => 6.0, 'calcium_mg' => 220, 'vitamin_c_mg' => 35, 'magnesium_mg' => 115]
+                    : ['calories_kcal' => 380, 'protein_g' => 34, 'carbs_g' => 26, 'fat_g' => 11, 'fiber_g' => 11, 'iron_mg' => 5.5, 'calcium_mg' => 200, 'vitamin_c_mg' => 32, 'magnesium_mg' => 110];
+            }
+            return $isVeg
+                ? ['calories_kcal' => 420, 'protein_g' => 28, 'carbs_g' => 40, 'fat_g' => 12, 'fiber_g' => 13, 'iron_mg' => 6.5, 'calcium_mg' => 240, 'vitamin_c_mg' => 38, 'magnesium_mg' => 125]
+                : ['calories_kcal' => 440, 'protein_g' => 38, 'carbs_g' => 34, 'fat_g' => 12, 'fiber_g' => 11, 'iron_mg' => 6.0, 'calcium_mg' => 210, 'vitamin_c_mg' => 34, 'magnesium_mg' => 120];
+        }
+
+        if ($goalType === 'weight_gain') {
+            if ($isDinner) {
+                return $isVeg
+                    ? ['calories_kcal' => 650, 'protein_g' => 34, 'carbs_g' => 80, 'fat_g' => 20, 'fiber_g' => 12, 'iron_mg' => 7.0, 'calcium_mg' => 280, 'vitamin_c_mg' => 30, 'magnesium_mg' => 140]
+                    : ['calories_kcal' => 680, 'protein_g' => 44, 'carbs_g' => 76, 'fat_g' => 22, 'fiber_g' => 11, 'iron_mg' => 6.5, 'calcium_mg' => 250, 'vitamin_c_mg' => 30, 'magnesium_mg' => 135];
+            }
+            return $isVeg
+                ? ['calories_kcal' => 740, 'protein_g' => 38, 'carbs_g' => 92, 'fat_g' => 22, 'fiber_g' => 13, 'iron_mg' => 7.5, 'calcium_mg' => 300, 'vitamin_c_mg' => 35, 'magnesium_mg' => 150]
+                : ['calories_kcal' => 780, 'protein_g' => 50, 'carbs_g' => 88, 'fat_g' => 24, 'fiber_g' => 12, 'iron_mg' => 7.0, 'calcium_mg' => 260, 'vitamin_c_mg' => 32, 'magnesium_mg' => 145];
+        }
+
+        if ($goalType === 'eating_healthy') {
+            if ($isDinner) {
+                return $isVeg
+                    ? ['calories_kcal' => 430, 'protein_g' => 24, 'carbs_g' => 48, 'fat_g' => 13, 'fiber_g' => 13, 'iron_mg' => 7.0, 'calcium_mg' => 250, 'vitamin_c_mg' => 38, 'magnesium_mg' => 130]
+                    : ['calories_kcal' => 460, 'protein_g' => 32, 'carbs_g' => 46, 'fat_g' => 14, 'fiber_g' => 12, 'iron_mg' => 6.5, 'calcium_mg' => 230, 'vitamin_c_mg' => 36, 'magnesium_mg' => 125];
+            }
+            return $isVeg
+                ? ['calories_kcal' => 510, 'protein_g' => 28, 'carbs_g' => 58, 'fat_g' => 15, 'fiber_g' => 14, 'iron_mg' => 7.5, 'calcium_mg' => 260, 'vitamin_c_mg' => 40, 'magnesium_mg' => 140]
+                : ['calories_kcal' => 540, 'protein_g' => 36, 'carbs_g' => 54, 'fat_g' => 16, 'fiber_g' => 13, 'iron_mg' => 7.0, 'calcium_mg' => 240, 'vitamin_c_mg' => 38, 'magnesium_mg' => 135];
+        }
 
         if ($isDinner) {
             return $isVeg ? [
@@ -1078,12 +1131,17 @@ class MealSubscriptionService
         return $out;
     }
 
-    public function rotatingMenu(): \Illuminate\Support\Collection
+    public function rotatingMenu(?string $goalType = null): \Illuminate\Support\Collection
     {
-        return RotatingMenuSchedule::orderBy('week_number')
+        $query = RotatingMenuSchedule::query()
+            ->orderBy('goal_type')
+            ->orderBy('week_number')
             ->orderBy('day_of_week')
-            ->orderBy('meal_slot')
-            ->get();
+            ->orderBy('meal_slot');
+        if ($goalType && in_array($goalType, self::GOAL_TYPES, true)) {
+            $query->where('goal_type', $goalType);
+        }
+        return $query->get();
     }
 
     public function resolveDefaultMenuForDate(
@@ -1095,7 +1153,7 @@ class MealSubscriptionService
         $start = $sub->start_date ? Carbon::parse($sub->start_date, self::TZ)->startOfDay() : $date->copy();
         $daysDiff = max(0, $start->diffInDays($date->copy()->startOfDay(), false));
         $week = ((int) floor($daysDiff / 7) % 4) + 1;
-        $dow = min(6, max(1, (int) $date->dayOfWeekIso));
+        $dow = min(7, max(1, (int) $date->dayOfWeekIso));
 
         $pref = $prefOverride ?: $sub->meal_preference;
         if ($pref === 'Both') {
@@ -1104,11 +1162,25 @@ class MealSubscriptionService
             $pref = 'Non-Veg';
         }
 
+        $sub->loadMissing('healthProfile');
+        $goalType = $this->resolveGoalTemplateKey($sub->healthProfile?->fitness_goal);
+
         $menu = RotatingMenuSchedule::where('week_number', $week)
             ->where('day_of_week', $dow)
             ->where('meal_slot', $slot)
             ->where('meal_preference', $pref)
+            ->where('goal_type', $goalType)
             ->first()
+            ?? RotatingMenuSchedule::where('week_number', $week)
+                ->where('day_of_week', $dow)
+                ->where('meal_slot', $slot)
+                ->where('meal_preference', $pref)
+                ->where('goal_type', 'high_protein')
+                ->first()
+            ?? RotatingMenuSchedule::where('meal_slot', $slot)
+                ->where('meal_preference', $pref)
+                ->where('goal_type', $goalType)
+                ->first()
             ?? RotatingMenuSchedule::where('meal_slot', $slot)
                 ->where('meal_preference', $pref)
                 ->first();
@@ -1124,7 +1196,7 @@ class MealSubscriptionService
                 'carbs_g'           => 52,
                 'fat_g'             => 16,
                 'fiber_g'           => 8,
-                'target_nutrition'  => $this->defaultTargetNutrition($slot, $pref),
+                'target_nutrition'  => $this->defaultTargetNutrition($slot, $pref, $goalType),
             ];
         }
 
@@ -1139,7 +1211,7 @@ class MealSubscriptionService
             'fat_g'             => $menu->fat_g,
             'fiber_g'           => $menu->fiber_g,
             'micronutrients'    => $menu->micronutrients,
-            'target_nutrition'  => $menu->target_nutrition ?: $this->defaultTargetNutrition($slot, $menu->meal_preference ?: $pref),
+            'target_nutrition'  => $menu->target_nutrition ?: $this->defaultTargetNutrition($slot, $menu->meal_preference ?: $pref, $menu->goal_type ?: $goalType),
         ];
     }
 
@@ -1365,7 +1437,19 @@ class MealSubscriptionService
                 continue;
             }
 
+            $goalTemplateMap = [
+                'high_protein'      => 'high_protein',
+                'low_carb_fat_burn' => 'weight_loss',
+                'weight_gain'       => 'weight_gain',
+                'eating_healthy'    => 'eating_healthy',
+            ];
             $slotPool = $menus->where('meal_slot', $d->meal_slot);
+            if (isset($goalTemplateMap[$strategy])) {
+                $goalMatched = $slotPool->where('goal_type', $goalTemplateMap[$strategy]);
+                if ($goalMatched->isNotEmpty()) {
+                    $slotPool = $goalMatched;
+                }
+            }
             if ($strategy === 'pure_veg') {
                 $pool = $slotPool->where('meal_preference', 'Veg');
             } else {
@@ -1384,7 +1468,15 @@ class MealSubscriptionService
             } elseif ($strategy === 'low_carb_fat_burn') {
                 $sorted = $pool->sortBy('calories_kcal')->values();
                 $pick = $sorted[$idx % min(6, $sorted->count())];
-                $note = 'Goal Planner: Fat Burn Low-Cal';
+                $note = 'Goal Planner: Weight Loss / Fat Burn';
+            } elseif ($strategy === 'weight_gain') {
+                $sorted = $pool->sortByDesc('calories_kcal')->values();
+                $pick = $sorted[$idx % min(6, $sorted->count())];
+                $note = 'Goal Planner: Weight Gain / Bulking';
+            } elseif ($strategy === 'eating_healthy') {
+                $list = $pool->sortByDesc('fiber_g')->values();
+                $pick = $list[$idx % min(6, $list->count())];
+                $note = 'Goal Planner: Eating Healthy';
             } elseif ($strategy === 'tamil_traditional') {
                 $trad = $pool->filter(fn ($m) => preg_match('/millet|ragi|pasiparupu|chettinad|thatta|idly|dosa|parupu/i', (string) $m->meal_name))->values();
                 $list = $trad->isNotEmpty() ? $trad : $pool->values();
@@ -1407,6 +1499,7 @@ class MealSubscriptionService
                 'fat_g'               => $pick->fat_g,
                 'fiber_g'             => $pick->fiber_g,
                 'micronutrients'      => $pick->micronutrients,
+                'target_nutrition'    => $pick->target_nutrition ?: $this->defaultTargetNutrition((string) $d->meal_slot, (string) ($pick->meal_preference ?: 'Non-Veg'), (string) ($pick->goal_type ?: 'high_protein')),
                 'customization_notes' => $note,
                 'is_customized'       => true,
             ]);
@@ -1424,12 +1517,15 @@ class MealSubscriptionService
         $day = (int) $data['day_of_week'];
         $slot = (string) $data['meal_slot'];
         $pref = (string) $data['meal_preference'];
+        $rawGoal = (string) ($data['goal_type'] ?? 'high_protein');
+        $goalType = in_array($rawGoal, self::GOAL_TYPES, true) ? $rawGoal : 'high_protein';
 
         $existing = RotatingMenuSchedule::where([
             'week_number'     => $week,
             'day_of_week'     => $day,
             'meal_slot'       => $slot,
             'meal_preference' => $pref,
+            'goal_type'       => $goalType,
         ])->first();
 
         $action = $data['action'] ?? null;
@@ -1443,6 +1539,7 @@ class MealSubscriptionService
                     RotatingMenuSchedule::where('week_number', $week)
                         ->where('meal_slot', $slot)
                         ->where('meal_preference', $pref)
+                        ->where('goal_type', $goalType)
                         ->update(['target_nutrition' => json_encode($cleanTarget)]);
                 }
             }
@@ -1451,13 +1548,14 @@ class MealSubscriptionService
         if ($action === 'set_targets') {
             $targetNutrition = $sourceAttrs['target_nutrition']
                 ?? $existing?->target_nutrition
-                ?? $this->defaultTargetNutrition($slot, $pref);
+                ?? $this->defaultTargetNutrition($slot, $pref, $goalType);
             $row = RotatingMenuSchedule::updateOrCreate(
                 [
                     'week_number'     => $week,
                     'day_of_week'     => $day,
                     'meal_slot'       => $slot,
                     'meal_preference' => $pref,
+                    'goal_type'       => $goalType,
                 ],
                 array_merge(
                     $existing ? [] : [
@@ -1539,7 +1637,7 @@ class MealSubscriptionService
         }
 
         if (empty($sourceAttrs['target_nutrition'])) {
-            $sourceAttrs['target_nutrition'] = $existing?->target_nutrition ?: $this->defaultTargetNutrition($slot, $pref);
+            $sourceAttrs['target_nutrition'] = $existing?->target_nutrition ?: $this->defaultTargetNutrition($slot, $pref, $goalType);
         }
 
         $row = RotatingMenuSchedule::updateOrCreate(
@@ -1548,6 +1646,7 @@ class MealSubscriptionService
                 'day_of_week'     => $day,
                 'meal_slot'       => $slot,
                 'meal_preference' => $pref,
+                'goal_type'       => $goalType,
             ],
             array_merge($sourceAttrs, ['status' => Status::ACTIVE])
         );
@@ -1615,13 +1714,44 @@ class MealSubscriptionService
         };
     }
 
-    private function resolveRateForPlan(string $planCode, int $durationDays, bool $isTrial, SubscriptionSetting $settings): float
-    {
-        foreach ($settings->getPlansCatalog() as $plan) {
-            if (($plan['code'] ?? '') === $planCode && isset($plan['rate_per_meal'])) {
-                return (float) $plan['rate_per_meal'];
+    private function resolveRateForPlan(
+        string $planCode,
+        int $durationDays,
+        bool $isTrial,
+        SubscriptionSetting $settings,
+        string $mealPreference = 'Non-Veg',
+        int $mealsPerDay = 1
+    ): float {
+        $catalog = $settings->getPlansCatalog();
+        $matchedPlan = null;
+        foreach ($catalog as $plan) {
+            if (($plan['code'] ?? '') === $planCode) {
+                $matchedPlan = $plan;
+                break;
             }
         }
+        if (!$matchedPlan) {
+            foreach ($catalog as $plan) {
+                if (($plan['enabled'] ?? true) && $durationDays >= (int) ($plan['min_days'] ?? 1) && $durationDays <= (int) ($plan['max_days'] ?? 90)) {
+                    $matchedPlan = $plan;
+                    break;
+                }
+            }
+        }
+
+        if ($matchedPlan && isset($matchedPlan['rate_per_meal'])) {
+            $isVegOnly = strcasecmp(trim($mealPreference), 'Veg') === 0;
+            $baseRate = ($isVegOnly && !empty($matchedPlan['veg_rate_per_meal']))
+                ? (float) $matchedPlan['veg_rate_per_meal']
+                : (float) $matchedPlan['rate_per_meal'];
+
+            $twoMealDiscount = (float) ($matchedPlan['two_meal_discount_percent'] ?? 0);
+            if ($mealsPerDay >= 2 && $twoMealDiscount > 0) {
+                $baseRate = round($baseRate * (1 - min(50, max(0, $twoMealDiscount)) / 100), 2);
+            }
+            return $baseRate;
+        }
+
         return $this->defaultRateForPlan($durationDays, $isTrial, $settings);
     }
 

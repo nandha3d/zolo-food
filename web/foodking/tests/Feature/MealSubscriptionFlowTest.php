@@ -1016,4 +1016,115 @@ class MealSubscriptionFlowTest extends TestCase
         $this->assertSame(['push-notifications'], $commChildUrls);
         $this->assertNotContains('subscribers', $commChildUrls);
     }
+
+    public function test_four_week_goal_templates_for_weight_loss_and_weight_gain(): void
+    {
+        $headers = ['x-api-key' => $this->apiKey];
+
+        $category = \App\Models\ItemCategory::create([
+            'name'   => 'Individual Recipes & Mix-Match',
+            'slug'   => 'fitpanther-individual-recipes',
+            'status' => Status::ACTIVE,
+            'sort'   => 99,
+        ]);
+
+        $chicken = \App\Models\Item::create([
+            'name' => 'Grilled Chicken', 'slug' => 'recipe-grilled-chicken', 'item_category_id' => $category->id,
+            'item_type' => \App\Enums\ItemType::NON_VEG, 'price' => 150, 'cost_price' => 65,
+            'calories_kcal' => 220, 'protein_g' => 32, 'carbs_g' => 4, 'fat_g' => 7, 'fiber_g' => 1,
+            'is_recipe' => true, 'recipe_role' => 'protein', 'serving_size' => '140g', 'status' => Status::ACTIVE, 'order' => 1,
+        ]);
+        $rice = \App\Models\Item::create([
+            'name' => 'Millet Rice', 'slug' => 'recipe-millet-rice', 'item_category_id' => $category->id,
+            'item_type' => \App\Enums\ItemType::VEG, 'price' => 70, 'cost_price' => 25,
+            'calories_kcal' => 190, 'protein_g' => 5, 'carbs_g' => 38, 'fat_g' => 2, 'fiber_g' => 4,
+            'is_recipe' => true, 'recipe_role' => 'base', 'serving_size' => '150g', 'status' => Status::ACTIVE, 'order' => 2,
+        ]);
+
+        // Plan a Weight Loss slot and a Weight Gain slot independently on same Week 1 Day 1 Lunch Non-Veg
+        $wlRes = $this->actingAs($this->admin, 'sanctum')->postJson('/api/admin/meal-subscriptions/rotating-menu/plan-slot', [
+            'week_number'     => 1,
+            'day_of_week'     => 1,
+            'meal_slot'       => 'Lunch',
+            'meal_preference' => 'Non-Veg',
+            'goal_type'       => 'weight_loss',
+            'recipe_items'    => [['item_id' => $chicken->id, 'qty' => 1]],
+        ], $headers);
+        $wlRes->assertStatus(200)
+            ->assertJsonPath('data.goal_type', 'weight_loss')
+            ->assertJsonPath('data.calories_kcal', 220)
+            ->assertJsonPath('data.target_nutrition.calories_kcal', 440);
+
+        $wgRes = $this->actingAs($this->admin, 'sanctum')->postJson('/api/admin/meal-subscriptions/rotating-menu/plan-slot', [
+            'week_number'     => 1,
+            'day_of_week'     => 1,
+            'meal_slot'       => 'Lunch',
+            'meal_preference' => 'Non-Veg',
+            'goal_type'       => 'weight_gain',
+            'recipe_items'    => [['item_id' => $chicken->id, 'qty' => 1.5], ['item_id' => $rice->id, 'qty' => 1.5]],
+        ], $headers);
+        $wgRes->assertStatus(200)
+            ->assertJsonPath('data.goal_type', 'weight_gain')
+            ->assertJsonPath('data.calories_kcal', 615)
+            ->assertJsonPath('data.target_nutrition.calories_kcal', 780);
+
+        // Onboarding a Weight Loss customer resolves the Weight Loss template automatically
+        $lead = $this->actingAs($this->admin, 'sanctum')->postJson('/api/admin/meal-subscriptions', [
+            'name'             => 'Weight Loss Member',
+            'phone'            => '9842233445',
+            'plan_code'        => 'trial_3d',
+            'duration_days'    => 3,
+            'meal_preference'  => 'Non-Veg',
+            'meal_slot'        => 'Lunch',
+            'fitness_goal'     => 'Weight Loss',
+            'start_date'       => '2026-12-14',
+            'delivery_address' => 'Erode',
+            'activate_now'     => true,
+        ], $headers);
+        $lead->assertStatus(201);
+        $firstDelivery = \App\Models\SubscriptionDailyDelivery::where('subscription_id', $lead->json('data.id'))->orderBy('delivery_date')->first();
+        $this->assertNotNull($firstDelivery);
+        $this->assertSame(220, (int) $firstDelivery->calories_kcal);
+        $this->assertSame(440, (int) ($firstDelivery->target_nutrition['calories_kcal'] ?? 0));
+
+        // 4. Plan-wise customizable rates (Veg rate, 2-meal combo discount, per-plan min/max slider bounds)
+        $settingsRes = $this->actingAs($this->admin, 'sanctum')->postJson('/api/admin/meal-subscriptions/settings', [
+            'custom_plans_json' => [
+                [
+                    'code'                      => 'lean_cut_10d',
+                    'name'                      => '10-Day Lean Cut',
+                    'subtitle'                  => 'Calorie deficit plan with custom slider bounds',
+                    'badge'                     => 'Custom',
+                    'days'                      => 10,
+                    'min_days'                  => 5,
+                    'max_days'                  => 20,
+                    'rate_per_meal'             => 240,
+                    'veg_rate_per_meal'         => 200,
+                    'two_meal_discount_percent' => 10,
+                    'allowed_slots'             => 'all',
+                    'default_goal_type'         => 'weight_loss',
+                    'is_trial'                  => false,
+                    'enabled'                   => true,
+                    'features'                  => ['Deficit tracked', 'Free chilled delivery'],
+                ],
+            ],
+        ], $headers);
+        $settingsRes->assertStatus(200);
+
+        $customSub = $this->actingAs($this->admin, 'sanctum')->postJson('/api/admin/meal-subscriptions', [
+            'name'             => 'Veg Two Meal Saver',
+            'phone'            => '9842255667',
+            'plan_code'        => 'lean_cut_10d',
+            'duration_days'    => 10,
+            'meal_preference'  => 'Veg',
+            'meal_slot'        => 'Lunch & Dinner',
+            'fitness_goal'     => 'Weight Loss',
+            'start_date'       => '2026-12-14',
+            'delivery_address' => 'Erode',
+            'activate_now'     => false,
+        ], $headers);
+        // 10 days * 2 meals = 20 meals; Veg rate 200 - 10% two-meal discount = 180/meal => 3600
+        $customSub->assertStatus(201);
+        $this->assertEquals(3600.0, (float) $customSub->json('data.total_amount'));
+    }
 }

@@ -14,6 +14,7 @@ class RotatingMenuSchedule extends Model
         'day_of_week',
         'meal_slot',
         'meal_preference',
+        'goal_type',
         'item_id',
         'meal_name',
         'recipe_items',

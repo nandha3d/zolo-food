@@ -117,7 +117,7 @@ class MealSubscriptionController extends AdminController implements HasMiddlewar
     public function autoPlanSchedule(Request $request, MealSubscription $mealSubscription): JsonResponse
     {
         $data = $request->validate([
-            'strategy' => 'required|in:balanced,high_protein,low_carb_fat_burn,pure_veg,tamil_traditional',
+            'strategy' => 'required|in:balanced,high_protein,low_carb_fat_burn,weight_gain,eating_healthy,pure_veg,tamil_traditional',
         ]);
 
         try {
@@ -264,25 +264,34 @@ class MealSubscriptionController extends AdminController implements HasMiddlewar
         ]);
     }
 
-    public function rotatingMenu(): JsonResponse
+    public function rotatingMenu(Request $request): JsonResponse
     {
+        $goalType = $request->query('goal_type');
         return response()->json([
-            'status' => true,
-            'data'   => $this->service->rotatingMenu(),
+            'status'         => true,
+            'data'           => $this->service->rotatingMenu($goalType),
+            'goal_templates' => [
+                ['key' => 'high_protein', 'label' => 'High Protein (Default)'],
+                ['key' => 'weight_loss', 'label' => 'Weight Loss (Fat Burn)'],
+                ['key' => 'weight_gain', 'label' => 'Weight Gain / Bulking'],
+                ['key' => 'eating_healthy', 'label' => 'Eating Healthy (Balanced)'],
+            ],
         ]);
     }
 
     public function storeRotatingMenu(Request $request): JsonResponse
     {
         $data = $this->validateRecipePayload($request);
+        $goalType = $data['goal_type'] ?? 'high_protein';
         $created = RotatingMenuSchedule::updateOrCreate(
             [
                 'week_number'     => (int) $data['week_number'],
                 'day_of_week'     => (int) $data['day_of_week'],
                 'meal_slot'       => $data['meal_slot'],
                 'meal_preference' => $data['meal_preference'],
+                'goal_type'       => $goalType,
             ],
-            array_merge($data, ['status' => \App\Enums\Status::ACTIVE])
+            array_merge($data, ['goal_type' => $goalType, 'status' => \App\Enums\Status::ACTIVE])
         );
 
         return response()->json([
@@ -363,6 +372,7 @@ class MealSubscriptionController extends AdminController implements HasMiddlewar
             'day_of_week'            => 'required|integer|min:1|max:7',
             'meal_slot'              => 'required|in:Lunch,Dinner',
             'meal_preference'        => 'required|in:Veg,Non-Veg',
+            'goal_type'              => 'nullable|in:high_protein,weight_loss,weight_gain,eating_healthy',
             'action'                 => 'nullable|in:add_recipe,remove_recipe,set_qty,replace,set_targets',
             'qty'                    => 'nullable|numeric|min:0|max:20',
             'recipe_items'           => 'nullable|array',
@@ -404,6 +414,7 @@ class MealSubscriptionController extends AdminController implements HasMiddlewar
             'day_of_week'      => $slotRule . 'integer|min:1|max:7',
             'meal_slot'        => $slotRule . 'in:Lunch,Dinner',
             'meal_preference'  => $slotRule . 'in:Veg,Non-Veg',
+            'goal_type'        => 'nullable|in:high_protein,weight_loss,weight_gain,eating_healthy',
             'item_id'          => 'nullable|integer|exists:items,id',
             'meal_name'        => 'required|string|max:500',
             'calories_kcal'    => 'required|integer|min:50|max:3000',

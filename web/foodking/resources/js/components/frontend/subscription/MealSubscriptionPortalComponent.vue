@@ -83,9 +83,15 @@
                                         </div>
                                         <div class="text-base font-extrabold text-[#FACC15] mt-1">
                                             ₹{{ p.rate_per_meal }}/meal
+                                            <span v-if="p.veg_rate_per_meal" class="text-[11px] font-semibold text-emerald-300 ml-1">
+                                                (Veg ₹{{ p.veg_rate_per_meal }})
+                                            </span>
                                         </div>
                                         <div class="text-[11px] text-purple-200 mt-0.5">
-                                            {{ p.days }} days default
+                                            {{ p.days }}d • range {{ p.min_days || 1 }}–{{ p.max_days || 90 }}d
+                                        </div>
+                                        <div v-if="Number(p.two_meal_discount_percent || 0) > 0" class="text-[10px] text-emerald-300 font-bold mt-0.5">
+                                            +{{ p.two_meal_discount_percent }}% off 2 meals/day
                                         </div>
                                     </button>
                                 </div>
@@ -556,43 +562,31 @@
                                                         {{ d.planned_meal_name || "Fit Panther Chef Daily Rotation" }}
                                                     </div>
 
-                                                    <!-- Large Aligned Interactive Hover Donut + Macro Bars -->
+                                                    <!-- Full Interactive Pie Chart + Nutrient Gaps + Macro Bars -->
                                                     <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 flex flex-col sm:flex-row items-center gap-3.5">
-                                                        <div class="relative w-[112px] h-[112px] shrink-0">
-                                                            <svg viewBox="0 0 120 120" class="w-full h-full -rotate-90 overflow-visible">
-                                                                <circle v-for="seg in portalDonutSegments(d)" :key="`bg-${seg.key}`"
-                                                                    cx="60" cy="60" r="46" fill="none"
-                                                                    :stroke="seg.trackColor" stroke-width="12" stroke-linecap="round"
-                                                                    :stroke-dasharray="`${seg.trackDash} 289.03`"
-                                                                    :stroke-dashoffset="seg.offset"
-                                                                    class="cursor-pointer transition-opacity duration-150"
-                                                                    :style="{ opacity: hoveredPortalDonut && hoveredPortalDonut.deliveryId === d.id && hoveredPortalDonut.key !== seg.key ? 0.45 : 1 }"
-                                                                    @mouseenter="hoveredPortalDonut = { deliveryId: d.id, key: seg.key, label: seg.label, actual: seg.actual, target: seg.target, unit: seg.unit, color: seg.color }"
-                                                                    @mouseleave="hoveredPortalDonut = null" />
-                                                                <circle v-for="seg in portalDonutSegments(d)" :key="seg.key"
-                                                                    cx="60" cy="60" r="46" fill="none"
-                                                                    :stroke="seg.color"
-                                                                    :stroke-width="hoveredPortalDonut && hoveredPortalDonut.deliveryId === d.id && hoveredPortalDonut.key === seg.key ? 15 : 12"
-                                                                    stroke-linecap="round"
-                                                                    :stroke-dasharray="`${seg.dash} 289.03`"
-                                                                    :stroke-dashoffset="seg.offset"
+                                                        <div class="flex flex-col items-center shrink-0 w-[112px]">
+                                                            <svg viewBox="0 0 120 120" class="w-[106px] h-[106px] overflow-visible">
+                                                                <g v-for="seg in portalDonutSegments(d)" :key="seg.key"
                                                                     class="cursor-pointer transition-all duration-200"
-                                                                    :style="{ opacity: hoveredPortalDonut && hoveredPortalDonut.deliveryId === d.id && hoveredPortalDonut.key !== seg.key ? 0.35 : 1 }"
+                                                                    :style="{
+                                                                        transformOrigin: '60px 60px',
+                                                                        transform: hoveredPortalDonut && hoveredPortalDonut.deliveryId === d.id && hoveredPortalDonut.key === seg.key ? 'scale(1.07)' : 'scale(1)',
+                                                                        opacity: hoveredPortalDonut && hoveredPortalDonut.deliveryId === d.id && hoveredPortalDonut.key !== seg.key ? 0.45 : 1,
+                                                                    }"
                                                                     @mouseenter="hoveredPortalDonut = { deliveryId: d.id, key: seg.key, label: seg.label, actual: seg.actual, target: seg.target, unit: seg.unit, color: seg.color }"
-                                                                    @mouseleave="hoveredPortalDonut = null" />
+                                                                    @mouseleave="hoveredPortalDonut = null">
+                                                                    <path :d="seg.bgPath" :fill="seg.trackColor" stroke="#ffffff" stroke-width="1.5" />
+                                                                    <path :d="seg.fgPath" :fill="seg.color" />
+                                                                </g>
                                                             </svg>
-                                                            <div class="absolute inset-0 flex flex-col items-center justify-center text-center pointer-events-none px-1">
+                                                            <div class="mt-1 text-center px-1.5 py-0.5 rounded-full bg-white border border-purple-100 text-[10px] font-extrabold leading-tight shadow-2xs min-w-[92px]">
                                                                 <template v-if="hoveredPortalDonut && hoveredPortalDonut.deliveryId === d.id">
-                                                                    <span class="text-sm font-extrabold leading-none" :style="{ color: hoveredPortalDonut.color }">
-                                                                        {{ hoveredPortalDonut.actual }}/{{ hoveredPortalDonut.target }}{{ hoveredPortalDonut.unit }}
-                                                                    </span>
-                                                                    <span class="text-[9.5px] font-bold text-[#1A0B2E] mt-0.5">
-                                                                        {{ hoveredPortalDonut.label }} • {{ portalTargetPct(hoveredPortalDonut.actual, hoveredPortalDonut.target) }}%
+                                                                    <span :style="{ color: hoveredPortalDonut.color }">
+                                                                        {{ hoveredPortalDonut.label }}: {{ hoveredPortalDonut.actual }}/{{ hoveredPortalDonut.target }}{{ hoveredPortalDonut.unit }} ({{ portalTargetPct(hoveredPortalDonut.actual, hoveredPortalDonut.target) }}%)
                                                                     </span>
                                                                 </template>
                                                                 <template v-else>
-                                                                    <span class="text-lg font-extrabold text-[#1A0B2E] leading-none">{{ d.calories_kcal || 0 }}</span>
-                                                                    <span class="text-[10px] font-bold text-[#6E7191]">kcal</span>
+                                                                    <span class="text-[#1A0B2E]">{{ d.calories_kcal || 0 }} kcal Total</span>
                                                                 </template>
                                                             </div>
                                                         </div>
@@ -600,7 +594,8 @@
                                                             <div v-for="bar in portalSlotMacroRows(d)" :key="bar.key"
                                                                 @mouseenter="portalSegForKey(d, bar.key) && (hoveredPortalDonut = { deliveryId: d.id, ...portalSegForKey(d, bar.key) })"
                                                                 @mouseleave="hoveredPortalDonut = null"
-                                                                class="cursor-default">
+                                                                :class="hoveredPortalDonut && hoveredPortalDonut.deliveryId === d.id && hoveredPortalDonut.key === bar.key ? 'bg-white ring-1 ring-purple-200 px-1 rounded' : ''"
+                                                                class="cursor-default transition-all">
                                                                 <div class="flex items-center justify-between text-[10.5px] mb-0.5">
                                                                     <span class="font-bold text-[#1A0B2E]">{{ bar.label }}</span>
                                                                     <span class="font-bold text-[#5B21B6]">{{ bar.actual }}/{{ bar.target }}{{ bar.unit }}</span>
@@ -1076,13 +1071,17 @@ export default {
             return this.$store.getters.authStatus;
         },
         sliderMin() {
-            return Number(this.settings.slider_min_days || 1);
+            return Number(this.activePlan?.min_days || this.settings.slider_min_days || 1);
         },
         sliderMax() {
-            return Number(this.settings.slider_max_days || 90);
+            return Number(this.activePlan?.max_days || this.settings.slider_max_days || 90);
         },
         quickDayPresets() {
-            const presets = [4, 7, 14, 24, 30, 60].filter((d) => d >= this.sliderMin && d <= this.sliderMax);
+            const p = this.activePlan;
+            const presets = [p?.min_days, p?.days, 4, 7, 14, 24, 30, 60, p?.max_days]
+                .map((n) => Number(n))
+                .filter((d, i, arr) => d && !Number.isNaN(d) && arr.indexOf(d) === i && d >= this.sliderMin && d <= this.sliderMax)
+                .sort((a, b) => a - b);
             return presets.length ? presets : [this.sliderMin, this.sliderMax];
         },
         displayPlans() {
@@ -1099,8 +1098,18 @@ export default {
             return this.displayPlans.find((p) => p.code === this.selectedPlanCode) || this.displayPlans[0];
         },
         activeRatePerMeal() {
-            const custom = this.activePlan?.rate_per_meal;
-            if (custom) return Number(custom);
+            const plan = this.activePlan;
+            let base = plan?.rate_per_meal ? Number(plan.rate_per_meal) : null;
+            if (plan && String(this.form.meal_preference || "").toLowerCase() === "veg" && plan.veg_rate_per_meal) {
+                base = Number(plan.veg_rate_per_meal);
+            }
+            if (base !== null) {
+                const disc = Number(plan?.two_meal_discount_percent || 0);
+                if (this.mealsPerDayInt >= 2 && disc > 0) {
+                    return Math.round(base * (1 - Math.min(50, disc) / 100) * 100) / 100;
+                }
+                return base;
+            }
             const d = Number(this.form.duration_days || 4);
             if (d <= 4) return Number(this.settings.trial_rate_per_meal || 250);
             if (d <= 12) return Number(this.settings.weekly_rate_per_meal || 220);
@@ -1286,8 +1295,28 @@ export default {
         },
         selectCalculatorPlan(plan) {
             this.selectedPlanCode = plan.code;
+            const min = Number(plan.min_days || this.settings.slider_min_days || 1);
+            const max = Number(plan.max_days || this.settings.slider_max_days || 90);
             if (plan.days) {
-                this.form.duration_days = Math.min(this.sliderMax, Math.max(this.sliderMin, Number(plan.days)));
+                this.form.duration_days = Math.min(max, Math.max(min, Number(plan.days)));
+            }
+            if (plan.default_goal_type === "weight_loss") {
+                this.form.fitness_goal = "Weight Loss";
+            } else if (plan.default_goal_type === "weight_gain") {
+                this.form.fitness_goal = "Gaining weight / Bulking";
+            } else if (plan.default_goal_type === "eating_healthy") {
+                this.form.fitness_goal = "Eating Healthy";
+            } else if (plan.default_goal_type === "high_protein") {
+                this.form.fitness_goal = "Hitting my daily protein requirement";
+            }
+            if (plan.allowed_slots === "both_required") {
+                this.setMealsPerDay("2 Meal/Day");
+            } else if (plan.allowed_slots === "lunch_only") {
+                this.setMealsPerDay("1 Meal/Day");
+                this.form.meal_slot = "Lunch";
+            } else if (plan.allowed_slots === "dinner_only") {
+                this.setMealsPerDay("1 Meal/Day");
+                this.form.meal_slot = "Dinner";
             }
         },
         setMealsPerDay(val) {
@@ -1561,35 +1590,50 @@ export default {
                 e.target.src = fallback;
             }
         },
+        portalPieSectorPath(cx, cy, r, startDeg, endDeg) {
+            const sweep = endDeg - startDeg;
+            if (sweep <= 0.2) return "";
+            const rad1 = ((startDeg - 90) * Math.PI) / 180;
+            const rad2 = ((endDeg - 90) * Math.PI) / 180;
+            const x1 = cx + r * Math.cos(rad1);
+            const y1 = cy + r * Math.sin(rad1);
+            const x2 = cx + r * Math.cos(rad2);
+            const y2 = cy + r * Math.sin(rad2);
+            const large = sweep > 180 ? 1 : 0;
+            return `M ${cx} ${cy} L ${x1.toFixed(2)} ${y1.toFixed(2)} A ${r} ${r} 0 ${large} 1 ${x2.toFixed(2)} ${y2.toFixed(2)} Z`;
+        },
         portalSegForKey(d, key) {
             return this.portalDonutSegments(d).find((s) => s.key === key) || null;
         },
         portalDonutSegments(d) {
             const rows = this.portalSlotMacroRows(d);
-            const sectorMax = 53;
             const cfg = {
-                calories_kcal: { color: "#10B981", trackColor: "#D1FAE5", offset: -9.6 },
-                protein_g: { color: "#F43F5E", trackColor: "#FFE4E6", offset: -81.86 },
-                carbs_g: { color: "#7C3AED", trackColor: "#EDE9FE", offset: -154.11 },
-                fat_g: { color: "#F59E0B", trackColor: "#FEF3C7", offset: -226.37 },
+                calories_kcal: { color: "#10B981", trackColor: "#D1FAE5" },
+                protein_g: { color: "#F43F5E", trackColor: "#FFE4E6" },
+                carbs_g: { color: "#7C3AED", trackColor: "#EDE9FE" },
+                fat_g: { color: "#F59E0B", trackColor: "#FEF3C7" },
+                fiber_g: { color: "#0EA5E9", trackColor: "#E0F2FE" },
             };
-            return rows
-                .filter((r) => cfg[r.key])
-                .map((r) => {
-                    const ratio = r.target > 0 ? Math.min(1, Math.max(0.08, r.actual / r.target)) : 0;
-                    return {
-                        key: r.key,
-                        label: r.label,
-                        unit: r.unit,
-                        actual: r.actual,
-                        target: r.target,
-                        color: cfg[r.key].color,
-                        trackColor: cfg[r.key].trackColor,
-                        offset: cfg[r.key].offset,
-                        trackDash: sectorMax,
-                        dash: Math.round(ratio * sectorMax * 100) / 100,
-                    };
-                });
+            const list = rows.filter((r) => cfg[r.key]);
+            const sectorDeg = 360 / Math.max(1, list.length);
+            const gapDeg = 5;
+            const sweepMax = sectorDeg - gapDeg;
+            return list.map((r, idx) => {
+                const startDeg = idx * sectorDeg + gapDeg / 2;
+                const endDeg = startDeg + sweepMax;
+                const ratio = r.target > 0 ? Math.min(1, Math.max(0.08, r.actual / r.target)) : 0;
+                return {
+                    key: r.key,
+                    label: r.label,
+                    unit: r.unit,
+                    actual: r.actual,
+                    target: r.target,
+                    color: cfg[r.key].color,
+                    trackColor: cfg[r.key].trackColor,
+                    bgPath: this.portalPieSectorPath(60, 60, 52, startDeg, endDeg),
+                    fgPath: this.portalPieSectorPath(60, 60, 52, startDeg, startDeg + ratio * sweepMax),
+                };
+            });
         },
         portalTargetPct(actual, target) {
             const t = Number(target || 0);
