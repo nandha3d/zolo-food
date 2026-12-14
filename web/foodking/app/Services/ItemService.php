@@ -118,7 +118,8 @@ class ItemService
     {
         try {
             DB::transaction(function () use ($request) {
-                $this->item = Item::create($request->validated() + ['slug' => Str::slug($request->name)]);
+                $payload = $this->prepareItemNutritionPayload($request->validated());
+                $this->item = Item::create($payload + ['slug' => Str::slug($request->name)]);
                 if ($request->image) {
                     $this->item->addMedia($request->image)->toMediaCollection('item');
                 }
@@ -141,7 +142,8 @@ class ItemService
     {
         try {
             DB::transaction(function () use ($request, $item) {
-                $item->update($request->validated() + ['slug' => Str::slug($request->name)]);
+                $payload = $this->prepareItemNutritionPayload($request->validated());
+                $item->update($payload + ['slug' => Str::slug($request->name)]);
                 if ($request->image) {
                     $item->addMedia($request->image)->toMediaCollection('item');
                 }
@@ -306,5 +308,19 @@ class ItemService
     public function itemDetails(Item $item)
     {
         return $item->load('media', 'category', 'tax', 'offer', 'addons', 'variations', 'extras');
+    }
+
+    private function prepareItemNutritionPayload(array $data): array
+    {
+        if (array_key_exists('micronutrients', $data)) {
+            $raw = $data['micronutrients'];
+            if (is_string($raw)) {
+                $decoded = json_decode($raw, true);
+                $data['micronutrients'] = is_array($decoded) ? $decoded : null;
+            } elseif (!is_array($raw)) {
+                $data['micronutrients'] = null;
+            }
+        }
+        return $data;
     }
 }

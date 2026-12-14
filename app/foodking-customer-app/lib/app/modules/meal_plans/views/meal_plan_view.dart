@@ -1627,6 +1627,8 @@ class _MealPlanViewState extends State<MealPlanView> {
                 SizedBox(height: 14.h),
                 _buildPlannerHeaderBox(c, subId, deliveries),
                 SizedBox(height: 10.h),
+                _buildDraggableMenuStrip(c),
+                SizedBox(height: 10.h),
                 ...deliveries.map((d) {
                   final dStatus = (d['status'] ?? 'scheduled').toString();
                   final isSkipped = dStatus == 'skipped';
@@ -1641,178 +1643,226 @@ class _MealPlanViewState extends State<MealPlanView> {
                   final pro = d['protein_g'];
                   final carbs = d['carbs_g'];
                   final fat = d['fat_g'];
+                  final fib = d['fiber_g'];
+                  final microText = _microSummary(d['micronutrients']);
                   final delivId = int.tryParse('${d['id'] ?? 0}') ?? 0;
+                  final canEdit =
+                      dStatus == 'scheduled' || dStatus == 'paused';
 
-                  return Container(
-                    margin: EdgeInsets.only(bottom: 8.h),
-                    padding: EdgeInsets.all(11.r),
-                    decoration: BoxDecoration(
-                      color: isCustomized
-                          ? AppColor.lavenderSurface
-                          : AppColor.bgColor,
-                      borderRadius: BorderRadius.circular(12.r),
-                      border: Border.all(
-                        color: isCustomized
-                            ? AppColor.primaryColor
-                            : AppColor.lavenderBadge,
-                      ),
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  return DragTarget<Map<String, dynamic>>(
+                    onWillAcceptWithDetails: (_) => canEdit && !c.submitting,
+                    onAcceptWithDetails: (details) {
+                      final dropped = details.data;
+                      final menuId = int.tryParse('${dropped['id'] ?? 0}') ?? 0;
+                      if (menuId > 0) {
+                        c.customizePlannerMeal(
+                          subId,
+                          deliveryId: delivId,
+                          rotatingMenuId: menuId,
+                        );
+                      }
+                    },
+                    builder: (context, candidateData, _) {
+                      final isDragOver = candidateData.isNotEmpty;
+                      return Container(
+                        margin: EdgeInsets.only(bottom: 8.h),
+                        padding: EdgeInsets.all(11.r),
+                        decoration: BoxDecoration(
+                          color: isDragOver
+                              ? AppColor.lavenderBadge
+                              : isCustomized
+                                  ? AppColor.lavenderSurface
+                                  : AppColor.bgColor,
+                          borderRadius: BorderRadius.circular(12.r),
+                          border: Border.all(
+                            width: isDragOver ? 2 : 1,
+                            color: isDragOver || isCustomized
+                                ? AppColor.primaryColor
+                                : AppColor.lavenderBadge,
+                          ),
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+                                Text(
+                                  '${d['delivery_date']} • ${d['meal_slot']}',
+                                  style: fontRegular.copyWith(
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                                Row(
+                                  children: [
+                                    if (isCustomized)
+                                      Container(
+                                        margin: EdgeInsets.only(right: 6.w),
+                                        padding: EdgeInsets.symmetric(
+                                          horizontal: 6.w,
+                                          vertical: 2.h,
+                                        ),
+                                        decoration: BoxDecoration(
+                                          color: AppColor.accentGold,
+                                          borderRadius:
+                                              BorderRadius.circular(6.r),
+                                        ),
+                                        child: Text(
+                                          'SWAPPED',
+                                          style: TextStyle(
+                                            fontSize: 8.5.sp,
+                                            fontWeight: FontWeight.w800,
+                                            color: AppColor.fontColor,
+                                          ),
+                                        ),
+                                      ),
+                                    Text(
+                                      dStatus.toUpperCase(),
+                                      style: TextStyle(
+                                        fontSize: 10.sp,
+                                        fontWeight: FontWeight.w700,
+                                        color: isSkipped
+                                            ? AppColor.error
+                                            : isDelivered
+                                                ? AppColor.green
+                                                : AppColor.activeTxtColor,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ],
+                            ),
+                            if (isDragOver) ...[
+                              SizedBox(height: 4.h),
+                              Text(
+                                'Release to plan dropped dish here',
+                                style: TextStyle(
+                                  fontSize: 10.sp,
+                                  fontWeight: FontWeight.w800,
+                                  color: AppColor.primaryColor,
+                                ),
+                              ),
+                            ],
+                            SizedBox(height: 5.h),
                             Text(
-                              '${d['delivery_date']} • ${d['meal_slot']}',
-                              style: fontRegular.copyWith(
-                                fontWeight: FontWeight.w700,
+                              dishName,
+                              style: TextStyle(
+                                fontSize: 11.5.sp,
+                                fontWeight: FontWeight.w600,
+                                color: AppColor.fontColor,
                               ),
                             ),
-                            Row(
-                              children: [
-                                if (isCustomized)
-                                  Container(
-                                    margin: EdgeInsets.only(right: 6.w),
-                                    padding: EdgeInsets.symmetric(
-                                      horizontal: 6.w,
-                                      vertical: 2.h,
-                                    ),
-                                    decoration: BoxDecoration(
-                                      color: AppColor.accentGold,
-                                      borderRadius: BorderRadius.circular(6.r),
-                                    ),
-                                    child: Text(
-                                      'SWAPPED',
-                                      style: TextStyle(
-                                        fontSize: 8.5.sp,
-                                        fontWeight: FontWeight.w800,
-                                        color: AppColor.fontColor,
+                            if (kcal != null) ...[
+                              SizedBox(height: 4.h),
+                              Text(
+                                '$kcal kcal • ${pro ?? 0}g P • ${carbs ?? 0}g C • ${fat ?? 0}g F${fib != null ? ' • ${fib}g Fib' : ''}',
+                                style: TextStyle(
+                                  fontSize: 10.sp,
+                                  fontWeight: FontWeight.w600,
+                                  color: AppColor.primaryColor,
+                                ),
+                              ),
+                            ],
+                            if (microText.isNotEmpty) ...[
+                              SizedBox(height: 3.h),
+                              Text(
+                                'Micros: $microText',
+                                style: TextStyle(
+                                  fontSize: 9.5.sp,
+                                  fontWeight: FontWeight.w600,
+                                  color: AppColor.green,
+                                ),
+                              ),
+                            ],
+                            if (notes.isNotEmpty) ...[
+                              SizedBox(height: 3.h),
+                              Text(
+                                'Note: $notes',
+                                style: TextStyle(
+                                  fontSize: 10.sp,
+                                  color: AppColor.gray,
+                                  fontStyle: FontStyle.italic,
+                                ),
+                              ),
+                            ],
+                            if (canEdit) ...[
+                              SizedBox(height: 8.h),
+                              Row(
+                                children: [
+                                  Expanded(
+                                    child: ElevatedButton.icon(
+                                      style: ElevatedButton.styleFrom(
+                                        backgroundColor: AppColor.primaryColor,
+                                        elevation: 0,
+                                        padding:
+                                            EdgeInsets.symmetric(vertical: 7.h),
+                                        minimumSize: Size.zero,
+                                        tapTargetSize:
+                                            MaterialTapTargetSize.shrinkWrap,
+                                      ),
+                                      onPressed: c.submitting
+                                          ? null
+                                          : () => _openSwapDishSheet(
+                                              context,
+                                              c,
+                                              subId,
+                                              delivId,
+                                              d,
+                                            ),
+                                      icon: Icon(
+                                        Icons.swap_horiz,
+                                        size: 14.sp,
+                                        color: Colors.white,
+                                      ),
+                                      label: Text(
+                                        'Swap Dish / Note',
+                                        style: TextStyle(
+                                          fontSize: 10.sp,
+                                          fontWeight: FontWeight.w700,
+                                          color: Colors.white,
+                                        ),
                                       ),
                                     ),
                                   ),
-                                Text(
-                                  dStatus.toUpperCase(),
-                                  style: TextStyle(
-                                    fontSize: 10.sp,
-                                    fontWeight: FontWeight.w700,
-                                    color: isSkipped
-                                        ? AppColor.error
-                                        : isDelivered
-                                            ? AppColor.green
-                                            : AppColor.activeTxtColor,
-                                  ),
-                                ),
-                              ],
-                            ),
+                                  if (dStatus == 'scheduled') ...[
+                                    SizedBox(width: 8.w),
+                                    OutlinedButton(
+                                      style: OutlinedButton.styleFrom(
+                                        side: const BorderSide(
+                                          color: AppColor.error,
+                                        ),
+                                        padding: EdgeInsets.symmetric(
+                                          horizontal: 10.w,
+                                          vertical: 7.h,
+                                        ),
+                                        minimumSize: Size.zero,
+                                        tapTargetSize:
+                                            MaterialTapTargetSize.shrinkWrap,
+                                      ),
+                                      onPressed: c.submitting
+                                          ? null
+                                          : () => c.skipMeal(
+                                              subId,
+                                              skipDate: '${d['delivery_date']}',
+                                              mealSlot: '${d['meal_slot']}',
+                                            ),
+                                      child: Text(
+                                        'Skip',
+                                        style: TextStyle(
+                                          fontSize: 10.sp,
+                                          fontWeight: FontWeight.w700,
+                                          color: AppColor.error,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ],
+                              ),
+                            ],
                           ],
                         ),
-                        SizedBox(height: 5.h),
-                        Text(
-                          dishName,
-                          style: TextStyle(
-                            fontSize: 11.5.sp,
-                            fontWeight: FontWeight.w600,
-                            color: AppColor.fontColor,
-                          ),
-                        ),
-                        if (kcal != null) ...[
-                          SizedBox(height: 4.h),
-                          Text(
-                            '$kcal kcal • ${pro ?? 0}g Protein • ${carbs ?? 0}g Carbs • ${fat ?? 0}g Fats',
-                            style: TextStyle(
-                              fontSize: 10.sp,
-                              fontWeight: FontWeight.w600,
-                              color: AppColor.primaryColor,
-                            ),
-                          ),
-                        ],
-                        if (notes.isNotEmpty) ...[
-                          SizedBox(height: 3.h),
-                          Text(
-                            'Note: $notes',
-                            style: TextStyle(
-                              fontSize: 10.sp,
-                              color: AppColor.gray,
-                              fontStyle: FontStyle.italic,
-                            ),
-                          ),
-                        ],
-                        if (dStatus == 'scheduled' || dStatus == 'paused') ...[
-                          SizedBox(height: 8.h),
-                          Row(
-                            children: [
-                              Expanded(
-                                child: ElevatedButton.icon(
-                                  style: ElevatedButton.styleFrom(
-                                    backgroundColor: AppColor.primaryColor,
-                                    elevation: 0,
-                                    padding: EdgeInsets.symmetric(vertical: 7.h),
-                                    minimumSize: Size.zero,
-                                    tapTargetSize:
-                                        MaterialTapTargetSize.shrinkWrap,
-                                  ),
-                                  onPressed: c.submitting
-                                      ? null
-                                      : () => _openSwapDishSheet(
-                                          context,
-                                          c,
-                                          subId,
-                                          delivId,
-                                          d,
-                                        ),
-                                  icon: Icon(
-                                    Icons.swap_horiz,
-                                    size: 14.sp,
-                                    color: Colors.white,
-                                  ),
-                                  label: Text(
-                                    'Swap Dish / Note',
-                                    style: TextStyle(
-                                      fontSize: 10.sp,
-                                      fontWeight: FontWeight.w700,
-                                      color: Colors.white,
-                                    ),
-                                  ),
-                                ),
-                              ),
-                              if (dStatus == 'scheduled') ...[
-                                SizedBox(width: 8.w),
-                                OutlinedButton(
-                                  style: OutlinedButton.styleFrom(
-                                    side: const BorderSide(
-                                      color: AppColor.error,
-                                    ),
-                                    padding: EdgeInsets.symmetric(
-                                      horizontal: 10.w,
-                                      vertical: 7.h,
-                                    ),
-                                    minimumSize: Size.zero,
-                                    tapTargetSize:
-                                        MaterialTapTargetSize.shrinkWrap,
-                                  ),
-                                  onPressed: c.submitting
-                                      ? null
-                                      : () => c.skipMeal(
-                                          subId,
-                                          skipDate: '${d['delivery_date']}',
-                                          mealSlot: '${d['meal_slot']}',
-                                        ),
-                                  child: Text(
-                                    'Skip',
-                                    style: TextStyle(
-                                      fontSize: 10.sp,
-                                      fontWeight: FontWeight.w700,
-                                      color: AppColor.error,
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ],
-                          ),
-                        ],
-                      ],
-                    ),
+                      );
+                    },
                   );
                 }),
               ],
@@ -1821,6 +1871,90 @@ class _MealPlanViewState extends State<MealPlanView> {
         );
       }).toList(),
     );
+  }
+
+  Widget _buildDraggableMenuStrip(MealPlanController c) {
+    final dishes = c.uniquePlannerDishes.take(16).toList();
+    if (dishes.isEmpty) return const SizedBox.shrink();
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          'Hold & drag any dish onto a day below to plan:',
+          style: TextStyle(
+            fontSize: 10.sp,
+            fontWeight: FontWeight.w700,
+            color: AppColor.primaryColor,
+          ),
+        ),
+        SizedBox(height: 6.h),
+        SizedBox(
+          height: 68.h,
+          child: ListView.separated(
+            scrollDirection: Axis.horizontal,
+            itemCount: dishes.length,
+            separatorBuilder: (_, __) => SizedBox(width: 8.w),
+            itemBuilder: (_, i) {
+              final m = dishes[i];
+              final chip = Container(
+                width: 170.w,
+                padding: EdgeInsets.all(8.r),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(10.r),
+                  border: Border.all(color: AppColor.lavenderBadge),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Text(
+                      '⋮⋮ ${m['meal_name'] ?? ''}',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 10.sp,
+                        fontWeight: FontWeight.w700,
+                        color: AppColor.fontColor,
+                      ),
+                    ),
+                    SizedBox(height: 3.h),
+                    Text(
+                      '${m['calories_kcal'] ?? 0} kcal • ${m['protein_g'] ?? 0}g P • ${m['meal_preference'] ?? ''}',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 9.sp,
+                        fontWeight: FontWeight.w600,
+                        color: AppColor.primaryColor,
+                      ),
+                    ),
+                  ],
+                ),
+              );
+              return LongPressDraggable<Map<String, dynamic>>(
+                data: m,
+                feedback: Material(
+                  color: Colors.transparent,
+                  child: Opacity(opacity: 0.9, child: chip),
+                ),
+                child: chip,
+              );
+            },
+          ),
+        ),
+      ],
+    );
+  }
+
+  String _microSummary(dynamic micros) {
+    if (micros is! Map) return '';
+    final parts = <String>[];
+    if (micros['iron_mg'] != null) parts.add('Fe ${micros['iron_mg']}mg');
+    if (micros['calcium_mg'] != null) parts.add('Ca ${micros['calcium_mg']}mg');
+    if (micros['vitamin_c_mg'] != null) parts.add('VitC ${micros['vitamin_c_mg']}mg');
+    if (micros['magnesium_mg'] != null) parts.add('Mg ${micros['magnesium_mg']}mg');
+    return parts.take(4).join(' • ');
   }
 
   Widget _buildPlannerHeaderBox(

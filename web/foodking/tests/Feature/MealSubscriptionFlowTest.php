@@ -501,4 +501,61 @@ class MealSubscriptionFlowTest extends TestCase
 
         Carbon::setTestNow();
     }
+
+    public function test_admin_can_add_recipe_with_macros_and_micros_and_plan_week_slot(): void
+    {
+        $headers = ['x-api-key' => $this->apiKey];
+
+        $createRes = $this->actingAs($this->admin, 'sanctum')->postJson(
+            '/api/admin/meal-subscriptions/rotating-menu',
+            [
+                'week_number'     => 1,
+                'day_of_week'     => 4,
+                'meal_slot'       => 'Lunch',
+                'meal_preference' => 'Veg',
+                'meal_name'       => 'Kambu Millet Khichdi, Paneer Tikka & Palak',
+                'calories_kcal'   => 540,
+                'protein_g'       => 30,
+                'carbs_g'         => 52,
+                'fat_g'           => 15,
+                'fiber_g'         => 11,
+                'micronutrients'  => [
+                    'iron_mg'         => 6.4,
+                    'calcium_mg'      => 240,
+                    'vitamin_c_mg'    => 36,
+                    'magnesium_mg'    => 110,
+                    'vitamin_b12_mcg' => 0.9,
+                ],
+                'dietary_tags'    => 'High Fiber • Iron Rich',
+            ],
+            $headers
+        );
+
+        $createRes->assertStatus(201)
+            ->assertJsonPath('data.meal_name', 'Kambu Millet Khichdi, Paneer Tikka & Palak')
+            ->assertJsonPath('data.micronutrients.iron_mg', 6.4)
+            ->assertJsonPath('data.micronutrients.calcium_mg', 240);
+
+        $recipeId = (int) $createRes->json('data.id');
+
+        // Drag & drop recipe onto Week 2 Day 5 Dinner Veg slot
+        $dropRes = $this->actingAs($this->admin, 'sanctum')->postJson(
+            '/api/admin/meal-subscriptions/rotating-menu/plan-slot',
+            [
+                'week_number'     => 2,
+                'day_of_week'     => 5,
+                'meal_slot'       => 'Dinner',
+                'meal_preference' => 'Veg',
+                'source_menu_id'  => $recipeId,
+            ],
+            $headers
+        );
+
+        $dropRes->assertStatus(200)
+            ->assertJsonPath('data.week_number', 2)
+            ->assertJsonPath('data.day_of_week', 5)
+            ->assertJsonPath('data.meal_slot', 'Dinner')
+            ->assertJsonPath('data.meal_name', 'Kambu Millet Khichdi, Paneer Tikka & Palak')
+            ->assertJsonPath('data.micronutrients.vitamin_c_mg', 36);
+    }
 }

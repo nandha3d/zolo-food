@@ -795,6 +795,7 @@ class MealSubscriptionService
             'carbs_g'           => $menu->carbs_g,
             'fat_g'             => $menu->fat_g,
             'fiber_g'           => $menu->fiber_g,
+            'micronutrients'    => $menu->micronutrients,
         ];
     }
 
@@ -803,8 +804,21 @@ class MealSubscriptionService
      */
     public function backfillPlannedDishes(MealSubscription $sub): MealSubscription
     {
-        $missing = $sub->dailyDeliveries()->whereNull('planned_meal_name')->get();
+        $missing = $sub->dailyDeliveries()
+            ->where(function ($q) {
+                $q->whereNull('planned_meal_name')->orWhereNull('micronutrients');
+            })
+            ->get();
         foreach ($missing as $d) {
+            if ($d->planned_meal_name) {
+                if ($d->rotating_menu_id && !$d->micronutrients) {
+                    $rm = RotatingMenuSchedule::find($d->rotating_menu_id);
+                    if ($rm && $rm->micronutrients) {
+                        $d->update(['micronutrients' => $rm->micronutrients]);
+                    }
+                }
+                continue;
+            }
             $attrs = $this->resolveDefaultMenuForDate(
                 $sub,
                 Carbon::parse($d->delivery_date, self::TZ),
@@ -869,12 +883,27 @@ class MealSubscriptionService
             $updates['carbs_g']           = $menu->carbs_g;
             $updates['fat_g']             = $menu->fat_g;
             $updates['fiber_g']           = $menu->fiber_g;
+            $updates['micronutrients']    = $menu->micronutrients;
+        } elseif (!empty($payload['item_id'])) {
+            $item = \App\Models\Item::findOrFail((int) $payload['item_id']);
+            $updates['menu_item_id']      = $item->id;
+            $updates['planned_meal_name'] = $item->name;
+            $updates['meal_preference']   = (int) $item->item_type === 5 ? 'Veg' : 'Non-Veg';
+            $updates['calories_kcal']     = $item->calories_kcal ?? 480;
+            $updates['protein_g']         = $item->protein_g ?? 28;
+            $updates['carbs_g']           = $item->carbs_g ?? 46;
+            $updates['fat_g']             = $item->fat_g ?? 14;
+            $updates['fiber_g']           = $item->fiber_g ?? 7;
+            $updates['micronutrients']    = $item->micronutrients;
         } else {
             if (!empty($payload['planned_meal_name'])) {
                 $updates['planned_meal_name'] = Str::limit((string) $payload['planned_meal_name'], 500, '');
             }
             if (!empty($payload['meal_preference'])) {
                 $updates['meal_preference'] = (string) $payload['meal_preference'];
+            }
+            if (!empty($payload['micronutrients']) && is_array($payload['micronutrients'])) {
+                $updates['micronutrients'] = $payload['micronutrients'];
             }
         }
 
@@ -967,12 +996,69 @@ class MealSubscriptionService
                 'carbs_g'             => $pick->carbs_g,
                 'fat_g'               => $pick->fat_g,
                 'fiber_g'             => $pick->fiber_g,
+                'micronutrients'      => $pick->micronutrients,
                 'customization_notes' => $note,
                 'is_customized'       => true,
             ]);
         }
 
         return $this->backfillPlannedDishes($sub);
+    }
+
+    /**
+     * Assign or drop any recipe or menu item onto a weekly rotating menu slot.
+     */
+    public function assignWeekMenuSlot(array $data): RotatingMenuSchedule
+    {
+        $week = (int) $data['week_number'];
+        $day = (int) $data['day_of_week'];
+        $slot = (string) $data['meal_slot'];
+        $pref = (string) $data['meal_preference'];
+
+        $sourceAttrs = [];
+        if (!empty($data['source_menu_id'])) {
+            $src = RotatingMenuSchedule::findOrFail((int) $data['source_menu_id']);
+            $sourceAttrs = [
+                'item_id'          => $src->item_id,
+                'meal_name'        => $src->meal_name,
+                'calories_kcal'    => $src->calories_kcal,
+                'protein_g'        => $src->protein_g,
+                'carbs_g'          => $src->carbs_g,
+                'fat_g'            => $src->fat_g,
+                'fiber_g'          => $src->fiber_g,
+                'micronutrients'   => $src->micronutrients,
+                'ingredients_list' => $src->ingredients_list,
+                'dietary_tags'     => $src->dietary_tags,
+                'prep_notes'       => $src->prep_notes,
+                'allergen_info'    => $src->allergen_info,
+            ];
+        } elseif (!empty($data['item_id'])) {
+            $item = \App\Models\Item::findOrFail((int) $data['item_id']);
+            $sourceAttrs = [
+                'item_id'          => $item->id,
+                'meal_name'        => $item->name,
+                'calories_kcal'    => $item->calories_kcal ?? 480,
+                'protein_g'        => $item->protein_g ?? 28,
+                'carbs_g'          => $item->carbs_g ?? 46,
+                'fat_g'            => $item->fat_g ?? 14,
+                'fiber_g'          => $item->fiber_g ?? 7,
+                'micronutrients'   => $item->micronutrients,
+                'ingredients_list' => $item->description,
+                'allergen_info'    => $item->caution,
+            ];
+        }
+
+        $row = RotatingMenuSchedule::updateOrCreate(
+            [
+                'week_number'     => $week,
+                'day_of_week'     => $day,
+                'meal_slot'       => $slot,
+                'meal_preference' => $pref,
+            ],
+            array_merge($sourceAttrs, ['status' => \App\Enums\Status::ACTIVE])
+        );
+
+        return $row->fresh();
     }
 
     private function pick(array $payload, array $keys, mixed $default = null): mixed

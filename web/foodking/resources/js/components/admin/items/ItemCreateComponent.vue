@@ -179,6 +179,76 @@
                             }}</small>
                     </div>
 
+                    <div class="form-col-12 mt-2 p-3 rounded-xl bg-purple-50/70 border border-purple-200">
+                        <div class="text-xs font-bold uppercase tracking-wider text-primary mb-2">
+                            Macronutrients (Per Serving)
+                        </div>
+                        <div class="grid grid-cols-2 sm:grid-cols-5 gap-2">
+                            <div>
+                                <label class="db-field-title text-[11px]">Calories (kcal)</label>
+                                <input v-model.number="props.form.calories_kcal" type="number" min="0" placeholder="520" class="db-field-control bg-white" />
+                            </div>
+                            <div>
+                                <label class="db-field-title text-[11px]">Protein (g)</label>
+                                <input v-model.number="props.form.protein_g" type="number" min="0" placeholder="38" class="db-field-control bg-white" />
+                            </div>
+                            <div>
+                                <label class="db-field-title text-[11px]">Carbs (g)</label>
+                                <input v-model.number="props.form.carbs_g" type="number" min="0" placeholder="48" class="db-field-control bg-white" />
+                            </div>
+                            <div>
+                                <label class="db-field-title text-[11px]">Fats (g)</label>
+                                <input v-model.number="props.form.fat_g" type="number" min="0" placeholder="14" class="db-field-control bg-white" />
+                            </div>
+                            <div>
+                                <label class="db-field-title text-[11px]">Fiber (g)</label>
+                                <input v-model.number="props.form.fiber_g" type="number" min="0" placeholder="8" class="db-field-control bg-white" />
+                            </div>
+                        </div>
+
+                        <div class="text-xs font-bold uppercase tracking-wider text-primary mt-3 mb-2">
+                            Micronutrients (Vitamins &amp; Minerals)
+                        </div>
+                        <div class="grid grid-cols-3 gap-2" v-if="props.form.micronutrients">
+                            <div>
+                                <label class="db-field-title text-[11px]">Iron (mg)</label>
+                                <input v-model.number="props.form.micronutrients.iron_mg" type="number" step="0.1" min="0" placeholder="4.2" class="db-field-control bg-white" />
+                            </div>
+                            <div>
+                                <label class="db-field-title text-[11px]">Calcium (mg)</label>
+                                <input v-model.number="props.form.micronutrients.calcium_mg" type="number" step="1" min="0" placeholder="180" class="db-field-control bg-white" />
+                            </div>
+                            <div>
+                                <label class="db-field-title text-[11px]">Potassium (mg)</label>
+                                <input v-model.number="props.form.micronutrients.potassium_mg" type="number" step="1" min="0" placeholder="540" class="db-field-control bg-white" />
+                            </div>
+                            <div>
+                                <label class="db-field-title text-[11px]">Sodium (mg)</label>
+                                <input v-model.number="props.form.micronutrients.sodium_mg" type="number" step="1" min="0" placeholder="480" class="db-field-control bg-white" />
+                            </div>
+                            <div>
+                                <label class="db-field-title text-[11px]">Magnesium (mg)</label>
+                                <input v-model.number="props.form.micronutrients.magnesium_mg" type="number" step="1" min="0" placeholder="95" class="db-field-control bg-white" />
+                            </div>
+                            <div>
+                                <label class="db-field-title text-[11px]">Zinc (mg)</label>
+                                <input v-model.number="props.form.micronutrients.zinc_mg" type="number" step="0.1" min="0" placeholder="3.4" class="db-field-control bg-white" />
+                            </div>
+                            <div>
+                                <label class="db-field-title text-[11px]">Vitamin C (mg)</label>
+                                <input v-model.number="props.form.micronutrients.vitamin_c_mg" type="number" step="1" min="0" placeholder="28" class="db-field-control bg-white" />
+                            </div>
+                            <div>
+                                <label class="db-field-title text-[11px]">Vitamin D (IU)</label>
+                                <input v-model.number="props.form.micronutrients.vitamin_d_iu" type="number" step="1" min="0" placeholder="120" class="db-field-control bg-white" />
+                            </div>
+                            <div>
+                                <label class="db-field-title text-[11px]">Vitamin B12 (mcg)</label>
+                                <input v-model.number="props.form.micronutrients.vitamin_b12_mcg" type="number" step="0.1" min="0" placeholder="1.6" class="db-field-control bg-white" />
+                            </div>
+                        </div>
+                    </div>
+
                     <div class="col-12">
                         <div class="flex flex-wrap gap-3 mt-4">
                             <button type="submit" class="py-2 text-white db-btn bg-primary">
@@ -274,6 +344,19 @@ export default {
         changeImage: function (e) {
             this.image = e.target.files[0];
         },
+        blankMicros: function () {
+            return {
+                iron_mg: null,
+                calcium_mg: null,
+                potassium_mg: null,
+                sodium_mg: null,
+                magnesium_mg: null,
+                zinc_mg: null,
+                vitamin_c_mg: null,
+                vitamin_d_iu: null,
+                vitamin_b12_mcg: null,
+            };
+        },
         reset: function () {
             appService.sideDrawerHide();
             this.$store.dispatch('item/reset').then().catch();
@@ -283,6 +366,12 @@ export default {
                 price: "",
                 description: "",
                 caution: "",
+                calories_kcal: null,
+                protein_g: null,
+                carbs_g: null,
+                fat_g: null,
+                fiber_g: null,
+                micronutrients: this.blankMicros(),
                 is_featured: askEnum.YES,
                 item_type: itemTypeEnum.VEG,
                 item_category_id: null,
@@ -302,6 +391,12 @@ export default {
                 price: "",
                 description: "",
                 caution: "",
+                calories_kcal: null,
+                protein_g: null,
+                carbs_g: null,
+                fat_g: null,
+                fiber_g: null,
+                micronutrients: this.blankMicros(),
                 is_featured: askEnum.YES,
                 item_type: itemTypeEnum.VEG,
                 item_category_id: null,
@@ -324,6 +419,21 @@ export default {
                 fd.append('is_featured', this.props.form.is_featured);
                 fd.append('description', this.props.form.description);
                 fd.append('caution', this.props.form.caution);
+                ['calories_kcal', 'protein_g', 'carbs_g', 'fat_g', 'fiber_g'].forEach((k) => {
+                    const v = this.props.form[k];
+                    if (v !== '' && v !== null && v !== undefined) {
+                        fd.append(k, v);
+                    }
+                });
+                if (this.props.form.micronutrients) {
+                    const cleanMicros = {};
+                    Object.entries(this.props.form.micronutrients).forEach(([k, v]) => {
+                        if (v !== '' && v !== null && v !== undefined) {
+                            cleanMicros[k] = Number(v);
+                        }
+                    });
+                    fd.append('micronutrients', JSON.stringify(cleanMicros));
+                }
                 fd.append('order', 1);
                 fd.append('status', this.props.form.status);
                 if (this.image) {
@@ -343,6 +453,12 @@ export default {
                         price: "",
                         description: "",
                         caution: "",
+                        calories_kcal: null,
+                        protein_g: null,
+                        carbs_g: null,
+                        fat_g: null,
+                        fiber_g: null,
+                        micronutrients: this.blankMicros(),
                         is_featured: askEnum.YES,
                         item_type: itemTypeEnum.VEG,
                         item_category_id: null,

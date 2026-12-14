@@ -30,6 +30,9 @@ class MealSubscriptionController extends Controller
             'data'   => [
                 'settings'      => $settings,
                 'rotating_menu' => $this->service->rotatingMenu(),
+                'menu_items'    => \App\Models\Item::where('status', \App\Enums\Status::ACTIVE)
+                    ->orderBy('name')
+                    ->get(['id', 'name', 'item_type', 'price', 'caution', 'description', 'calories_kcal', 'protein_g', 'carbs_g', 'fat_g', 'fiber_g', 'micronutrients']),
                 'plans'         => $plans,
             ],
         ]);
@@ -88,9 +91,11 @@ class MealSubscriptionController extends Controller
         $data = $request->validate([
             'delivery_id'         => 'required|integer',
             'rotating_menu_id'    => 'nullable|integer|exists:rotating_menu_schedules,id',
+            'item_id'             => 'nullable|integer|exists:items,id',
             'planned_meal_name'   => 'nullable|string|max:500',
             'meal_preference'     => 'nullable|string|max:40',
             'customization_notes' => 'nullable|string|max:255',
+            'micronutrients'      => 'nullable|array',
         ]);
 
         try {

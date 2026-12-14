@@ -21,6 +21,7 @@ class RotatingMenuSchedule extends Model
         'carbs_g',
         'fat_g',
         'fiber_g',
+        'micronutrients',
         'ingredients_list',
         'dietary_tags',
         'prep_notes',
@@ -29,14 +30,15 @@ class RotatingMenuSchedule extends Model
     ];
 
     protected $casts = [
-        'week_number'   => 'integer',
-        'day_of_week'   => 'integer',
-        'calories_kcal' => 'integer',
-        'protein_g'     => 'integer',
-        'carbs_g'       => 'integer',
-        'fat_g'         => 'integer',
-        'fiber_g'       => 'integer',
-        'status'        => 'integer',
+        'week_number'    => 'integer',
+        'day_of_week'    => 'integer',
+        'calories_kcal'  => 'integer',
+        'protein_g'      => 'integer',
+        'carbs_g'        => 'integer',
+        'fat_g'          => 'integer',
+        'fiber_g'        => 'integer',
+        'micronutrients' => 'array',
+        'status'         => 'integer',
     ];
 
     public function item(): BelongsTo

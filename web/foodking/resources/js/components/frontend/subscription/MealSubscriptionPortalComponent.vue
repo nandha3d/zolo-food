@@ -479,50 +479,204 @@
                                 </div>
                             </div>
 
-                            <!-- DAY-BY-DAY MEAL PLANNER GRID -->
-                            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
-                                <div v-for="d in sub.daily_deliveries" :key="d.id"
-                                    class="p-3.5 rounded-2xl border text-xs flex flex-col justify-between gap-2"
-                                    :class="d.is_customized ? 'border-[#5B21B6] bg-[#F5F0FF]/50' : 'border-purple-100 bg-white'">
-                                    <div>
-                                        <div class="flex items-center justify-between gap-1">
-                                            <div class="font-extrabold text-[#1A0B2E]">
-                                                {{ d.delivery_date }} • {{ d.meal_slot }}
-                                            </div>
-                                            <span class="uppercase text-[10px] font-bold px-2 py-0.5 rounded-full"
-                                                :class="d.status === 'skipped' ? 'bg-red-100 text-red-700' : (d.status === 'delivered' ? 'bg-emerald-100 text-emerald-700' : 'bg-[#EDE9FE] text-[#5B21B6]')">
-                                                {{ d.status }}
-                                            </span>
+                            <!-- DAY-BY-DAY WEEKLY DRAG & DROP MEAL PLANNER STUDIO -->
+                            <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+                                <!-- LEFT: WEEKLY MEAL PLANNER CALENDAR -->
+                                <div class="lg:col-span-8 space-y-3">
+                                    <!-- Week switcher tabs + drag instruction -->
+                                    <div class="flex flex-wrap items-center justify-between gap-2 bg-purple-50/70 p-2.5 rounded-2xl border border-purple-100">
+                                        <div class="flex flex-wrap gap-1.5">
+                                            <button v-for="wk in subscriptionWeeks(sub)" :key="wk.week"
+                                                @click="setPlannerWeek(sub.id, wk.week)"
+                                                :class="getPlannerWeek(sub) === wk.week ? 'bg-[#5B21B6] text-white shadow-sm' : 'bg-white text-[#1A0B2E] border border-purple-200'"
+                                                class="px-3 py-1.5 rounded-xl text-[11px] font-bold transition">
+                                                {{ wk.label }}
+                                            </button>
+                                            <button @click="setPlannerWeek(sub.id, 0)"
+                                                :class="getPlannerWeek(sub) === 0 ? 'bg-[#5B21B6] text-white shadow-sm' : 'bg-white text-[#1A0B2E] border border-purple-200'"
+                                                class="px-3 py-1.5 rounded-xl text-[11px] font-bold transition">
+                                                All Days
+                                            </button>
                                         </div>
-                                        <div class="mt-1.5 font-bold text-[#1A0B2E] leading-snug">
-                                            {{ d.planned_meal_name || "Fit Panther Chef Daily Rotation" }}
-                                        </div>
-                                        <div class="mt-1 flex flex-wrap gap-1.5 text-[10px] font-semibold text-[#5B21B6]">
-                                            <span v-if="d.calories_kcal" class="px-1.5 py-0.5 rounded bg-white border border-purple-100">
-                                                {{ d.calories_kcal }} kcal
-                                            </span>
-                                            <span v-if="d.protein_g" class="px-1.5 py-0.5 rounded bg-white border border-purple-100">
-                                                {{ d.protein_g }}g P • {{ d.carbs_g }}g C • {{ d.fat_g }}g F
-                                            </span>
-                                            <span v-if="d.is_customized" class="px-1.5 py-0.5 rounded bg-[#FACC15] text-[#1A0B2E]">
-                                                SWAPPED
-                                            </span>
-                                        </div>
-                                        <div v-if="d.customization_notes" class="mt-1 text-[11px] text-indigo-700 font-medium">
-                                            Note: {{ d.customization_notes }}
-                                        </div>
+                                        <span class="text-[11px] font-semibold text-[#5B21B6]">
+                                            {{ draggedDish ? 'Drop onto any day slot to plan!' : 'Drag any dish from right → onto your week' }}
+                                        </span>
                                     </div>
-                                    <div v-if="d.status === 'scheduled' || d.status === 'paused'" class="flex gap-1.5 pt-2 border-t border-purple-100">
-                                        <button @click="openSwapModal(sub, d)"
-                                            class="flex-1 px-2.5 py-1.5 rounded-lg bg-[#5B21B6] text-white font-bold hover:opacity-90">
-                                            Swap Dish / Note
-                                        </button>
-                                        <button v-if="d.status === 'scheduled'" @click="skipMyMeal(sub, d)"
-                                            class="px-2.5 py-1.5 rounded-lg bg-red-50 text-red-700 border border-red-200 font-semibold hover:bg-red-100">
-                                            Skip
-                                        </button>
+
+                                    <!-- Grouped Day Cards -->
+                                    <div v-for="dayGroup in groupedWeekDeliveries(sub)" :key="dayGroup.date"
+                                        class="rounded-2xl border border-purple-100 bg-slate-50/60 p-3 space-y-2.5">
+                                        <div class="flex items-center justify-between">
+                                            <div class="text-xs font-extrabold text-[#1A0B2E]">
+                                                {{ formatDayHeader(dayGroup.date) }}
+                                            </div>
+                                            <div class="text-[10px] font-bold text-[#5B21B6]">
+                                                {{ dayGroup.items.length }} {{ dayGroup.items.length === 1 ? 'meal' : 'meals' }}
+                                            </div>
+                                        </div>
+
+                                        <div class="grid grid-cols-1 md:grid-cols-2 gap-2.5">
+                                            <div v-for="d in dayGroup.items" :key="d.id"
+                                                @dragover.prevent="canDropOnDelivery(d) && (dragOverDeliveryId = d.id)"
+                                                @dragleave="dragOverDeliveryId = dragOverDeliveryId === d.id ? null : dragOverDeliveryId"
+                                                @drop.prevent="dropDishOnDelivery(sub, d)"
+                                                class="p-3.5 rounded-2xl border text-xs flex flex-col justify-between gap-2 transition-all"
+                                                :class="[
+                                                    dragOverDeliveryId === d.id && canDropOnDelivery(d)
+                                                        ? 'border-2 border-dashed border-[#5B21B6] bg-[#EDE9FE] scale-[1.01] shadow-md'
+                                                        : (d.is_customized ? 'border-[#5B21B6] bg-[#F5F0FF]/70' : 'border-purple-100 bg-white')
+                                                ]">
+                                                <div>
+                                                    <div class="flex items-center justify-between gap-1">
+                                                        <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-[#FACC15] text-[#1A0B2E] uppercase">
+                                                            {{ d.meal_slot }}
+                                                        </span>
+                                                        <span class="uppercase text-[10px] font-bold px-2 py-0.5 rounded-full"
+                                                            :class="d.status === 'skipped' ? 'bg-red-100 text-red-700' : (d.status === 'delivered' ? 'bg-emerald-100 text-emerald-700' : 'bg-[#EDE9FE] text-[#5B21B6]')">
+                                                            {{ d.status }}
+                                                        </span>
+                                                    </div>
+
+                                                    <div v-if="dragOverDeliveryId === d.id && canDropOnDelivery(d)"
+                                                        class="mt-2 py-2 px-3 rounded-xl bg-[#5B21B6] text-white font-bold text-center text-[11px]">
+                                                        Drop "{{ draggedDish?.meal_name || draggedDish?.name }}" here
+                                                    </div>
+
+                                                    <div class="mt-2 font-bold text-[#1A0B2E] leading-snug">
+                                                        {{ d.planned_meal_name || "Fit Panther Chef Daily Rotation" }}
+                                                    </div>
+
+                                                    <!-- Macros -->
+                                                    <div class="mt-1.5 flex flex-wrap gap-1 text-[10px] font-semibold text-[#5B21B6]">
+                                                        <span v-if="d.calories_kcal" class="px-1.5 py-0.5 rounded bg-white border border-purple-100">
+                                                            {{ d.calories_kcal }} kcal
+                                                        </span>
+                                                        <span v-if="d.protein_g" class="px-1.5 py-0.5 rounded bg-white border border-purple-100">
+                                                            {{ d.protein_g }}g P • {{ d.carbs_g }}g C • {{ d.fat_g }}g F • {{ d.fiber_g || 0 }}g Fib
+                                                        </span>
+                                                        <span v-if="d.is_customized" class="px-1.5 py-0.5 rounded bg-[#FACC15] text-[#1A0B2E]">
+                                                            SWAPPED
+                                                        </span>
+                                                    </div>
+
+                                                    <!-- Micronutrients -->
+                                                    <div v-if="formatMicroBadges(d.micronutrients).length" class="mt-1 flex flex-wrap gap-1 text-[9px] text-emerald-800 font-semibold">
+                                                        <span v-for="mb in formatMicroBadges(d.micronutrients)" :key="mb"
+                                                            class="px-1.5 py-0.5 rounded bg-emerald-50 border border-emerald-200">
+                                                            {{ mb }}
+                                                        </span>
+                                                    </div>
+
+                                                    <div v-if="d.customization_notes" class="mt-1 text-[11px] text-indigo-700 font-medium">
+                                                        Note: {{ d.customization_notes }}
+                                                    </div>
+                                                </div>
+
+                                                <div v-if="canDropOnDelivery(d)" class="flex flex-wrap gap-1.5 pt-2 border-t border-purple-100">
+                                                    <button v-if="selectedPaletteDish"
+                                                        @click="applySelectedPaletteDish(sub, d)"
+                                                        :disabled="busy"
+                                                        class="flex-1 px-2.5 py-1.5 rounded-lg bg-[#FACC15] text-[#1A0B2E] font-extrabold hover:opacity-90">
+                                                        Assign Selected Dish
+                                                    </button>
+                                                    <button @click="openSwapModal(sub, d)"
+                                                        class="flex-1 px-2.5 py-1.5 rounded-lg bg-[#5B21B6] text-white font-bold hover:opacity-90">
+                                                        Swap / Note
+                                                    </button>
+                                                    <button v-if="d.status === 'scheduled'" @click="skipMyMeal(sub, d)"
+                                                        class="px-2.5 py-1.5 rounded-lg bg-red-50 text-red-700 border border-red-200 font-semibold hover:bg-red-100">
+                                                        Skip
+                                                    </button>
+                                                </div>
+                                            </div>
+                                        </div>
                                     </div>
                                 </div>
+
+                                <!-- RIGHT: DRAGGABLE MENU ITEMS PALETTE -->
+                                <aside class="lg:col-span-4 lg:sticky lg:top-4 rounded-2xl border border-purple-200 bg-[#FAF7FF] p-3.5 space-y-3 shadow-sm">
+                                    <div class="flex items-center justify-between gap-2">
+                                        <div>
+                                            <div class="text-[10px] font-extrabold uppercase tracking-widest text-[#5B21B6]">
+                                                Drag &amp; Drop Menu
+                                            </div>
+                                            <h4 class="text-sm font-extrabold text-[#1A0B2E]">
+                                                Menu Items ({{ filteredPaletteDishes.length }})
+                                            </h4>
+                                        </div>
+                                        <button v-if="selectedPaletteDish" type="button" @click="selectedPaletteDish = null"
+                                            class="text-[10px] font-bold px-2 py-1 rounded-full bg-[#FACC15] text-[#1A0B2E]">
+                                            Clear Selected ✕
+                                        </button>
+                                    </div>
+
+                                    <input v-model="paletteSearch" type="text"
+                                        placeholder="Search dish, millet, chicken, paneer..."
+                                        class="w-full rounded-xl border border-purple-200 bg-white px-3 py-2 text-xs focus:outline-none focus:border-[#5B21B6]" />
+
+                                    <div class="flex flex-wrap gap-1.5 text-[11px] font-bold">
+                                        <button v-for="pf in ['All', 'Non-Veg', 'Veg']" :key="pf" type="button"
+                                            @click="palettePref = pf"
+                                            :class="palettePref === pf ? 'bg-[#5B21B6] text-white' : 'bg-white text-[#1A0B2E] border border-purple-200'"
+                                            class="px-2.5 py-1 rounded-lg transition">
+                                            {{ pf }}
+                                        </button>
+                                        <button v-for="sf in ['All Slots', 'Lunch', 'Dinner']" :key="sf" type="button"
+                                            @click="paletteSlot = sf"
+                                            :class="paletteSlot === sf ? 'bg-[#2A0845] text-[#FACC15]' : 'bg-white text-[#6E7191] border border-purple-200'"
+                                            class="px-2.5 py-1 rounded-lg transition">
+                                            {{ sf }}
+                                        </button>
+                                    </div>
+
+                                    <div v-if="selectedPaletteDish"
+                                        class="p-2.5 rounded-xl bg-[#EDE9FE] border border-[#5B21B6] text-[11px] font-bold text-[#2A0845]">
+                                        Tap “Assign Selected Dish” on any day slot to place: {{ selectedPaletteDish.meal_name }}
+                                    </div>
+
+                                    <div class="max-h-[600px] overflow-y-auto space-y-2 pr-1">
+                                        <div v-for="m in filteredPaletteDishes" :key="m._paletteKey"
+                                            draggable="true"
+                                            @dragstart="startDragDish(m, $event)"
+                                            @dragend="endDragDish"
+                                            @click="selectedPaletteDish = (selectedPaletteDish?._paletteKey === m._paletteKey ? null : m)"
+                                            :class="selectedPaletteDish?._paletteKey === m._paletteKey ? 'border-[#5B21B6] bg-[#EDE9FE] ring-1 ring-[#5B21B6]' : 'border-purple-100 bg-white hover:border-[#5B21B6]'"
+                                            class="p-2.5 rounded-xl border text-xs cursor-grab active:cursor-grabbing transition shadow-2xs select-none">
+                                            <div class="flex items-start justify-between gap-2">
+                                                <div class="flex items-start gap-2">
+                                                    <span class="text-[#5B21B6] font-extrabold text-sm leading-none mt-0.5" title="Drag onto calendar">⋮⋮</span>
+                                                    <div>
+                                                        <div class="font-bold text-[#1A0B2E] leading-snug">
+                                                            {{ m.meal_name }}
+                                                        </div>
+                                                        <div class="text-[10px] text-[#6E7191] mt-0.5">
+                                                            <span :class="m.meal_preference === 'Veg' ? 'text-emerald-700 font-bold' : 'text-rose-700 font-bold'">
+                                                                {{ m.meal_preference }}
+                                                            </span>
+                                                            • {{ m.meal_slot || 'Any' }}
+                                                            <span v-if="m.dietary_tags"> • {{ m.dietary_tags }}</span>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                                <span class="shrink-0 px-1.5 py-0.5 rounded bg-[#F5F0FF] text-[#5B21B6] font-extrabold text-[10px]">
+                                                    {{ m.calories_kcal || 0 }} kcal
+                                                </span>
+                                            </div>
+                                            <div class="mt-1.5 flex flex-wrap gap-1 text-[10px] font-semibold text-[#5B21B6]">
+                                                <span>{{ m.protein_g || 0 }}g P</span>
+                                                <span>• {{ m.carbs_g || 0 }}g C</span>
+                                                <span>• {{ m.fat_g || 0 }}g F</span>
+                                                <span>• {{ m.fiber_g || 0 }}g Fib</span>
+                                            </div>
+                                            <div v-if="formatMicroBadges(m.micronutrients).length" class="mt-1 flex flex-wrap gap-1 text-[9px] text-emerald-800 font-semibold">
+                                                <span v-for="mb in formatMicroBadges(m.micronutrients)" :key="mb"
+                                                    class="px-1.5 py-0.5 rounded bg-emerald-50 border border-emerald-200">
+                                                    {{ mb }}
+                                                </span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </aside>
                             </div>
                         </div>
                     </div>
@@ -670,7 +824,13 @@
                                     </li>
                                 </ul>
 
-                                <!-- FOOD INFORMATION: TAGS, ALLERGENS & PREP -->
+                                <!-- FOOD INFORMATION: TAGS, MICROS, ALLERGENS & PREP -->
+                                <div v-if="formatMicroBadges(m.micronutrients).length" class="flex flex-wrap gap-1.5 text-[10px] font-bold text-emerald-800">
+                                    <span v-for="mb in formatMicroBadges(m.micronutrients)" :key="mb"
+                                        class="px-2 py-0.5 rounded-full bg-emerald-50 border border-emerald-200">
+                                        {{ mb }}
+                                    </span>
+                                </div>
                                 <div class="p-3.5 rounded-2xl bg-[#F5F0FF] border border-purple-100 space-y-1.5 text-[11px]">
                                     <div v-if="m.dietary_tags" class="font-bold text-[#5B21B6]">
                                         {{ m.dietary_tags }}
@@ -757,6 +917,14 @@ export default {
                 search: "",
                 prefFilter: "All",
             },
+            menuItems: [],
+            plannerWeekBySub: {},
+            paletteSearch: "",
+            palettePref: "All",
+            paletteSlot: "All Slots",
+            draggedDish: null,
+            dragOverDeliveryId: null,
+            selectedPaletteDish: null,
             busy: false,
             notice: "",
             noticeError: false,
@@ -888,6 +1056,57 @@ export default {
                 return true;
             });
         },
+        uniquePaletteDishes() {
+            const seen = new Set();
+            const out = [];
+            this.rotatingMenu.forEach((m) => {
+                const key = `${m.meal_name}|${m.meal_preference}`;
+                if (seen.has(key)) return;
+                seen.add(key);
+                out.push({
+                    ...m,
+                    _paletteKey: `rm-${m.id}`,
+                    _sourceType: "rotating_menu",
+                });
+            });
+            (this.menuItems || []).forEach((it) => {
+                const pref = Number(it.item_type) === 5 ? "Veg" : "Non-Veg";
+                const key = `${it.name}|${pref}`;
+                if (seen.has(key)) return;
+                seen.add(key);
+                out.push({
+                    id: it.id,
+                    meal_name: it.name,
+                    meal_preference: pref,
+                    meal_slot: "Lunch",
+                    calories_kcal: it.calories_kcal || 480,
+                    protein_g: it.protein_g || 28,
+                    carbs_g: it.carbs_g || 46,
+                    fat_g: it.fat_g || 14,
+                    fiber_g: it.fiber_g || 7,
+                    micronutrients: it.micronutrients || null,
+                    dietary_tags: it.caution || "",
+                    _paletteKey: `item-${it.id}`,
+                    _sourceType: "item",
+                });
+            });
+            return out;
+        },
+        filteredPaletteDishes() {
+            const q = (this.paletteSearch || "").trim().toLowerCase();
+            return this.uniquePaletteDishes.filter((m) => {
+                if (this.palettePref !== "All" && m.meal_preference !== this.palettePref) {
+                    return false;
+                }
+                if (this.paletteSlot !== "All Slots" && m.meal_slot && m.meal_slot !== this.paletteSlot) {
+                    return false;
+                }
+                if (q && !String(m.meal_name || "").toLowerCase().includes(q) && !String(m.dietary_tags || "").toLowerCase().includes(q)) {
+                    return false;
+                }
+                return true;
+            });
+        },
         todayMenuHighlights() {
             return this.rotatingMenu.slice(0, 4);
         },
@@ -965,6 +1184,7 @@ export default {
             this.settings = res.data.data.settings || {};
             this.plans = res.data.data.plans || [];
             this.rotatingMenu = res.data.data.rotating_menu || [];
+            this.menuItems = res.data.data.menu_items || [];
             const preferred = this.displayPlans.find((p) => p.code === "monthly") || this.displayPlans[0];
             if (preferred) {
                 this.selectedPlanCode = preferred.code;
@@ -1114,6 +1334,114 @@ export default {
             } finally {
                 this.busy = false;
             }
+        },
+        canDropOnDelivery(d) {
+            return d && (d.status === "scheduled" || d.status === "paused");
+        },
+        formatMicroBadges(micros) {
+            if (!micros || typeof micros !== "object") return [];
+            const labels = [];
+            if (micros.iron_mg) labels.push(`Fe ${micros.iron_mg}mg`);
+            if (micros.calcium_mg) labels.push(`Ca ${micros.calcium_mg}mg`);
+            if (micros.vitamin_c_mg) labels.push(`VitC ${micros.vitamin_c_mg}mg`);
+            if (micros.vitamin_d_iu) labels.push(`VitD ${micros.vitamin_d_iu}IU`);
+            if (micros.magnesium_mg) labels.push(`Mg ${micros.magnesium_mg}mg`);
+            if (micros.vitamin_b12_mcg) labels.push(`B12 ${micros.vitamin_b12_mcg}mcg`);
+            return labels.slice(0, 4);
+        },
+        subscriptionWeeks(sub) {
+            const rows = sub.daily_deliveries || [];
+            if (!rows.length) return [];
+            const firstMs = new Date(`${rows[0].delivery_date}T00:00:00`).getTime();
+            const seen = new Map();
+            rows.forEach((d) => {
+                const ms = new Date(`${d.delivery_date}T00:00:00`).getTime();
+                const wk = Math.max(1, Math.floor((ms - firstMs) / (7 * 86400000)) + 1);
+                if (!seen.has(wk)) seen.set(wk, { week: wk, label: `Week ${wk}` });
+            });
+            return Array.from(seen.values());
+        },
+        getPlannerWeek(sub) {
+            if (this.plannerWeekBySub[sub.id] !== undefined) {
+                return this.plannerWeekBySub[sub.id];
+            }
+            const wks = this.subscriptionWeeks(sub);
+            return wks[0]?.week || 1;
+        },
+        setPlannerWeek(subId, week) {
+            this.plannerWeekBySub = { ...this.plannerWeekBySub, [subId]: week };
+        },
+        groupedWeekDeliveries(sub) {
+            const rows = sub.daily_deliveries || [];
+            if (!rows.length) return [];
+            const activeWeek = this.getPlannerWeek(sub);
+            const firstMs = new Date(`${rows[0].delivery_date}T00:00:00`).getTime();
+            const filtered = activeWeek === 0
+                ? rows
+                : rows.filter((d) => {
+                      const ms = new Date(`${d.delivery_date}T00:00:00`).getTime();
+                      const wk = Math.max(1, Math.floor((ms - firstMs) / (7 * 86400000)) + 1);
+                      return wk === activeWeek;
+                  });
+            const groups = [];
+            const byDate = {};
+            filtered.forEach((d) => {
+                if (!byDate[d.delivery_date]) {
+                    byDate[d.delivery_date] = { date: d.delivery_date, items: [] };
+                    groups.push(byDate[d.delivery_date]);
+                }
+                byDate[d.delivery_date].items.push(d);
+            });
+            return groups;
+        },
+        formatDayHeader(dateStr) {
+            try {
+                const dt = new Date(`${dateStr}T00:00:00`);
+                return dt.toLocaleDateString("en-IN", { weekday: "short", day: "2-digit", month: "short" });
+            } catch {
+                return dateStr;
+            }
+        },
+        startDragDish(dish, e) {
+            this.draggedDish = dish;
+            if (e?.dataTransfer) {
+                e.dataTransfer.effectAllowed = "copy";
+                e.dataTransfer.setData("text/plain", dish._paletteKey || String(dish.id));
+            }
+        },
+        endDragDish() {
+            this.draggedDish = null;
+            this.dragOverDeliveryId = null;
+        },
+        async applyPaletteDishToDelivery(sub, delivery, dish) {
+            if (!this.canDropOnDelivery(delivery) || !dish) return;
+            this.busy = true;
+            try {
+                const payload = { delivery_id: delivery.id };
+                if (dish._sourceType === "item") {
+                    payload.item_id = dish.id;
+                } else {
+                    payload.rotating_menu_id = dish.id;
+                }
+                await axios.post(`frontend/meal-subscriptions/${sub.id}/planner/customize`, payload);
+                this.flash(`Planned "${dish.meal_name}" for ${delivery.delivery_date} (${delivery.meal_slot}).`);
+                await this.loadMySubscriptions();
+            } catch (e) {
+                this.flash(e.response?.data?.message || "Cutoff passed for customizing this meal.", true);
+            } finally {
+                this.busy = false;
+            }
+        },
+        async dropDishOnDelivery(sub, delivery) {
+            const dish = this.draggedDish;
+            this.dragOverDeliveryId = null;
+            this.draggedDish = null;
+            if (!dish) return;
+            await this.applyPaletteDishToDelivery(sub, delivery, dish);
+        },
+        async applySelectedPaletteDish(sub, delivery) {
+            if (!this.selectedPaletteDish) return;
+            await this.applyPaletteDishToDelivery(sub, delivery, this.selectedPaletteDish);
         },
     },
 };

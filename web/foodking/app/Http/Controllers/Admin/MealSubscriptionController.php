@@ -83,9 +83,11 @@ class MealSubscriptionController extends AdminController implements HasMiddlewar
         $data = $request->validate([
             'delivery_id'         => 'required|integer',
             'rotating_menu_id'    => 'nullable|integer|exists:rotating_menu_schedules,id',
+            'item_id'             => 'nullable|integer|exists:items,id',
             'planned_meal_name'   => 'nullable|string|max:500',
             'meal_preference'     => 'nullable|string|max:40',
             'customization_notes' => 'nullable|string|max:255',
+            'micronutrients'      => 'nullable|array',
         ]);
 
         try {
@@ -259,27 +261,79 @@ class MealSubscriptionController extends AdminController implements HasMiddlewar
         ]);
     }
 
-    public function updateRotatingMenu(Request $request, RotatingMenuSchedule $menuItem): JsonResponse
+    public function storeRotatingMenu(Request $request): JsonResponse
+    {
+        $data = $this->validateRecipePayload($request);
+        $created = RotatingMenuSchedule::updateOrCreate(
+            [
+                'week_number'     => (int) $data['week_number'],
+                'day_of_week'     => (int) $data['day_of_week'],
+                'meal_slot'       => $data['meal_slot'],
+                'meal_preference' => $data['meal_preference'],
+            ],
+            array_merge($data, ['status' => \App\Enums\Status::ACTIVE])
+        );
+
+        return response()->json([
+            'status'  => true,
+            'message' => 'Recipe saved with macro & micro nutrients.',
+            'data'    => $created->fresh(),
+        ], 201);
+    }
+
+    public function planWeekSlot(Request $request): JsonResponse
     {
         $data = $request->validate([
+            'week_number'     => 'required|integer|min:1|max:4',
+            'day_of_week'     => 'required|integer|min:1|max:7',
+            'meal_slot'       => 'required|in:Lunch,Dinner',
+            'meal_preference' => 'required|in:Veg,Non-Veg',
+            'source_menu_id'  => 'nullable|integer|exists:rotating_menu_schedules,id',
+            'item_id'         => 'nullable|integer|exists:items,id',
+        ]);
+
+        $row = $this->service->assignWeekMenuSlot($data);
+
+        return response()->json([
+            'status'  => true,
+            'message' => 'Weekly meal slot updated.',
+            'data'    => $row,
+        ]);
+    }
+
+    public function updateRotatingMenu(Request $request, RotatingMenuSchedule $menuItem): JsonResponse
+    {
+        $data = $this->validateRecipePayload($request, false);
+        $menuItem->update($data);
+
+        return response()->json([
+            'status'  => true,
+            'message' => 'Rotating menu dish & nutrients updated.',
+            'data'    => $menuItem->fresh(),
+        ]);
+    }
+
+    private function validateRecipePayload(Request $request, bool $requireSlot = true): array
+    {
+        $slotRule = $requireSlot ? 'required|' : 'sometimes|';
+        return $request->validate([
+            'week_number'      => $slotRule . 'integer|min:1|max:4',
+            'day_of_week'      => $slotRule . 'integer|min:1|max:7',
+            'meal_slot'        => $slotRule . 'in:Lunch,Dinner',
+            'meal_preference'  => $slotRule . 'in:Veg,Non-Veg',
+            'item_id'          => 'nullable|integer|exists:items,id',
             'meal_name'        => 'required|string|max:500',
             'calories_kcal'    => 'required|integer|min:50|max:3000',
             'protein_g'        => 'required|integer|min:0|max:200',
             'carbs_g'          => 'required|integer|min:0|max:300',
             'fat_g'            => 'required|integer|min:0|max:200',
             'fiber_g'          => 'nullable|integer|min:0|max:100',
+            'micronutrients'   => 'nullable|array',
+            'micronutrients.*' => 'nullable|numeric|min:0|max:10000',
             'ingredients_list' => 'nullable|string|max:1000',
             'dietary_tags'     => 'nullable|string|max:255',
             'prep_notes'       => 'nullable|string|max:255',
             'allergen_info'    => 'nullable|string|max:255',
-        ]);
-
-        $menuItem->update($data);
-
-        return response()->json([
-            'status'  => true,
-            'message' => 'Rotating menu dish updated.',
-            'data'    => $menuItem->fresh(),
         ]);
     }
 }
