@@ -63,19 +63,44 @@
             <!-- TAB 1: FITPANTHER INTERACTIVE PRICE CALCULATOR + ONBOARDING -->
             <div v-if="tab === 'onboard' || isPublicForm" class="space-y-8">
                 <!-- COMPACT PUBLIC FORM PLAN BAR WHEN ON /subscription-form -->
-                <div v-if="isPublicForm" class="rounded-2xl p-5 text-white shadow-md"
+                <div v-if="isPublicForm" class="rounded-2xl p-5 md:p-6 text-white shadow-lg"
                     style="background: linear-gradient(135deg, #2A0845 0%, #3B0764 55%, #43126B 100%);">
-                    <div class="flex flex-wrap items-center justify-between gap-4">
-                        <div class="flex flex-wrap gap-2">
-                            <button v-for="p in displayPlans" :key="p.code" type="button" @click="selectCalculatorPlan(p)"
-                                :class="selectedPlanCode === p.code ? 'bg-[#FACC15] text-[#1A0B2E] font-extrabold' : 'bg-white/10 text-white border border-purple-300/30 hover:bg-white/20'"
-                                class="px-3.5 py-2 rounded-xl text-xs transition">
-                                {{ p.name }} ({{ p.days }}d • ₹{{ p.rate_per_meal }}/meal)
-                            </button>
+                    <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-center">
+                        <div class="lg:col-span-9 space-y-2.5">
+                            <div class="text-[11px] font-bold uppercase tracking-wider text-purple-200">
+                                Select Subscription Plan
+                            </div>
+                            <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2.5">
+                                <button v-for="(p, pIdx) in displayPlans" :key="`${p.code}-${pIdx}`" type="button"
+                                    @click="selectCalculatorPlan(p)"
+                                    :class="selectedPlanCode === p.code
+                                        ? 'bg-[#FACC15] text-[#1A0B2E] border-[#FACC15] shadow-md ring-2 ring-[#FACC15]/40'
+                                        : 'bg-white/10 text-white border-purple-300/25 hover:bg-white/15 hover:border-purple-200/50'"
+                                    class="text-left px-3.5 py-2.5 rounded-xl border transition-[background-color,border-color,color,box-shadow] duration-200 ease-out flex items-center justify-between gap-2">
+                                    <div class="min-w-0">
+                                        <div class="text-xs font-bold truncate">{{ p.name }}</div>
+                                        <div class="text-[11px] font-medium"
+                                            :class="selectedPlanCode === p.code ? 'text-[#3B0764]' : 'text-purple-200'">
+                                            {{ p.days }}d • ₹{{ p.rate_per_meal }}/meal
+                                        </div>
+                                    </div>
+                                    <span class="w-4 h-4 rounded-full border flex items-center justify-center shrink-0 text-[10px] font-bold transition-colors duration-200"
+                                        :class="selectedPlanCode === p.code ? 'bg-[#1A0B2E] text-[#FACC15] border-[#1A0B2E]' : 'border-purple-300/40 text-transparent'">
+                                        ✓
+                                    </span>
+                                </button>
+                            </div>
                         </div>
-                        <div class="text-right">
-                            <div class="text-[11px] uppercase text-purple-200">Selected Total ({{ totalMealsCount }} Meals)</div>
-                            <div class="text-2xl font-extrabold text-[#FACC15]">₹{{ finalTotalAmount.toLocaleString('en-IN') }}</div>
+                        <div class="lg:col-span-3 rounded-xl bg-white/10 border border-purple-300/25 p-4 text-left lg:text-right">
+                            <div class="text-[11px] font-semibold uppercase tracking-wider text-purple-200">
+                                {{ activePlan?.name || "Selected Plan" }} • {{ totalMealsCount }} Meals
+                            </div>
+                            <div class="text-3xl font-extrabold text-[#FACC15] mt-1 tabular-nums">
+                                ₹{{ finalTotalAmount.toLocaleString('en-IN') }}
+                            </div>
+                            <div class="text-[11px] text-purple-200 mt-0.5">
+                                ₹{{ activeRatePerMeal }}/meal • {{ form.meals_per_day }}
+                            </div>
                         </div>
                     </div>
                 </div>
@@ -105,14 +130,14 @@
                                 </div>
                                 <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
                                     <button
-                                        v-for="p in displayPlans"
-                                        :key="p.code"
+                                        v-for="(p, pIdx) in displayPlans"
+                                        :key="`${p.code}-${pIdx}`"
                                         type="button"
                                         @click="selectCalculatorPlan(p)"
                                         :class="selectedPlanCode === p.code
                                             ? 'border-[#FACC15] bg-white/15 ring-1 ring-[#FACC15]'
                                             : 'border-purple-400/35 bg-white/5 hover:bg-white/10'"
-                                        class="text-left p-4 rounded-2xl border transition relative">
+                                        class="text-left p-4 rounded-2xl border transition-[background-color,border-color,box-shadow] duration-200 ease-out relative">
                                         <span v-if="p.badge"
                                             class="inline-block px-2 py-0.5 rounded-full text-[10px] font-bold mb-1.5 bg-[#FACC15] text-[#1A0B2E]">
                                             {{ p.badge }}
@@ -146,9 +171,9 @@
                                         type="button"
                                         @click="setMealsPerDay('1 Meal/Day')"
                                         :class="form.meals_per_day === '1 Meal/Day'
-                                            ? 'border-[#FACC15] bg-white/15'
+                                            ? 'border-[#FACC15] bg-white/15 ring-1 ring-[#FACC15]'
                                             : 'border-purple-400/35 bg-white/5 hover:bg-white/10'"
-                                        class="text-left p-4 rounded-2xl border transition">
+                                        class="text-left p-4 rounded-2xl border transition-[background-color,border-color,box-shadow] duration-200 ease-out">
                                         <div class="text-xs font-extrabold uppercase text-white">1 Meal / Day</div>
                                         <div class="text-[11px] text-purple-200 mt-0.5">Lunch OR Dinner</div>
                                     </button>
@@ -156,9 +181,9 @@
                                         type="button"
                                         @click="setMealsPerDay('2 Meal/Day')"
                                         :class="form.meals_per_day === '2 Meal/Day'
-                                            ? 'border-[#FACC15] bg-white/15'
+                                            ? 'border-[#FACC15] bg-white/15 ring-1 ring-[#FACC15]'
                                             : 'border-purple-400/35 bg-white/5 hover:bg-white/10'"
-                                        class="text-left p-4 rounded-2xl border transition">
+                                        class="text-left p-4 rounded-2xl border transition-[background-color,border-color,box-shadow] duration-200 ease-out">
                                         <div class="text-xs font-extrabold uppercase text-white">2 Meals / Day</div>
                                         <div class="text-[11px] text-purple-200 mt-0.5">Lunch AND Dinner</div>
                                     </button>
