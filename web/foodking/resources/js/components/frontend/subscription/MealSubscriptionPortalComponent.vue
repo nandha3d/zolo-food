@@ -556,21 +556,25 @@
                                                         {{ d.planned_meal_name || "Fit Panther Chef Daily Rotation" }}
                                                     </div>
 
-                                                    <!-- Nutrition Target Progress Bars (Donut + Bars Compact) -->
-                                                    <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200 flex flex-col sm:flex-row items-center gap-3">
-                                                        <div class="relative w-[68px] h-[68px] shrink-0">
-                                                            <svg viewBox="0 0 80 80" class="w-full h-full -rotate-90">
-                                                                <circle cx="40" cy="40" r="32" fill="none" stroke="#EDE9FE" stroke-width="9" />
+                                                    <!-- Large Aligned Donut + Macro Bars -->
+                                                    <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 flex flex-col sm:flex-row items-center gap-3.5">
+                                                        <div class="relative w-[104px] h-[104px] shrink-0">
+                                                            <svg viewBox="0 0 120 120" class="w-full h-full -rotate-90">
+                                                                <circle v-for="seg in portalDonutSegments(d)" :key="`bg-${seg.key}`"
+                                                                    cx="60" cy="60" r="46" fill="none"
+                                                                    :stroke="seg.trackColor" stroke-width="13" stroke-linecap="round"
+                                                                    :stroke-dasharray="`${seg.trackDash} 289.03`"
+                                                                    :stroke-dashoffset="seg.offset" />
                                                                 <circle v-for="seg in portalDonutSegments(d)" :key="seg.key"
-                                                                    cx="40" cy="40" r="32" fill="none"
-                                                                    :stroke="seg.color" stroke-width="9" stroke-linecap="round"
-                                                                    :stroke-dasharray="`${seg.dash} 201.06`"
+                                                                    cx="60" cy="60" r="46" fill="none"
+                                                                    :stroke="seg.color" stroke-width="13" stroke-linecap="round"
+                                                                    :stroke-dasharray="`${seg.dash} 289.03`"
                                                                     :stroke-dashoffset="seg.offset"
                                                                     class="transition-all duration-300" />
                                                             </svg>
-                                                            <div class="absolute inset-0 flex flex-col items-center justify-center text-center">
-                                                                <span class="text-xs font-extrabold text-[#1A0B2E] leading-none">{{ d.calories_kcal || 0 }}</span>
-                                                                <span class="text-[8px] font-bold text-[#6E7191]">kcal</span>
+                                                            <div class="absolute inset-0 flex flex-col items-center justify-center text-center pointer-events-none">
+                                                                <span class="text-lg font-extrabold text-[#1A0B2E] leading-none">{{ d.calories_kcal || 0 }}</span>
+                                                                <span class="text-[10px] font-bold text-[#6E7191]">kcal</span>
                                                             </div>
                                                         </div>
                                                         <div class="flex-1 w-full grid grid-cols-2 sm:grid-cols-5 gap-2">
@@ -599,9 +603,8 @@
                                                                 <button v-if="canDropOnDelivery(d)" type="button" @click="removePortalRecipe(sub, d, ri)" :disabled="busy"
                                                                     class="w-4 h-4 rounded-full bg-rose-50 text-rose-600 font-extrabold hover:bg-rose-100 shrink-0 text-[10px]" title="Remove recipe">×</button>
                                                             </div>
-                                                            <div class="w-9 h-9 rounded-full mx-auto overflow-hidden border border-purple-100 bg-white flex items-center justify-center shrink-0">
-                                                                <img v-if="ri.thumb" :src="ri.thumb" :alt="ri.name" class="w-full h-full object-cover" />
-                                                                <span v-else class="text-sm leading-none">🍽️</span>
+                                                            <div class="w-10 h-10 rounded-full mx-auto overflow-hidden border border-purple-100 bg-white flex items-center justify-center shrink-0">
+                                                                <img :src="portalRiThumb(ri)" :alt="ri.name" class="w-full h-full object-cover" />
                                                             </div>
                                                             <div class="text-[11px] font-extrabold text-[#1A0B2E] leading-tight line-clamp-2" :title="ri.name">
                                                                 {{ ri.name }}
@@ -712,8 +715,10 @@
                                             :class="selectedPaletteDish?._paletteKey === m._paletteKey ? 'border-[#5B21B6] bg-[#EDE9FE] ring-1 ring-[#5B21B6]' : 'border-purple-200 bg-white hover:border-[#5B21B6]'"
                                             class="p-2.5 rounded-xl border cursor-grab active:cursor-grabbing transition shadow-2xs select-none">
                                             <div class="flex items-start justify-between gap-1.5">
-                                                <div class="flex items-start gap-1.5 min-w-0">
-                                                    <span class="text-[#5B21B6] font-extrabold text-sm leading-none mt-0.5 shrink-0" title="Drag onto calendar">⋮⋮</span>
+                                                <div class="flex items-start gap-2 min-w-0">
+                                                    <div class="w-8 h-8 rounded-full overflow-hidden border border-purple-100 bg-purple-50 flex items-center justify-center shrink-0 mt-0.5">
+                                                        <img :src="portalRiThumb(m)" :alt="m.meal_name" class="w-full h-full object-cover" />
+                                                    </div>
                                                     <div class="min-w-0">
                                                         <div class="text-xs font-bold text-[#1A0B2E] leading-snug break-words">
                                                             {{ m.meal_name }}
@@ -1523,19 +1528,35 @@ export default {
             this.draggedDish = null;
             this.dragOverDeliveryId = null;
         },
+        portalRiThumb(ri) {
+            if (ri?.thumb) return ri.thumb;
+            const n = String(ri?.name || ri?.meal_name || "").toLowerCase();
+            const role = String(ri?.recipe_role || "").toLowerCase();
+            if (n.includes("chicken") || n.includes("roast") || n.includes("tikka")) return "/images/seeder/bbq_chicken.png";
+            if (n.includes("cucumber") || n.includes("salad") || role === "side") return "/images/seeder/classic_caesar_salad.png";
+            if (role === "veggie" || n.includes("spinach") || n.includes("poriyal") || n.includes("subzi")) return "/images/seeder/beef_with_mix_vegetables.png";
+            return "/images/fitpanther/default-dish-thumb.jpg";
+        },
         portalDonutSegments(d) {
             const rows = this.portalSlotMacroRows(d);
-            const colors = { calories_kcal: "#10B981", protein_g: "#F43F5E", carbs_g: "#7C3AED", fat_g: "#F59E0B" };
-            const offsets = { calories_kcal: 0, protein_g: -50.26, carbs_g: -100.53, fat_g: -150.8 };
+            const sectorMax = 64.5;
+            const cfg = {
+                calories_kcal: { color: "#10B981", trackColor: "#D1FAE5", offset: 0 },
+                protein_g: { color: "#F43F5E", trackColor: "#FFE4E6", offset: -72.26 },
+                carbs_g: { color: "#7C3AED", trackColor: "#EDE9FE", offset: -144.51 },
+                fat_g: { color: "#F59E0B", trackColor: "#FEF3C7", offset: -216.77 },
+            };
             return rows
-                .filter((r) => colors[r.key])
+                .filter((r) => cfg[r.key])
                 .map((r) => {
-                    const ratio = r.target > 0 ? Math.min(1, Math.max(0.06, r.actual / r.target)) : 0;
+                    const ratio = r.target > 0 ? Math.min(1, Math.max(0.08, r.actual / r.target)) : 0;
                     return {
                         key: r.key,
-                        color: colors[r.key],
-                        offset: offsets[r.key],
-                        dash: Math.round(ratio * 45 * 100) / 100,
+                        color: cfg[r.key].color,
+                        trackColor: cfg[r.key].trackColor,
+                        offset: cfg[r.key].offset,
+                        trackDash: sectorMax,
+                        dash: Math.round(ratio * sectorMax * 100) / 100,
                     };
                 });
         },

@@ -1,63 +1,114 @@
 <template>
     <div class="col-12">
-        <!-- Header & Quick Actions -->
-        <div class="db-card p-5 mb-5">
+        <!-- Header & Quick Actions (Image 1 Aesthetic) -->
+        <div class="rounded-2xl bg-white border border-purple-100 p-5 mb-5 shadow-xs">
             <div class="flex flex-wrap items-center justify-between gap-4">
-                <div>
-                    <h2 class="text-xl font-bold text-heading">FitPanther Meal Subscriptions &amp; Kitchen Ops</h2>
-                    <p class="text-xs text-paragraph mt-1">
-                        Dual onboarding (Google Form Webhook + Customer Portal), per-slot cutoffs, trial overrides, and Admin UPI QR verification.
-                    </p>
+                <div class="flex items-center gap-3.5">
+                    <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-[#5B21B6] to-[#7C3AED] text-white flex items-center justify-center shadow-sm shrink-0">
+                        <i class="fa-solid fa-utensils text-lg"></i>
+                    </div>
+                    <div>
+                        <h2 class="text-xl font-extrabold text-heading">FitPanther Meal Subscriptions &amp; Kitchen Ops</h2>
+                        <p class="text-xs text-paragraph mt-0.5">
+                            Dual onboarding (Google Form Webhook + Customer Portal), per-slot cutoffs, trial overrides, and Admin UPI QR verification.
+                        </p>
+                    </div>
                 </div>
                 <div class="flex flex-wrap gap-2">
                     <button @click="goToPlanCreator" :disabled="busy"
-                        class="db-btn py-2 px-4 text-xs font-bold text-white bg-primary hover:opacity-90 rounded-lg">
+                        class="px-4 py-2 rounded-full text-xs font-bold text-white bg-gradient-to-r from-[#5B21B6] to-[#7C3AED] hover:opacity-95 shadow-xs transition">
                         + Create Subscription Plan
                     </button>
                     <button @click="openCreateSubscriberModal" :disabled="busy"
-                        class="db-btn py-2 px-4 text-xs font-bold text-white bg-emerald-600 hover:bg-emerald-700 rounded-lg">
+                        class="px-4 py-2 rounded-full text-xs font-bold text-white bg-emerald-500 hover:bg-emerald-600 shadow-xs transition">
                         + Add Subscriber / Trial
                     </button>
                     <button @click="simulateGoogleFormLead" :disabled="busy"
-                        class="db-btn py-2 px-4 text-xs text-white bg-indigo-600 hover:bg-indigo-700 rounded-lg">
-                        Simulate Google Form Lead
+                        class="px-3.5 py-2 rounded-full text-xs font-bold text-indigo-700 bg-indigo-50 border border-indigo-200 hover:bg-indigo-100 transition">
+                        Simulate Lead
                     </button>
                     <button @click="refreshAll" :disabled="busy"
-                        class="db-btn py-2 px-4 text-xs text-heading bg-gray-100 hover:bg-gray-200 rounded-lg">
-                        Refresh
+                        class="px-4 py-2 rounded-full text-xs font-bold text-heading bg-white border border-slate-200 hover:bg-slate-50 transition flex items-center gap-1.5">
+                        <i class="fa-solid fa-rotate-right text-[11px]"></i>
+                        <span>Refresh</span>
                     </button>
                 </div>
             </div>
 
-            <!-- KPI Cards -->
+            <!-- 5 Circular Ring KPI Cards -->
             <div class="grid grid-cols-2 md:grid-cols-5 gap-3 mt-5" v-if="summary">
-                <div class="p-3.5 rounded-xl bg-emerald-50 border border-emerald-200">
-                    <div class="text-xs text-emerald-700 font-medium">Active Plans</div>
-                    <div class="text-2xl font-bold text-emerald-900 mt-1">{{ summary.active_subscriptions }}</div>
+                <div class="p-3.5 rounded-2xl bg-gradient-to-br from-emerald-50/90 to-teal-50/50 border border-emerald-200/80 flex items-center gap-3">
+                    <div class="relative w-12 h-12 shrink-0 flex items-center justify-center">
+                        <svg viewBox="0 0 48 48" class="w-full h-full -rotate-90">
+                            <circle cx="24" cy="24" r="19" fill="none" stroke="#D1FAE5" stroke-width="4.5" />
+                            <circle cx="24" cy="24" r="19" fill="none" stroke="#10B981" stroke-width="4.5" stroke-linecap="round" stroke-dasharray="92 120" />
+                        </svg>
+                        <i class="fa-regular fa-calendar-check text-emerald-600 text-sm absolute"></i>
+                    </div>
+                    <div class="min-w-0">
+                        <div class="text-xl font-extrabold text-emerald-950 leading-tight">{{ summary.active_subscriptions }}</div>
+                        <div class="text-[11px] text-emerald-700 font-semibold truncate">Active Plans</div>
+                    </div>
                 </div>
-                <div class="p-3.5 rounded-xl bg-amber-50 border border-amber-200">
-                    <div class="text-xs text-amber-700 font-medium">Pending QR Verify</div>
-                    <div class="text-2xl font-bold text-amber-900 mt-1">{{ summary.pending_qr_verifications }}</div>
+                <div class="p-3.5 rounded-2xl bg-gradient-to-br from-amber-50/90 to-yellow-50/50 border border-amber-200/80 flex items-center gap-3">
+                    <div class="relative w-12 h-12 shrink-0 flex items-center justify-center">
+                        <svg viewBox="0 0 48 48" class="w-full h-full -rotate-90">
+                            <circle cx="24" cy="24" r="19" fill="none" stroke="#FEF3C7" stroke-width="4.5" />
+                            <circle cx="24" cy="24" r="19" fill="none" stroke="#F59E0B" stroke-width="4.5" stroke-linecap="round" stroke-dasharray="65 120" />
+                        </svg>
+                        <i class="fa-solid fa-qrcode text-amber-600 text-sm absolute"></i>
+                    </div>
+                    <div class="min-w-0">
+                        <div class="text-xl font-extrabold text-amber-950 leading-tight">{{ summary.pending_qr_verifications }}</div>
+                        <div class="text-[11px] text-amber-700 font-semibold truncate">Pending QR Verify</div>
+                    </div>
                 </div>
-                <div class="p-3.5 rounded-xl bg-pink-50 border border-pink-200">
-                    <div class="text-xs text-pink-700 font-medium">Today Lunch / Dinner</div>
-                    <div class="text-2xl font-bold text-pink-900 mt-1">{{ summary.today_lunch }} / {{ summary.today_dinner }}</div>
+                <div class="p-3.5 rounded-2xl bg-gradient-to-br from-rose-50/90 to-pink-50/50 border border-rose-200/80 flex items-center gap-3">
+                    <div class="relative w-12 h-12 shrink-0 flex items-center justify-center">
+                        <svg viewBox="0 0 48 48" class="w-full h-full -rotate-90">
+                            <circle cx="24" cy="24" r="19" fill="none" stroke="#FFE4E6" stroke-width="4.5" />
+                            <circle cx="24" cy="24" r="19" fill="none" stroke="#F43F5E" stroke-width="4.5" stroke-linecap="round" stroke-dasharray="84 120" />
+                        </svg>
+                        <i class="fa-solid fa-bowl-food text-rose-600 text-sm absolute"></i>
+                    </div>
+                    <div class="min-w-0">
+                        <div class="text-xl font-extrabold text-rose-950 leading-tight">{{ summary.today_lunch }} / {{ summary.today_dinner }}</div>
+                        <div class="text-[11px] text-rose-700 font-semibold truncate">Today Lunch / Dinner</div>
+                    </div>
                 </div>
-                <div class="p-3.5 rounded-xl bg-orange-50 border border-orange-200">
-                    <div class="text-xs text-orange-700 font-medium">Skipped Today / Expiring</div>
-                    <div class="text-2xl font-bold text-orange-900 mt-1">{{ summary.today_skipped }} / {{ summary.expiring_soon }}</div>
+                <div class="p-3.5 rounded-2xl bg-gradient-to-br from-orange-50/90 to-amber-50/50 border border-orange-200/80 flex items-center gap-3">
+                    <div class="relative w-12 h-12 shrink-0 flex items-center justify-center">
+                        <svg viewBox="0 0 48 48" class="w-full h-full -rotate-90">
+                            <circle cx="24" cy="24" r="19" fill="none" stroke="#FFEDD5" stroke-width="4.5" />
+                            <circle cx="24" cy="24" r="19" fill="none" stroke="#FB923C" stroke-width="4.5" stroke-linecap="round" stroke-dasharray="55 120" />
+                        </svg>
+                        <i class="fa-regular fa-clock text-orange-600 text-sm absolute"></i>
+                    </div>
+                    <div class="min-w-0">
+                        <div class="text-xl font-extrabold text-orange-950 leading-tight">{{ summary.today_skipped }} / {{ summary.expiring_soon }}</div>
+                        <div class="text-[11px] text-orange-700 font-semibold truncate">Skipped / Expiring</div>
+                    </div>
                 </div>
-                <div class="p-3.5 rounded-xl bg-sky-50 border border-sky-200">
-                    <div class="text-xs text-sky-700 font-medium">Collected Revenue</div>
-                    <div class="text-2xl font-bold text-sky-900 mt-1">₹{{ Number(summary.total_revenue || 0).toFixed(0) }}</div>
+                <div class="p-3.5 rounded-2xl bg-gradient-to-br from-sky-50/90 to-indigo-50/50 border border-sky-200/80 flex items-center gap-3">
+                    <div class="relative w-12 h-12 shrink-0 flex items-center justify-center">
+                        <svg viewBox="0 0 48 48" class="w-full h-full -rotate-90">
+                            <circle cx="24" cy="24" r="19" fill="none" stroke="#E0F2FE" stroke-width="4.5" />
+                            <circle cx="24" cy="24" r="19" fill="none" stroke="#0EA5E9" stroke-width="4.5" stroke-linecap="round" stroke-dasharray="98 120" />
+                        </svg>
+                        <span class="text-sky-600 font-extrabold text-sm absolute">₹</span>
+                    </div>
+                    <div class="min-w-0">
+                        <div class="text-xl font-extrabold text-sky-950 leading-tight">₹{{ Number(summary.total_revenue || 0).toFixed(0) }}</div>
+                        <div class="text-[11px] text-sky-700 font-semibold truncate">Collected Revenue</div>
+                    </div>
                 </div>
             </div>
 
             <!-- Tabs -->
-            <div class="flex flex-wrap gap-2 mt-5 border-t pt-4">
+            <div class="flex flex-wrap gap-2 mt-4 pt-3.5 border-t border-purple-100">
                 <button v-for="t in tabs" :key="t.key" @click="activeTab = t.key"
-                    :class="activeTab === t.key ? 'bg-primary text-white' : 'bg-gray-100 text-heading hover:bg-gray-200'"
-                    class="px-4 py-2 rounded-lg text-xs font-semibold transition">
+                    :class="activeTab === t.key ? 'bg-[#5B21B6] text-white shadow-xs' : 'bg-purple-50/60 text-heading hover:bg-purple-100/70'"
+                    class="px-4 py-2 rounded-full text-xs font-bold transition">
                     {{ t.label }}
                 </button>
             </div>
@@ -470,32 +521,43 @@
         </div>
 
         <!-- TAB 4: MIX-AND-MATCH WEEKLY MEAL PLANNER & INDIVIDUAL RECIPES -->
-        <div v-if="activeTab === 'menu'" class="db-card p-4 sm:p-5 space-y-4">
-            <div class="flex flex-wrap items-center justify-between gap-2">
-                <div>
-                    <h3 class="text-base sm:text-lg font-extrabold text-heading">Mix &amp; Match Weekly Meal Planner &amp; Individual Recipes</h3>
-                    <p class="text-xs text-paragraph">
-                        Expand any day for donut targets &amp; portion cards, or collapse for compact menu summary. Prices shown are owner walk-in references.
-                    </p>
-                </div>
-                <div class="flex flex-wrap items-center gap-1.5">
-                    <button v-for="w in [1,2,3,4]" :key="w" @click="selectedWeek = w"
-                        :class="selectedWeek === w ? 'bg-primary text-white shadow-sm' : 'bg-gray-100 text-heading'"
-                        class="px-3 py-1.5 rounded-xl text-xs font-bold transition">
-                        Week {{ w }}
-                    </button>
-                    <select v-model="menuBoardPref" class="db-field-control w-28 text-xs h-9 font-semibold">
-                        <option value="Non-Veg">Non-Veg</option>
-                        <option value="Veg">Veg</option>
-                    </select>
-                    <button type="button" @click="toggleAllDays"
-                        class="px-3 py-1.5 rounded-xl bg-purple-50 text-primary border border-purple-200 text-xs font-bold hover:bg-purple-100">
-                        {{ areAllDaysExpanded ? "Collapse All" : "Expand All" }}
-                    </button>
-                    <button @click="openCreateRecipeModal" :disabled="busy"
-                        class="px-3.5 py-1.5 rounded-xl bg-emerald-600 text-white text-xs font-bold hover:bg-emerald-700 shadow-xs">
-                        + Add Item / Recipe
-                    </button>
+        <div v-if="activeTab === 'menu'" class="space-y-4">
+            <!-- Hero Banner matching FitPanther Mockup -->
+            <div class="relative rounded-2xl border border-purple-200 bg-gradient-to-r from-[#F1EBFE] via-[#FAF7FF] to-[#EDE9FE] p-4 sm:p-5 shadow-xs overflow-hidden">
+                <img :src="'/images/fitpanther/planner-hero-bowl.jpg'" alt="FitPanther Healthy Bowl"
+                    class="hidden md:block absolute right-0 top-0 h-full w-64 object-cover object-left pointer-events-none select-none opacity-95"
+                    style="mask-image: linear-gradient(to left, black 62%, transparent 100%); -webkit-mask-image: linear-gradient(to left, black 62%, transparent 100%);" />
+                <div class="relative z-10 space-y-3 max-w-4xl">
+                    <div class="flex items-center gap-3">
+                        <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-[#5B21B6] to-[#7C3AED] text-white flex items-center justify-center shadow-sm shrink-0">
+                            <i class="fa-regular fa-calendar-days text-base"></i>
+                        </div>
+                        <div>
+                            <h3 class="text-base sm:text-lg font-extrabold text-heading">Mix &amp; Match Weekly Meal Planner &amp; Individual Recipes</h3>
+                            <p class="text-xs text-paragraph">
+                                Drag individual recipes onto any day slot or adjust g/pcs portions — target nutrition charts &amp; daily macros calculate automatically.
+                            </p>
+                        </div>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <button v-for="w in [1,2,3,4]" :key="w" @click="selectedWeek = w"
+                            :class="selectedWeek === w ? 'bg-[#5B21B6] text-white shadow-sm' : 'bg-white text-heading border border-purple-200 hover:bg-purple-50'"
+                            class="px-4 py-1.5 rounded-full text-xs font-bold transition">
+                            Week {{ w }}
+                        </button>
+                        <select v-model="menuBoardPref" class="db-field-control bg-white rounded-full w-28 text-xs h-8 font-bold border-purple-200">
+                            <option value="Non-Veg">Non-Veg</option>
+                            <option value="Veg">Veg</option>
+                        </select>
+                        <button type="button" @click="toggleAllDays"
+                            class="px-3.5 py-1.5 rounded-full bg-white text-[#5B21B6] border border-purple-200 text-xs font-bold hover:bg-purple-50">
+                            {{ areAllDaysExpanded ? "Collapse All" : "Expand All" }}
+                        </button>
+                        <button @click="openCreateRecipeModal" :disabled="busy"
+                            class="px-4 py-1.5 rounded-full bg-emerald-500 text-white text-xs font-bold hover:bg-emerald-600 shadow-xs">
+                            + Add Item / Recipe (Walk-In &amp; Planner)
+                        </button>
+                    </div>
                 </div>
             </div>
 
@@ -604,54 +666,62 @@
                                         </button>
                                     </div>
 
-                                    <!-- Main Body: Left Donut + Target Legend | Right 7-Col Square Cards -->
-                                    <div class="flex flex-col lg:flex-row gap-3 items-stretch">
-                                        <!-- LEFT: SVG DONUT RING + NUTRITION TARGETS -->
-                                        <div class="w-full lg:w-[238px] shrink-0 rounded-xl bg-slate-50/90 border border-slate-200/80 p-2.5 flex items-center gap-2.5">
-                                            <div class="relative w-[78px] h-[78px] shrink-0">
-                                                <svg viewBox="0 0 80 80" class="w-full h-full -rotate-90">
-                                                    <circle cx="40" cy="40" r="32" fill="none" stroke="#EDE9FE" stroke-width="9" />
+                                    <!-- Main Body: Larger Aligned Donut Chart Left + 7-Col Square Cards Right -->
+                                    <div class="flex flex-col lg:flex-row gap-3.5 items-stretch">
+                                        <!-- LEFT: LARGER ALIGNED SVG DONUT RING + NUTRITION TARGETS -->
+                                        <div class="w-full lg:w-[295px] shrink-0 rounded-2xl bg-slate-50/90 border border-slate-200/80 p-3 flex items-center gap-3.5">
+                                            <div class="relative w-[112px] h-[112px] shrink-0">
+                                                <svg viewBox="0 0 120 120" class="w-full h-full -rotate-90">
+                                                    <!-- 4 quadrant subtle background tracks -->
+                                                    <circle v-for="seg in svgDonutSegments(findWeekSlotItem(day.num, slot, menuBoardPref), slot, menuBoardPref)"
+                                                        :key="`bg-${seg.key}`"
+                                                        cx="60" cy="60" r="46" fill="none"
+                                                        :stroke="seg.trackColor" stroke-width="13" stroke-linecap="round"
+                                                        :stroke-dasharray="`${seg.trackDash} 289.03`"
+                                                        :stroke-dashoffset="seg.offset" />
+                                                    <!-- 4 colored dynamic fill arcs -->
                                                     <circle v-for="seg in svgDonutSegments(findWeekSlotItem(day.num, slot, menuBoardPref), slot, menuBoardPref)"
                                                         :key="seg.key"
-                                                        cx="40" cy="40" r="32" fill="none"
-                                                        :stroke="seg.color" stroke-width="9" stroke-linecap="round"
-                                                        :stroke-dasharray="`${seg.dash} 201.06`"
+                                                        cx="60" cy="60" r="46" fill="none"
+                                                        :stroke="seg.color" stroke-width="13" stroke-linecap="round"
+                                                        :stroke-dasharray="`${seg.dash} 289.03`"
                                                         :stroke-dashoffset="seg.offset"
                                                         class="transition-all duration-300" />
                                                 </svg>
-                                                <div class="absolute inset-0 flex flex-col items-center justify-center text-center">
-                                                    <span class="text-sm font-extrabold text-heading leading-none">
+                                                <div class="absolute inset-0 flex flex-col items-center justify-center text-center pointer-events-none">
+                                                    <span class="text-xl font-extrabold text-heading leading-none">
                                                         {{ findWeekSlotItem(day.num, slot, menuBoardPref).calories_kcal || 0 }}
                                                     </span>
-                                                    <span class="text-[9px] font-bold text-paragraph">kcal</span>
+                                                    <span class="text-[11px] font-bold text-paragraph mt-0.5">kcal</span>
                                                 </div>
                                             </div>
-                                            <div class="flex-1 min-w-0 space-y-0.5 text-[10.5px]">
-                                                <div class="font-extrabold text-heading text-[11px] mb-0.5">Nutrition Target</div>
+                                            <div class="flex-1 min-w-0 space-y-1 text-[11px]">
+                                                <div class="font-extrabold text-heading text-xs mb-1">Nutrition Target</div>
                                                 <div v-for="bar in slotMacroRows(findWeekSlotItem(day.num, slot, menuBoardPref), slot, menuBoardPref)" :key="bar.key"
-                                                    class="flex items-center justify-between gap-1 leading-tight">
-                                                    <span class="flex items-center gap-1 font-semibold text-heading truncate">
-                                                        <span class="w-1.5 h-1.5 rounded-full shrink-0" :style="{ backgroundColor: macroDotColor(bar.key) }"></span>
-                                                        {{ bar.label }}
+                                                    class="flex items-center justify-between gap-1.5 leading-snug">
+                                                    <span class="flex items-center gap-1.5 font-semibold text-heading">
+                                                        <span class="w-2 h-2 rounded-full shrink-0" :style="{ backgroundColor: macroDotColor(bar.key) }"></span>
+                                                        <span>{{ bar.label }}</span>
                                                     </span>
-                                                    <span class="font-bold shrink-0"
+                                                    <span class="font-bold whitespace-nowrap"
                                                         :class="targetPct(bar.actual, bar.target) > 110 ? 'text-rose-600' : (targetPct(bar.actual, bar.target) >= 85 ? 'text-emerald-700' : 'text-primary')">
                                                         {{ bar.actual }}/{{ bar.target }}{{ bar.unit }}
                                                     </span>
                                                 </div>
-                                                <div class="pt-1 mt-1 border-t border-slate-200 text-[9px] font-semibold text-emerald-800 truncate"
-                                                    :title="slotMicroSummaryLine(findWeekSlotItem(day.num, slot, menuBoardPref), slot, menuBoardPref)">
-                                                    {{ slotMicroSummaryLine(findWeekSlotItem(day.num, slot, menuBoardPref), slot, menuBoardPref) }}
+                                                <div class="pt-1 mt-1 border-t border-slate-200 grid grid-cols-2 gap-x-1.5 gap-y-0.5 text-[9.5px] font-semibold text-emerald-800">
+                                                    <span v-for="mbar in slotMicroRows(findWeekSlotItem(day.num, slot, menuBoardPref), slot, menuBoardPref)" :key="mbar.key" class="whitespace-nowrap">
+                                                        {{ mbar.label }}: {{ mbar.actual }}/{{ mbar.target }}
+                                                    </span>
                                                 </div>
                                             </div>
                                         </div>
 
-                                        <!-- RIGHT: AUTO-ALIGNING SQUARED CARDS (FITS 7+ ITEMS/ROW WITH THUMB + PORTION EDITOR) -->
+                                        <!-- RIGHT: AUTO-ALIGNING SQUARED CARDS (FITS 7+ ITEMS/ROW WITH FOOD THUMB + PORTION EDITOR) -->
                                         <div class="flex-1 min-w-0 grid grid-cols-2 sm:grid-cols-4 md:grid-cols-5 xl:grid-cols-7 gap-2 items-stretch">
                                             <div v-for="ri in findWeekSlotItem(day.num, slot, menuBoardPref).recipe_items" :key="ri.item_id"
-                                                class="p-2 rounded-xl bg-white border border-purple-200 hover:border-primary flex flex-col justify-between gap-1 text-center shadow-2xs transition">
+                                                class="p-2 rounded-2xl bg-white border border-purple-200 hover:border-primary flex flex-col justify-between gap-1 text-center shadow-2xs transition">
                                                 <div class="flex items-center justify-between gap-1">
-                                                    <span class="px-1.5 py-0.5 rounded bg-purple-50 text-[8.5px] font-extrabold uppercase text-primary truncate">
+                                                    <span class="px-1.5 py-0.5 rounded-md bg-purple-50 text-[8.5px] font-extrabold uppercase text-primary truncate">
                                                         {{ ri.recipe_role || 'item' }}
                                                     </span>
                                                     <button type="button" @click="removeSlotRecipe(day.num, slot, ri)"
@@ -659,10 +729,9 @@
                                                         title="Remove recipe">×</button>
                                                 </div>
 
-                                                <!-- Circular Dish Image or Role Emblem -->
-                                                <div class="w-10 h-10 rounded-full mx-auto overflow-hidden border border-purple-100 bg-purple-50/70 flex items-center justify-center shrink-0">
-                                                    <img v-if="riThumb(ri)" :src="riThumb(ri)" :alt="ri.name" class="w-full h-full object-cover" />
-                                                    <span v-else class="text-base leading-none">{{ roleEmoji(ri.recipe_role, ri.meal_preference) }}</span>
+                                                <!-- Circular Dish Food Photo -->
+                                                <div class="w-11 h-11 rounded-full mx-auto overflow-hidden border border-purple-100 bg-purple-50/70 flex items-center justify-center shrink-0 shadow-2xs">
+                                                    <img :src="riThumb(ri)" :alt="ri.name" class="w-full h-full object-cover" />
                                                 </div>
 
                                                 <div class="text-[11px] font-extrabold text-heading leading-tight line-clamp-2" :title="ri.name">
@@ -756,9 +825,8 @@
                             class="p-2 rounded-xl border border-purple-200 bg-white hover:border-primary cursor-grab active:cursor-grabbing shadow-2xs select-none">
                             <div class="flex items-start justify-between gap-1.5">
                                 <div class="flex items-start gap-1.5 min-w-0">
-                                    <div class="w-8 h-8 rounded-full overflow-hidden border border-purple-100 bg-purple-50/70 flex items-center justify-center shrink-0 mt-0.5">
-                                        <img v-if="r.thumb" :src="r.thumb" :alt="r.name" class="w-full h-full object-cover" />
-                                        <span v-else class="text-sm leading-none">{{ roleEmoji(r.recipe_role, Number(r.item_type) === 5 ? 'Veg' : 'Non-Veg') }}</span>
+                                    <div class="w-9 h-9 rounded-full overflow-hidden border border-purple-100 bg-purple-50/70 flex items-center justify-center shrink-0 mt-0.5">
+                                        <img :src="riThumb({ item_id: r.id, thumb: r.thumb, recipe_role: r.recipe_role, meal_preference: Number(r.item_type) === 5 ? 'Veg' : 'Non-Veg', name: r.name })" :alt="r.name" class="w-full h-full object-cover" />
                                     </div>
                                     <div class="min-w-0">
                                         <div class="text-xs font-bold text-heading leading-snug break-words">
@@ -1774,7 +1842,13 @@ export default {
         riThumb(ri) {
             if (ri?.thumb) return ri.thumb;
             const match = (this.recipes || []).find((r) => Number(r.id) === Number(ri?.item_id));
-            return match?.thumb || null;
+            if (match?.thumb) return match.thumb;
+            const n = String(ri?.name || "").toLowerCase();
+            const role = String(ri?.recipe_role || "").toLowerCase();
+            if (n.includes("chicken") || n.includes("roast") || n.includes("tikka")) return "/images/seeder/bbq_chicken.png";
+            if (n.includes("cucumber") || n.includes("salad") || role === "side") return "/images/seeder/classic_caesar_salad.png";
+            if (role === "veggie" || n.includes("spinach") || n.includes("poriyal") || n.includes("subzi")) return "/images/seeder/beef_with_mix_vegetables.png";
+            return "/images/fitpanther/default-dish-thumb.jpg";
         },
         roleEmoji(role, pref) {
             const r = String(role || "").toLowerCase();
@@ -1793,17 +1867,20 @@ export default {
         },
         svgDonutSegments(slotObj, slot, pref) {
             const t = this.slotTargets(slotObj, slot, pref);
+            // Circumference for r=46 is 289.03; 4 equal sectors separated by 7px gaps -> 65.25 each
+            const sectorMax = 64.5;
             const metrics = [
-                { key: "cal", actual: Number(slotObj?.calories_kcal || 0), target: Number(t.calories_kcal || 600), color: "#10B981", offset: 0 },
-                { key: "pro", actual: Number(slotObj?.protein_g || 0), target: Number(t.protein_g || 40), color: "#F43F5E", offset: -50.26 },
-                { key: "carb", actual: Number(slotObj?.carbs_g || 0), target: Number(t.carbs_g || 55), color: "#7C3AED", offset: -100.53 },
-                { key: "fat", actual: Number(slotObj?.fat_g || 0), target: Number(t.fat_g || 18), color: "#F59E0B", offset: -150.8 },
+                { key: "cal", actual: Number(slotObj?.calories_kcal || 0), target: Number(t.calories_kcal || 600), color: "#10B981", trackColor: "#D1FAE5", offset: 0 },
+                { key: "pro", actual: Number(slotObj?.protein_g || 0), target: Number(t.protein_g || 40), color: "#F43F5E", trackColor: "#FFE4E6", offset: -72.26 },
+                { key: "carb", actual: Number(slotObj?.carbs_g || 0), target: Number(t.carbs_g || 55), color: "#7C3AED", trackColor: "#EDE9FE", offset: -144.51 },
+                { key: "fat", actual: Number(slotObj?.fat_g || 0), target: Number(t.fat_g || 18), color: "#F59E0B", trackColor: "#FEF3C7", offset: -216.77 },
             ];
             return metrics.map((m) => {
-                const ratio = m.target > 0 ? Math.min(1, Math.max(0.06, m.actual / m.target)) : 0;
+                const ratio = m.target > 0 ? Math.min(1, Math.max(0.08, m.actual / m.target)) : 0;
                 return {
                     ...m,
-                    dash: Math.round(ratio * 45 * 100) / 100,
+                    trackDash: sectorMax,
+                    dash: Math.round(ratio * sectorMax * 100) / 100,
                 };
             });
         },

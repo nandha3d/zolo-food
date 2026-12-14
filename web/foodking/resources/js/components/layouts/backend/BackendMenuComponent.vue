@@ -2,13 +2,13 @@
     <aside class="db-sidebar"
         :class="$route.path.includes('kitchen-display-system') || $route.path.includes('order-status-screen') ? 'hidden' : ''">
         <div class="db-sidebar-header">
-            <router-link class="w-24" :to="{ name: 'frontend.home' }">
-                <img :src="setting.theme_logo" alt="logo">
+            <router-link class="w-36 block" :to="{ name: 'frontend.home' }">
+                <img class="h-10 w-auto object-contain" :src="setting.theme_footer_logo || setting.theme_logo" alt="FitPanther">
             </router-link>
-            <button @click.prevent="handleSidebar" class="fa-solid fa-xmark xmark-btn close-db-menu"></button>
+            <button @click.prevent="handleSidebar" class="lg:hidden fa-solid fa-xmark xmark-btn close-db-menu text-white"></button>
         </div>
         <!--        {{ menus }}-->
-        <nav class="db-sidebar-nav">
+        <nav class="db-sidebar-nav flex-1">
             <ul class="db-sidebar-nav-list" v-if="menus.length > 0" v-for="menu in menus" :key="menu">
                 <li class="db-sidebar-nav-item" v-if="menu.url === '#'" @click.prevent="sidebarActive($event)">
                     <a href="javascript:void(0);" class="db-sidebar-nav-title">
@@ -19,7 +19,7 @@
                 <li class="db-sidebar-nav-item" v-else @click.prevent="sidebarActive($event)">
                     <router-link :to="'/admin/' + menu.url" class="db-sidebar-nav-menu">
                         <i class="text-sm" :class="menu.icon"></i>
-                        <span class="text-base flex-auto">{{ $t('menu.' + menu.language) }}</span>
+                        <span class="text-sm flex-auto">{{ $t('menu.' + menu.language) }}</span>
                     </router-link>
                 </li>
 
@@ -27,11 +27,21 @@
                     @click.prevent="sidebarActive($event)">
                     <router-link :to="'/admin/' + children.url" class="db-sidebar-nav-menu">
                         <i class="text-sm" :class="children.icon"></i>
-                        <span class="text-base flex-auto">{{ $t('menu.' + children.language) }}</span>
+                        <span class="text-sm flex-auto">{{ $t('menu.' + children.language) }}</span>
                     </router-link>
                 </li>
             </ul>
         </nav>
+        <div class="mt-4 pt-4 border-t border-white/15 shrink-0 flex items-end justify-between gap-2 px-1">
+            <svg viewBox="0 0 64 64" class="w-12 h-12 text-purple-200/80 shrink-0" fill="currentColor">
+                <circle cx="38" cy="12" r="5" />
+                <path d="M28 21l8 4 9-5 3 4-11 7-6-3-5 8 10 6-4 14-5-2 3-10-10-6-8 10-4-3 10-13 5-8-9-2-6 6-3-3 8-9 11 2z" />
+            </svg>
+            <div class="text-right leading-tight pb-1">
+                <div class="text-xs font-extrabold italic text-white">Eat Healthy</div>
+                <div class="text-xs font-bold italic text-[#FACC15]">Live Better</div>
+            </div>
+        </div>
     </aside>
 </template>
 

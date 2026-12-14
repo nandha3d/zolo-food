@@ -1,7 +1,8 @@
 <template>
     <div class="backdrop"></div>
-    <header class="db-header">
-        <router-link class="w-32 flex-shrink-0" :to="{ name: 'frontend.home' }" @click="closeFullScreen">
+    <header class="db-header"
+        :class="$route.path.includes('kitchen-display-system') || $route.path.includes('order-status-screen') ? '!pl-4' : ''">
+        <router-link class="w-32 flex-shrink-0 lg:hidden" :to="{ name: 'frontend.home' }" @click="closeFullScreen">
             <img class="w-full" :src="setting.theme_logo" alt="logo">
         </router-link>
         <div class="flex items-center justify-end w-full gap-4">
