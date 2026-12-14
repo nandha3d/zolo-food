@@ -232,6 +232,8 @@ class IndividualRecipeSeeder extends Seeder
         $keywordIndex = [];
         foreach ($recipes as $idx => $r) {
             $slug = 'recipe-' . Str::slug($r['name']);
+            $existing = Item::where('slug', $slug)->first();
+            $defaultCost = round(((float) $r['price']) * 0.45, 0);
             $item = Item::updateOrCreate(
                 ['slug' => $slug],
                 [
@@ -239,6 +241,7 @@ class IndividualRecipeSeeder extends Seeder
                     'item_category_id' => $category->id,
                     'item_type'        => $r['pref'] === 'Non-Veg' ? ItemType::NON_VEG : ItemType::VEG,
                     'price'            => $r['price'],
+                    'cost_price'       => ($existing && $existing->cost_price !== null) ? $existing->cost_price : $defaultCost,
                     'is_featured'      => Ask::NO,
                     'description'      => "{$r['serving']} • {$r['kcal']} kcal | {$r['pro']}g Protein | {$r['carb']}g Carbs | {$r['fat']}g Fat | {$r['fib']}g Fiber — Single individual recipe available for walk-in ordering or weekly meal mix-and-match.",
                     'caution'          => $r['allergen'],

@@ -2,7 +2,7 @@
     <LoadingComponent :props="loading" />
     <SmSidebarModalCreateComponent v-if="!hideTrigger" :props="addButton" @click="addReset" />
 
-    <div id="sidebar" class="drawer">
+    <div id="sidebar" class="drawer" @click.stop>
         <div class="drawer-header">
             <h3 class="drawer-title">{{ props.form.is_recipe ? "Item & Individual Recipe" : $t("menu.items") }}</h3>
             <button class="fa-solid fa-xmark close-btn" @click="reset"></button>
@@ -31,11 +31,18 @@
                         <small class="db-field-alert" v-if="errors.name">{{ errors.name[0] }}</small>
                     </div>
 
-                    <div class="form-col-12 sm:form-col-6">
+                    <div class="form-col-6 sm:form-col-3">
                         <label for="price" class="db-field-title required">{{ $t("label.price") }}</label>
                         <input v-model="props.form.price" v-bind:class="errors.price ? 'invalid' : ''" type="text"
                             id="price" class="db-field-control">
                         <small class="db-field-alert" v-if="errors.price">{{ errors.price[0] }}</small>
+                    </div>
+
+                    <div class="form-col-6 sm:form-col-3">
+                        <label for="cost_price" class="db-field-title">Approx Cost (₹)</label>
+                        <input v-model="props.form.cost_price" v-bind:class="errors.cost_price ? 'invalid' : ''" type="number" step="0.01" min="0"
+                            id="cost_price" placeholder="e.g. 55" class="db-field-control">
+                        <small class="db-field-alert" v-if="errors.cost_price">{{ errors.cost_price[0] }}</small>
                     </div>
 
                     <div class="form-col-12 sm:form-col-6">
@@ -404,7 +411,15 @@ export default {
             order_column: 'sort',
             order_type: 'asc',
             status: statusEnum.ACTIVE
-        });
+        }).then((res) => {
+            if (this.props?.form?.is_recipe && !this.props?.form?.item_category_id) {
+                const cats = res?.data?.data || this.$store.getters['itemCategory/lists'] || [];
+                const found = cats.find((c) => c.slug === 'fitpanther-individual-recipes') || cats[0];
+                if (found?.id) {
+                    this.props.form.item_category_id = found.id;
+                }
+            }
+        }).catch(() => {});
         this.$store.dispatch('tax/lists', {
             order_column: 'id',
             order_type: 'asc'
@@ -479,6 +494,7 @@ export default {
             this.$props.props.form = {
                 name: "",
                 price: "",
+                cost_price: null,
                 description: "",
                 caution: "",
                 calories_kcal: null,
@@ -509,6 +525,7 @@ export default {
             this.$props.props.form = {
                 name: "",
                 price: "",
+                cost_price: null,
                 description: "",
                 caution: "",
                 calories_kcal: null,
@@ -538,6 +555,9 @@ export default {
                 const fd = new FormData();
                 fd.append('name', this.props.form.name || '');
                 fd.append('price', this.props.form.price ?? '');
+                if (this.props.form.cost_price !== '' && this.props.form.cost_price !== null && this.props.form.cost_price !== undefined) {
+                    fd.append('cost_price', this.props.form.cost_price);
+                }
                 fd.append('item_category_id', this.props.form.item_category_id == null ? '' : this.props.form.item_category_id);
                 fd.append('tax_id', this.props.form.tax_id == null ? '' : this.props.form.tax_id);
                 fd.append('item_type', this.props.form.item_type);
@@ -590,6 +610,7 @@ export default {
                     this.props.form = {
                         name: "",
                         price: "",
+                        cost_price: null,
                         description: "",
                         caution: "",
                         calories_kcal: null,

@@ -29,6 +29,7 @@ class ItemResource extends JsonResource
             "convert_price"    => AppLibrary::convertAmountFormat($this->price),
             "currency_price"   => AppLibrary::currencyAmountFormat($this->price),
             "price"            => $this->price,
+            "cost_price"       => $this->cost_price,
             "item_type"        => $this->item_type,
             "is_featured"      => $this->is_featured,
             "status"           => $this->status,

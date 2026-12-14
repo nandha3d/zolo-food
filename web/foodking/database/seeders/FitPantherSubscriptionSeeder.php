@@ -993,14 +993,18 @@ class FitPantherSubscriptionSeeder extends Seeder
             );
         }
 
-        // 4. Seed Admin sidebar menu & permissions
-        $menu = Menu::firstOrCreate(
+        // 4. Seed Admin sidebar menu & permissions (placed at top right after Items)
+        Menu::where('url', 'dashboard')->update(['priority' => 5, 'status' => 1]);
+        Menu::where('url', 'items')->update(['priority' => 10, 'status' => 1]);
+        Menu::whereIn('url', ['dining-tables', 'subscribers'])->update(['status' => 0]);
+
+        $menu = Menu::updateOrCreate(
             ['url' => 'meal-subscriptions'],
             [
                 'name'     => 'Meal Subscriptions',
                 'language' => 'meal_subscriptions',
                 'icon'     => 'lab lab-reserve-line',
-                'priority' => 95,
+                'priority' => 15,
                 'status'   => 1,
                 'parent'   => 0,
             ]

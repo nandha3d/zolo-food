@@ -36,6 +36,7 @@ class ItemRequest extends FormRequest
             'tax_id'           => ['nullable', 'numeric', 'not_in:0'],
             'item_type'        => ['required', 'numeric', 'not_in:0'],
             'price'            => ['required', new IniAmount()],
+            'cost_price'       => ['nullable', 'numeric', 'min:0', 'max:100000'],
             'is_featured'      => ['required', 'numeric', 'not_in:0'],
             'description'      => ['nullable', 'string', 'max:5000'],
             'caution'          => ['nullable', 'string', 'max:5000'],

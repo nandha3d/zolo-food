@@ -900,4 +900,120 @@ class MealSubscriptionFlowTest extends TestCase
             ->assertJsonPath('data.protein_g', 63)
             ->assertJsonPath('data.recipe_items.0.portion_label', '270g');
     }
+
+    public function test_cost_price_menu_order_and_trial_planner_generation(): void
+    {
+        $headers = ['x-api-key' => $this->apiKey];
+
+        $adminRole = Role::where('name', 'Admin')->where('guard_name', 'sanctum')->first();
+        foreach (['items', 'items_create', 'items_edit'] as $pName) {
+            $perm = Permission::firstOrCreate(
+                ['name' => $pName, 'guard_name' => 'sanctum'],
+                ['title' => $pName, 'url' => 'items', 'parent' => 0]
+            );
+            $adminRole->givePermissionTo($perm);
+        }
+
+        $category = \App\Models\ItemCategory::create([
+            'name'   => 'Individual Recipes & Mix-Match',
+            'slug'   => 'fitpanther-individual-recipes',
+            'status' => Status::ACTIVE,
+            'sort'   => 99,
+        ]);
+
+        // 1. Item cost_price is saved & propagated into recipe_items
+        $itemRes = $this->actingAs($this->admin, 'sanctum')->postJson('/api/admin/item', [
+            'name'             => 'Costed Chettinad Roast',
+            'price'            => 160,
+            'cost_price'       => 72,
+            'item_category_id' => $category->id,
+            'item_type'        => \App\Enums\ItemType::NON_VEG,
+            'is_featured'      => \App\Enums\Ask::NO,
+            'is_recipe'        => 1,
+            'recipe_role'      => 'protein',
+            'serving_size'     => '140g',
+            'calories_kcal'    => 240,
+            'protein_g'        => 29,
+            'carbs_g'          => 6,
+            'fat_g'            => 10,
+            'fiber_g'          => 1,
+            'status'           => Status::ACTIVE,
+            'order'            => 1,
+        ], $headers);
+        $itemRes->assertStatus(201)->assertJsonPath('data.cost_price', '72.00');
+        $itemId = (int) $itemRes->json('data.id');
+
+        $slotRes = $this->actingAs($this->admin, 'sanctum')->postJson(
+            '/api/admin/meal-subscriptions/rotating-menu/plan-slot',
+            [
+                'week_number'     => 1,
+                'day_of_week'     => 1,
+                'meal_slot'       => 'Lunch',
+                'meal_preference' => 'Non-Veg',
+                'action'          => 'add_recipe',
+                'item_id'         => $itemId,
+            ],
+            $headers
+        );
+        $slotRes->assertStatus(200);
+        $this->assertEquals(72.0, (float) $slotRes->json('data.recipe_items.0.cost_price'));
+
+        // 2. Trial / Pending webhook lead auto-generates schedule in admin planner & accepts target_nutrition override
+        $leadRes = $this->actingAs($this->admin, 'sanctum')->postJson('/api/admin/meal-subscriptions', [
+            'name'             => 'Trial Lead Planner',
+            'phone'            => '9842211223',
+            'plan_code'        => 'trial_3d',
+            'duration_days'    => 3,
+            'meal_preference'  => 'Non-Veg',
+            'meal_slot'        => 'Lunch',
+            'start_date'       => '2026-12-15',
+            'delivery_address' => 'Erode Bus Stand',
+            'activate_now'     => false,
+        ], $headers);
+        $leadRes->assertStatus(201);
+        $subId = (int) $leadRes->json('data.id');
+
+        $showRes = $this->actingAs($this->admin, 'sanctum')->getJson("/api/admin/meal-subscriptions/{$subId}", $headers);
+        $showRes->assertStatus(200);
+        $deliveries = $showRes->json('data.daily_deliveries');
+        $this->assertNotEmpty($deliveries);
+
+        $firstDeliveryId = (int) $deliveries[0]['id'];
+        $overrideTargetRes = $this->actingAs($this->admin, 'sanctum')->postJson(
+            "/api/admin/meal-subscriptions/{$subId}/planner/customize",
+            [
+                'delivery_id'      => $firstDeliveryId,
+                'target_nutrition' => ['calories_kcal' => 700, 'protein_g' => 50, 'carbs_g' => 60, 'fat_g' => 20, 'fiber_g' => 12],
+            ],
+            $headers
+        );
+        $overrideTargetRes->assertStatus(200)
+            ->assertJsonPath('data.daily_deliveries.0.target_nutrition.calories_kcal', 700)
+            ->assertJsonPath('data.daily_deliveries.0.target_nutrition.protein_g', 50);
+
+        // 3. MenuService hides dining-tables & subscribers and puts meal-subscriptions right after items
+        $now = now();
+        \Illuminate\Support\Facades\DB::table('menus')->insert([
+            ['name' => 'Dashboard', 'language' => 'dashboard', 'url' => 'dashboard', 'icon' => 'lab lab-dashboard', 'status' => 1, 'parent' => 0, 'priority' => 5, 'created_at' => $now, 'updated_at' => $now],
+            ['name' => 'Items', 'language' => 'items', 'url' => 'items', 'icon' => 'lab lab-items', 'status' => 1, 'parent' => 0, 'priority' => 10, 'created_at' => $now, 'updated_at' => $now],
+            ['name' => 'Dining Tables', 'language' => 'dining_tables', 'url' => 'dining-tables', 'icon' => 'lab lab-dining-table', 'status' => 0, 'parent' => 0, 'priority' => 100, 'created_at' => $now, 'updated_at' => $now],
+            ['name' => 'Meal Subscriptions', 'language' => 'meal_subscriptions', 'url' => 'meal-subscriptions', 'icon' => 'lab lab-reserve-line', 'status' => 1, 'parent' => 0, 'priority' => 15, 'created_at' => $now, 'updated_at' => $now],
+        ]);
+        $commId = \Illuminate\Support\Facades\DB::table('menus')->insertGetId([
+            'name' => 'Communications', 'language' => 'communications', 'url' => '#', 'icon' => 'lab lab-comm', 'status' => 1, 'parent' => 0, 'priority' => 70, 'created_at' => $now, 'updated_at' => $now,
+        ]);
+        \Illuminate\Support\Facades\DB::table('menus')->insert([
+            ['name' => 'Push Notifications', 'language' => 'push_notifications', 'url' => 'push-notifications', 'icon' => 'lab lab-push', 'status' => 1, 'parent' => $commId, 'priority' => 100, 'created_at' => $now, 'updated_at' => $now],
+            ['name' => 'Subscribers', 'language' => 'subscribers', 'url' => 'subscribers', 'icon' => 'lab lab-subscribers', 'status' => 0, 'parent' => $commId, 'priority' => 100, 'created_at' => $now, 'updated_at' => $now],
+        ]);
+
+        $menuTree = app(\App\Services\MenuService::class)->menu($adminRole);
+        $urls = array_column($menuTree, 'url');
+        $this->assertSame(['dashboard', 'items', 'meal-subscriptions', '#'], $urls);
+        $this->assertNotContains('dining-tables', $urls);
+        $commNode = collect($menuTree)->firstWhere('url', '#');
+        $commChildUrls = array_column($commNode['children'] ?? [], 'url');
+        $this->assertSame(['push-notifications'], $commChildUrls);
+        $this->assertNotContains('subscribers', $commChildUrls);
+    }
 }

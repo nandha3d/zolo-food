@@ -556,29 +556,51 @@
                                                         {{ d.planned_meal_name || "Fit Panther Chef Daily Rotation" }}
                                                     </div>
 
-                                                    <!-- Large Aligned Donut + Macro Bars -->
+                                                    <!-- Large Aligned Interactive Hover Donut + Macro Bars -->
                                                     <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 flex flex-col sm:flex-row items-center gap-3.5">
-                                                        <div class="relative w-[104px] h-[104px] shrink-0">
-                                                            <svg viewBox="0 0 120 120" class="w-full h-full -rotate-90">
+                                                        <div class="relative w-[112px] h-[112px] shrink-0">
+                                                            <svg viewBox="0 0 120 120" class="w-full h-full -rotate-90 overflow-visible">
                                                                 <circle v-for="seg in portalDonutSegments(d)" :key="`bg-${seg.key}`"
                                                                     cx="60" cy="60" r="46" fill="none"
-                                                                    :stroke="seg.trackColor" stroke-width="13" stroke-linecap="round"
+                                                                    :stroke="seg.trackColor" stroke-width="12" stroke-linecap="round"
                                                                     :stroke-dasharray="`${seg.trackDash} 289.03`"
-                                                                    :stroke-dashoffset="seg.offset" />
+                                                                    :stroke-dashoffset="seg.offset"
+                                                                    class="cursor-pointer transition-opacity duration-150"
+                                                                    :style="{ opacity: hoveredPortalDonut && hoveredPortalDonut.deliveryId === d.id && hoveredPortalDonut.key !== seg.key ? 0.45 : 1 }"
+                                                                    @mouseenter="hoveredPortalDonut = { deliveryId: d.id, key: seg.key, label: seg.label, actual: seg.actual, target: seg.target, unit: seg.unit, color: seg.color }"
+                                                                    @mouseleave="hoveredPortalDonut = null" />
                                                                 <circle v-for="seg in portalDonutSegments(d)" :key="seg.key"
                                                                     cx="60" cy="60" r="46" fill="none"
-                                                                    :stroke="seg.color" stroke-width="13" stroke-linecap="round"
+                                                                    :stroke="seg.color"
+                                                                    :stroke-width="hoveredPortalDonut && hoveredPortalDonut.deliveryId === d.id && hoveredPortalDonut.key === seg.key ? 15 : 12"
+                                                                    stroke-linecap="round"
                                                                     :stroke-dasharray="`${seg.dash} 289.03`"
                                                                     :stroke-dashoffset="seg.offset"
-                                                                    class="transition-all duration-300" />
+                                                                    class="cursor-pointer transition-all duration-200"
+                                                                    :style="{ opacity: hoveredPortalDonut && hoveredPortalDonut.deliveryId === d.id && hoveredPortalDonut.key !== seg.key ? 0.35 : 1 }"
+                                                                    @mouseenter="hoveredPortalDonut = { deliveryId: d.id, key: seg.key, label: seg.label, actual: seg.actual, target: seg.target, unit: seg.unit, color: seg.color }"
+                                                                    @mouseleave="hoveredPortalDonut = null" />
                                                             </svg>
-                                                            <div class="absolute inset-0 flex flex-col items-center justify-center text-center pointer-events-none">
-                                                                <span class="text-lg font-extrabold text-[#1A0B2E] leading-none">{{ d.calories_kcal || 0 }}</span>
-                                                                <span class="text-[10px] font-bold text-[#6E7191]">kcal</span>
+                                                            <div class="absolute inset-0 flex flex-col items-center justify-center text-center pointer-events-none px-1">
+                                                                <template v-if="hoveredPortalDonut && hoveredPortalDonut.deliveryId === d.id">
+                                                                    <span class="text-sm font-extrabold leading-none" :style="{ color: hoveredPortalDonut.color }">
+                                                                        {{ hoveredPortalDonut.actual }}/{{ hoveredPortalDonut.target }}{{ hoveredPortalDonut.unit }}
+                                                                    </span>
+                                                                    <span class="text-[9.5px] font-bold text-[#1A0B2E] mt-0.5">
+                                                                        {{ hoveredPortalDonut.label }} • {{ portalTargetPct(hoveredPortalDonut.actual, hoveredPortalDonut.target) }}%
+                                                                    </span>
+                                                                </template>
+                                                                <template v-else>
+                                                                    <span class="text-lg font-extrabold text-[#1A0B2E] leading-none">{{ d.calories_kcal || 0 }}</span>
+                                                                    <span class="text-[10px] font-bold text-[#6E7191]">kcal</span>
+                                                                </template>
                                                             </div>
                                                         </div>
                                                         <div class="flex-1 w-full grid grid-cols-2 sm:grid-cols-5 gap-2">
-                                                            <div v-for="bar in portalSlotMacroRows(d)" :key="bar.key">
+                                                            <div v-for="bar in portalSlotMacroRows(d)" :key="bar.key"
+                                                                @mouseenter="portalSegForKey(d, bar.key) && (hoveredPortalDonut = { deliveryId: d.id, ...portalSegForKey(d, bar.key) })"
+                                                                @mouseleave="hoveredPortalDonut = null"
+                                                                class="cursor-default">
                                                                 <div class="flex items-center justify-between text-[10.5px] mb-0.5">
                                                                     <span class="font-bold text-[#1A0B2E]">{{ bar.label }}</span>
                                                                     <span class="font-bold text-[#5B21B6]">{{ bar.actual }}/{{ bar.target }}{{ bar.unit }}</span>
@@ -604,7 +626,7 @@
                                                                     class="w-4 h-4 rounded-full bg-rose-50 text-rose-600 font-extrabold hover:bg-rose-100 shrink-0 text-[10px]" title="Remove recipe">×</button>
                                                             </div>
                                                             <div class="w-10 h-10 rounded-full mx-auto overflow-hidden border border-purple-100 bg-white flex items-center justify-center shrink-0">
-                                                                <img :src="portalRiThumb(ri)" :alt="ri.name" class="w-full h-full object-cover" />
+                                                                <img :src="portalRiThumb(ri)" @error="onPortalThumbError" :alt="ri.name" class="w-full h-full object-cover" />
                                                             </div>
                                                             <div class="text-[11px] font-extrabold text-[#1A0B2E] leading-tight line-clamp-2" :title="ri.name">
                                                                 {{ ri.name }}
@@ -717,7 +739,7 @@
                                             <div class="flex items-start justify-between gap-1.5">
                                                 <div class="flex items-start gap-2 min-w-0">
                                                     <div class="w-8 h-8 rounded-full overflow-hidden border border-purple-100 bg-purple-50 flex items-center justify-center shrink-0 mt-0.5">
-                                                        <img :src="portalRiThumb(m)" :alt="m.meal_name" class="w-full h-full object-cover" />
+                                                        <img :src="portalRiThumb(m)" @error="onPortalThumbError" :alt="m.meal_name" class="w-full h-full object-cover" />
                                                     </div>
                                                     <div class="min-w-0">
                                                         <div class="text-xs font-bold text-[#1A0B2E] leading-snug break-words">
@@ -1005,6 +1027,7 @@ export default {
             paletteRole: "all",
             draggedDish: null,
             dragOverDeliveryId: null,
+            hoveredPortalDonut: null,
             selectedPaletteDish: null,
             busy: false,
             notice: "",
@@ -1530,21 +1553,25 @@ export default {
         },
         portalRiThumb(ri) {
             if (ri?.thumb) return ri.thumb;
-            const n = String(ri?.name || ri?.meal_name || "").toLowerCase();
-            const role = String(ri?.recipe_role || "").toLowerCase();
-            if (n.includes("chicken") || n.includes("roast") || n.includes("tikka")) return "/images/seeder/bbq_chicken.png";
-            if (n.includes("cucumber") || n.includes("salad") || role === "side") return "/images/seeder/classic_caesar_salad.png";
-            if (role === "veggie" || n.includes("spinach") || n.includes("poriyal") || n.includes("subzi")) return "/images/seeder/beef_with_mix_vegetables.png";
             return "/images/fitpanther/default-dish-thumb.jpg";
+        },
+        onPortalThumbError(e) {
+            const fallback = "/images/fitpanther/default-dish-thumb.jpg";
+            if (e?.target && !e.target.src.endsWith(fallback)) {
+                e.target.src = fallback;
+            }
+        },
+        portalSegForKey(d, key) {
+            return this.portalDonutSegments(d).find((s) => s.key === key) || null;
         },
         portalDonutSegments(d) {
             const rows = this.portalSlotMacroRows(d);
-            const sectorMax = 64.5;
+            const sectorMax = 53;
             const cfg = {
-                calories_kcal: { color: "#10B981", trackColor: "#D1FAE5", offset: 0 },
-                protein_g: { color: "#F43F5E", trackColor: "#FFE4E6", offset: -72.26 },
-                carbs_g: { color: "#7C3AED", trackColor: "#EDE9FE", offset: -144.51 },
-                fat_g: { color: "#F59E0B", trackColor: "#FEF3C7", offset: -216.77 },
+                calories_kcal: { color: "#10B981", trackColor: "#D1FAE5", offset: -9.6 },
+                protein_g: { color: "#F43F5E", trackColor: "#FFE4E6", offset: -81.86 },
+                carbs_g: { color: "#7C3AED", trackColor: "#EDE9FE", offset: -154.11 },
+                fat_g: { color: "#F59E0B", trackColor: "#FEF3C7", offset: -226.37 },
             };
             return rows
                 .filter((r) => cfg[r.key])
@@ -1552,6 +1579,10 @@ export default {
                     const ratio = r.target > 0 ? Math.min(1, Math.max(0.08, r.actual / r.target)) : 0;
                     return {
                         key: r.key,
+                        label: r.label,
+                        unit: r.unit,
+                        actual: r.actual,
+                        target: r.target,
                         color: cfg[r.key].color,
                         trackColor: cfg[r.key].trackColor,
                         offset: cfg[r.key].offset,

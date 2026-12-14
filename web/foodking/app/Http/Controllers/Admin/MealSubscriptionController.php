@@ -66,6 +66,10 @@ class MealSubscriptionController extends AdminController implements HasMiddlewar
 
     public function show(MealSubscription $mealSubscription): JsonResponse
     {
+        if ($mealSubscription->dailyDeliveries()->count() === 0 && $mealSubscription->status !== 'cancelled') {
+            $this->service->generateDailySchedule($mealSubscription);
+        }
+
         if ($mealSubscription->dailyDeliveries()->whereNull('planned_meal_name')->exists()) {
             $sub = $this->service->backfillPlannedDishes($mealSubscription);
         } else {
@@ -94,6 +98,7 @@ class MealSubscriptionController extends AdminController implements HasMiddlewar
             'meal_preference'     => 'nullable|string|max:40',
             'customization_notes' => 'nullable|string|max:255',
             'micronutrients'      => 'nullable|array',
+            'target_nutrition'    => 'nullable|array',
         ]);
 
         try {

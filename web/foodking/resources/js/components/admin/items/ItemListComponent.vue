@@ -277,6 +277,7 @@ export default {
                 form: {
                     name: "",
                     price: "",
+                    cost_price: null,
                     description: "",
                     caution: "",
                     calories_kcal: null,
@@ -407,6 +408,7 @@ export default {
             this.props.form = {
                 name: item.name,
                 price: item.flat_price,
+                cost_price: item.cost_price ?? null,
                 description: item.description,
                 caution: item.caution,
                 calories_kcal: item.calories_kcal ?? null,

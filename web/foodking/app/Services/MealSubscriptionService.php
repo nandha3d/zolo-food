@@ -760,7 +760,7 @@ class MealSubscriptionService
             ->orderByRaw("CASE COALESCE(recipe_role, 'side') WHEN 'protein' THEN 1 WHEN 'base' THEN 2 WHEN 'veggie' THEN 3 WHEN 'side' THEN 4 ELSE 5 END")
             ->orderBy('name')
             ->get([
-                'id', 'name', 'slug', 'item_category_id', 'tax_id', 'item_type', 'price', 'is_featured',
+                'id', 'name', 'slug', 'item_category_id', 'tax_id', 'item_type', 'price', 'cost_price', 'is_featured',
                 'caution', 'description', 'order', 'calories_kcal', 'protein_g', 'carbs_g', 'fat_g', 'fiber_g',
                 'micronutrients', 'is_recipe', 'recipe_role', 'serving_size', 'status',
             ])
@@ -1015,6 +1015,7 @@ class MealSubscriptionService
                 'portion_label'   => $portionLabel,
                 'qty'             => $qty,
                 'price'           => round((float) $item->price, 2),
+                'cost_price'      => round((float) ($item->cost_price ?? 0), 2),
                 'meal_preference' => $pref,
                 'recipe_role'     => $item->recipe_role,
                 'calories_kcal'   => $iKcal,
@@ -1314,6 +1315,10 @@ class MealSubscriptionService
         if (array_key_exists('customization_notes', $payload)) {
             $notes = trim((string) ($payload['customization_notes'] ?? ''));
             $updates['customization_notes'] = $notes === '' ? null : Str::limit($notes, 255, '');
+        }
+
+        if (!empty($payload['target_nutrition']) && is_array($payload['target_nutrition'])) {
+            $updates['target_nutrition'] = $payload['target_nutrition'];
         }
 
         $delivery->update($updates);

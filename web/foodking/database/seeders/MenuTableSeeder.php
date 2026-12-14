@@ -22,7 +22,7 @@ class MenuTableSeeder extends Seeder
                 'language'   => 'dashboard',
                 'url'        => 'dashboard',
                 'icon'       => 'lab lab-dashboard',
-                'priority'   => 100,
+                'priority'   => 5,
                 'status'     => 1,
                 'created_at' => now(),
                 'updated_at' => now()
@@ -32,7 +32,18 @@ class MenuTableSeeder extends Seeder
                 'language'   => 'items',
                 'url'        => 'items',
                 'icon'       => 'lab lab-items',
-                'priority'   => 100,
+                'priority'   => 10,
+                'status'     => 1,
+                'created_at' => now(),
+                'updated_at' => now()
+
+            ],
+            [
+                'name'       => 'Meal Subscriptions',
+                'language'   => 'meal_subscriptions',
+                'url'        => 'meal-subscriptions',
+                'icon'       => 'lab lab-reserve-line',
+                'priority'   => 15,
                 'status'     => 1,
                 'created_at' => now(),
                 'updated_at' => now()
@@ -44,7 +55,7 @@ class MenuTableSeeder extends Seeder
                 'url'        => 'dining-tables',
                 'icon'       => 'lab lab-dining-table',
                 'priority'   => 100,
-                'status'     => 1,
+                'status'     => 0,
                 'created_at' => now(),
                 'updated_at' => now()
 
@@ -198,7 +209,7 @@ class MenuTableSeeder extends Seeder
                         'url'        => 'subscribers',
                         'icon'       => 'lab lab-subscribers',
                         'priority'   => 100,
-                        'status'     => 1,
+                        'status'     => 0,
                         'created_at' => now(),
                         'updated_at' => now()
 
