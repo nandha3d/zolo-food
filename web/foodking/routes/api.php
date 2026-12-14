@@ -743,6 +743,9 @@ Route::prefix('admin')->name('admin.')->middleware(['installed', 'apiKey', 'loca
         Route::get('/settings', [AdminMealSubscriptionController::class, 'settings']);
         Route::post('/settings', [AdminMealSubscriptionController::class, 'updateSettings']);
         Route::get('/kitchen-sheet', [AdminMealSubscriptionController::class, 'kitchenSheet']);
+        Route::get('/recipes', [AdminMealSubscriptionController::class, 'recipes']);
+        Route::post('/recipes', [AdminMealSubscriptionController::class, 'storeRecipe']);
+        Route::put('/recipes/{item}', [AdminMealSubscriptionController::class, 'updateRecipe']);
         Route::get('/rotating-menu', [AdminMealSubscriptionController::class, 'rotatingMenu']);
         Route::post('/rotating-menu', [AdminMealSubscriptionController::class, 'storeRotatingMenu']);
         Route::post('/rotating-menu/plan-slot', [AdminMealSubscriptionController::class, 'planWeekSlot']);

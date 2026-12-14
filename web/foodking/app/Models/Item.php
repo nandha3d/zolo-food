@@ -32,6 +32,9 @@ class Item extends Model implements HasMedia
         'fat_g',
         'fiber_g',
         'micronutrients',
+        'is_recipe',
+        'recipe_role',
+        'serving_size',
         'status',
         'order',
     ];
@@ -53,6 +56,9 @@ class Item extends Model implements HasMedia
         'fat_g'            => 'integer',
         'fiber_g'          => 'integer',
         'micronutrients'   => 'array',
+        'is_recipe'        => 'boolean',
+        'recipe_role'      => 'string',
+        'serving_size'     => 'string',
         'status'           => 'integer',
         'order'            => 'integer',
     ];

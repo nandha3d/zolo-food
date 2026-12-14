@@ -1649,17 +1649,35 @@ class _MealPlanViewState extends State<MealPlanView> {
                   final canEdit =
                       dStatus == 'scheduled' || dStatus == 'paused';
 
+                  final recipeItems = List<Map<String, dynamic>>.from(
+                    (d['recipe_items'] as List? ?? []).map(
+                      (e) => Map<String, dynamic>.from(e as Map),
+                    ),
+                  );
+
                   return DragTarget<Map<String, dynamic>>(
                     onWillAcceptWithDetails: (_) => canEdit && !c.submitting,
                     onAcceptWithDetails: (details) {
                       final dropped = details.data;
                       final menuId = int.tryParse('${dropped['id'] ?? 0}') ?? 0;
                       if (menuId > 0) {
-                        c.customizePlannerMeal(
-                          subId,
-                          deliveryId: delivId,
-                          rotatingMenuId: menuId,
-                        );
+                        final isRecipe = dropped['_sourceType'] == 'recipe' ||
+                            dropped['is_recipe'] == true ||
+                            dropped['is_recipe'] == 1;
+                        if (isRecipe) {
+                          c.customizePlannerMeal(
+                            subId,
+                            deliveryId: delivId,
+                            itemId: menuId,
+                            action: 'add_recipe',
+                          );
+                        } else {
+                          c.customizePlannerMeal(
+                            subId,
+                            deliveryId: delivId,
+                            rotatingMenuId: menuId,
+                          );
+                        }
                       }
                     },
                     builder: (context, candidateData, _) {
@@ -1752,6 +1770,134 @@ class _MealPlanViewState extends State<MealPlanView> {
                                 color: AppColor.fontColor,
                               ),
                             ),
+                            if (recipeItems.isNotEmpty) ...[
+                              SizedBox(height: 5.h),
+                              Wrap(
+                                spacing: 5.w,
+                                runSpacing: 5.h,
+                                children: recipeItems.map((ri) {
+                                  final riId =
+                                      int.tryParse('${ri['item_id'] ?? 0}') ?? 0;
+                                  final riQty =
+                                      int.tryParse('${ri['qty'] ?? 1}') ?? 1;
+                                  return Container(
+                                    padding: EdgeInsets.symmetric(
+                                      horizontal: 7.w,
+                                      vertical: 3.h,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: Colors.white,
+                                      borderRadius: BorderRadius.circular(8.r),
+                                      border: Border.all(
+                                        color: AppColor.lavenderBadge,
+                                      ),
+                                    ),
+                                    child: Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        Text(
+                                          '${ri['name'] ?? 'Recipe'}',
+                                          style: TextStyle(
+                                            fontSize: 9.sp,
+                                            fontWeight: FontWeight.w700,
+                                            color: AppColor.fontColor,
+                                          ),
+                                        ),
+                                        if (canEdit && riId > 0) ...[
+                                          SizedBox(width: 4.w),
+                                          InkWell(
+                                            onTap: c.submitting || riQty <= 1
+                                                ? null
+                                                : () => c.customizePlannerMeal(
+                                                      subId,
+                                                      deliveryId: delivId,
+                                                      itemId: riId,
+                                                      action: 'set_qty',
+                                                      qty: riQty - 1,
+                                                    ),
+                                            child: Padding(
+                                              padding: EdgeInsets.symmetric(
+                                                horizontal: 3.w,
+                                              ),
+                                              child: Text(
+                                                '-',
+                                                style: TextStyle(
+                                                  fontSize: 10.sp,
+                                                  fontWeight: FontWeight.w800,
+                                                  color: AppColor.primaryColor,
+                                                ),
+                                              ),
+                                            ),
+                                          ),
+                                          Text(
+                                            '×$riQty',
+                                            style: TextStyle(
+                                              fontSize: 9.sp,
+                                              fontWeight: FontWeight.w800,
+                                              color: AppColor.primaryColor,
+                                            ),
+                                          ),
+                                          InkWell(
+                                            onTap: c.submitting
+                                                ? null
+                                                : () => c.customizePlannerMeal(
+                                                      subId,
+                                                      deliveryId: delivId,
+                                                      itemId: riId,
+                                                      action: 'set_qty',
+                                                      qty: riQty + 1,
+                                                    ),
+                                            child: Padding(
+                                              padding: EdgeInsets.symmetric(
+                                                horizontal: 3.w,
+                                              ),
+                                              child: Text(
+                                                '+',
+                                                style: TextStyle(
+                                                  fontSize: 10.sp,
+                                                  fontWeight: FontWeight.w800,
+                                                  color: AppColor.primaryColor,
+                                                ),
+                                              ),
+                                            ),
+                                          ),
+                                          InkWell(
+                                            onTap: c.submitting
+                                                ? null
+                                                : () => c.customizePlannerMeal(
+                                                      subId,
+                                                      deliveryId: delivId,
+                                                      itemId: riId,
+                                                      action: 'remove_recipe',
+                                                    ),
+                                            child: Padding(
+                                              padding: EdgeInsets.only(left: 2.w),
+                                              child: Text(
+                                                '×',
+                                                style: TextStyle(
+                                                  fontSize: 10.sp,
+                                                  fontWeight: FontWeight.w800,
+                                                  color: AppColor.error,
+                                                ),
+                                              ),
+                                            ),
+                                          ),
+                                        ] else if (riQty > 1) ...[
+                                          Text(
+                                            ' ×$riQty',
+                                            style: TextStyle(
+                                              fontSize: 9.sp,
+                                              fontWeight: FontWeight.w800,
+                                              color: AppColor.primaryColor,
+                                            ),
+                                          ),
+                                        ],
+                                      ],
+                                    ),
+                                  );
+                                }).toList(),
+                              ),
+                            ],
                             if (kcal != null) ...[
                               SizedBox(height: 4.h),
                               Text(
@@ -1874,13 +2020,18 @@ class _MealPlanViewState extends State<MealPlanView> {
   }
 
   Widget _buildDraggableMenuStrip(MealPlanController c) {
-    final dishes = c.uniquePlannerDishes.take(16).toList();
+    final dishes = c.recipes.isNotEmpty
+        ? c.recipes
+            .map((r) => {...r, '_sourceType': 'recipe', 'meal_name': r['name']})
+            .take(32)
+            .toList()
+        : c.uniquePlannerDishes.take(16).toList();
     if (dishes.isEmpty) return const SizedBox.shrink();
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          'Hold & drag any dish onto a day below to plan:',
+          'Hold & drag individual recipes onto any day below to mix & match:',
           style: TextStyle(
             fontSize: 10.sp,
             fontWeight: FontWeight.w700,
@@ -1889,15 +2040,18 @@ class _MealPlanViewState extends State<MealPlanView> {
         ),
         SizedBox(height: 6.h),
         SizedBox(
-          height: 68.h,
+          height: 70.h,
           child: ListView.separated(
             scrollDirection: Axis.horizontal,
             itemCount: dishes.length,
             separatorBuilder: (_, __) => SizedBox(width: 8.w),
             itemBuilder: (_, i) {
               final m = dishes[i];
+              final labelName = (m['meal_name'] ?? m['name'] ?? '').toString();
+              final roleOrPref = (m['recipe_role'] ?? m['meal_preference'] ?? '').toString();
+              final priceStr = m['price'] != null ? ' • ₹${m['price']}' : '';
               final chip = Container(
-                width: 170.w,
+                width: 175.w,
                 padding: EdgeInsets.all(8.r),
                 decoration: BoxDecoration(
                   color: Colors.white,
@@ -1909,7 +2063,7 @@ class _MealPlanViewState extends State<MealPlanView> {
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
                     Text(
-                      '⋮⋮ ${m['meal_name'] ?? ''}',
+                      '⋮⋮ $labelName',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
@@ -1920,7 +2074,7 @@ class _MealPlanViewState extends State<MealPlanView> {
                     ),
                     SizedBox(height: 3.h),
                     Text(
-                      '${m['calories_kcal'] ?? 0} kcal • ${m['protein_g'] ?? 0}g P • ${m['meal_preference'] ?? ''}',
+                      '${m['calories_kcal'] ?? 0} kcal • ${m['protein_g'] ?? 0}g P • $roleOrPref$priceStr',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(

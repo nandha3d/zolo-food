@@ -558,4 +558,205 @@ class MealSubscriptionFlowTest extends TestCase
             ->assertJsonPath('data.meal_name', 'Kambu Millet Khichdi, Paneer Tikka & Palak')
             ->assertJsonPath('data.micronutrients.vitamin_c_mg', 36);
     }
+
+    public function test_individual_recipes_mix_and_match_auto_calculates_per_meal_macros_and_micros(): void
+    {
+        $headers = ['x-api-key' => $this->apiKey];
+
+        // 1. Admin creates two standalone walk-in-orderable recipes with full macros + micros
+        $chickenRes = $this->actingAs($this->admin, 'sanctum')->postJson(
+            '/api/admin/meal-subscriptions/recipes',
+            [
+                'name'            => 'Herb Grilled Chicken 150g',
+                'price'           => 199,
+                'meal_preference' => 'Non-Veg',
+                'recipe_role'     => 'protein',
+                'serving_size'    => '150g',
+                'calories_kcal'   => 260,
+                'protein_g'       => 36,
+                'carbs_g'         => 2,
+                'fat_g'           => 10,
+                'fiber_g'         => 0,
+                'micronutrients'  => [
+                    'iron_mg'         => 1.8,
+                    'vitamin_b12_mcg' => 0.7,
+                ],
+                'allergen_info'   => 'High Protein',
+            ],
+            $headers
+        );
+        $chickenRes->assertStatus(201)->assertJsonPath('data.is_recipe', true);
+        $chickenId = (int) $chickenRes->json('data.id');
+
+        $milletRes = $this->actingAs($this->admin, 'sanctum')->postJson(
+            '/api/admin/meal-subscriptions/recipes',
+            [
+                'name'            => 'Foxtail Millet Bowl 150g',
+                'price'           => 79,
+                'meal_preference' => 'Veg',
+                'recipe_role'     => 'base',
+                'serving_size'    => '150g',
+                'calories_kcal'   => 180,
+                'protein_g'       => 6,
+                'carbs_g'         => 34,
+                'fat_g'           => 2,
+                'fiber_g'         => 5,
+                'micronutrients'  => [
+                    'magnesium_mg' => 42,
+                    'calcium_mg'   => 30,
+                ],
+                'allergen_info'   => 'Gluten-Free Millet',
+            ],
+            $headers
+        );
+        $milletRes->assertStatus(201)->assertJsonPath('data.is_recipe', true);
+        $milletId = (int) $milletRes->json('data.id');
+
+        // Verify individual recipes appear in walk-in catalog & subscription config
+        $catalogRes = $this->getJson('/api/frontend/item', $headers);
+        $catalogRes->assertStatus(200);
+        $catalogNames = collect($catalogRes->json('data'))->pluck('name')->all();
+        $this->assertContains('Herb Grilled Chicken 150g', $catalogNames);
+        $this->assertContains('Foxtail Millet Bowl 150g', $catalogNames);
+
+        $cfgRes = $this->getJson('/api/frontend/meal-subscriptions/config', $headers);
+        $cfgRes->assertStatus(200);
+        $cfgRecipeNames = collect($cfgRes->json('data.recipes'))->pluck('name')->all();
+        $this->assertContains('Herb Grilled Chicken 150g', $cfgRecipeNames);
+        $this->assertContains('Foxtail Millet Bowl 150g', $cfgRecipeNames);
+
+        // 2. Admin adds both recipes to Week 1 Day 1 Lunch Non-Veg and increases chicken qty to 2
+        $step1 = $this->actingAs($this->admin, 'sanctum')->postJson(
+            '/api/admin/meal-subscriptions/rotating-menu/plan-slot',
+            [
+                'week_number'     => 1,
+                'day_of_week'     => 1,
+                'meal_slot'       => 'Lunch',
+                'meal_preference' => 'Non-Veg',
+                'action'          => 'add_recipe',
+                'item_id'         => $chickenId,
+            ],
+            $headers
+        );
+        $step1->assertStatus(200)->assertJsonPath('data.calories_kcal', 260);
+
+        $step2 = $this->actingAs($this->admin, 'sanctum')->postJson(
+            '/api/admin/meal-subscriptions/rotating-menu/plan-slot',
+            [
+                'week_number'     => 1,
+                'day_of_week'     => 1,
+                'meal_slot'       => 'Lunch',
+                'meal_preference' => 'Non-Veg',
+                'action'          => 'add_recipe',
+                'item_id'         => $milletId,
+            ],
+            $headers
+        );
+        $step2->assertStatus(200)
+            ->assertJsonPath('data.calories_kcal', 440)
+            ->assertJsonPath('data.protein_g', 42);
+
+        $step3 = $this->actingAs($this->admin, 'sanctum')->postJson(
+            '/api/admin/meal-subscriptions/rotating-menu/plan-slot',
+            [
+                'week_number'     => 1,
+                'day_of_week'     => 1,
+                'meal_slot'       => 'Lunch',
+                'meal_preference' => 'Non-Veg',
+                'action'          => 'set_qty',
+                'item_id'         => $chickenId,
+                'qty'             => 2,
+            ],
+            $headers
+        );
+        $step3->assertStatus(200)
+            ->assertJsonPath('data.calories_kcal', 700)
+            ->assertJsonPath('data.protein_g', 78)
+            ->assertJsonPath('data.carbs_g', 38)
+            ->assertJsonPath('data.fat_g', 22)
+            ->assertJsonPath('data.fiber_g', 5)
+            ->assertJsonPath('data.micronutrients.iron_mg', 3.6)
+            ->assertJsonPath('data.micronutrients.vitamin_b12_mcg', 1.4)
+            ->assertJsonPath('data.micronutrients.magnesium_mg', 42)
+            ->assertJsonPath('data.micronutrients.calcium_mg', 30);
+
+        // 3. Customer onboards, mixes & matches recipes on future slot, and hits cutoff + last-recipe guards
+        Carbon::setTestNow(Carbon::parse('2026-12-14 10:15:00', MealSubscriptionService::TZ));
+        $customer = User::create([
+            'name'     => 'Selva Kumar',
+            'email'    => 'selva@example.com',
+            'username' => 'selva99',
+            'phone'    => '9842207711',
+            'password' => Hash::make('123456'),
+            'status'   => Status::ACTIVE,
+        ]);
+        $customer->assignRole('Customer');
+
+        $onboardRes = $this->actingAs($customer, 'sanctum')->postJson('/api/frontend/meal-subscriptions/onboard', [
+            'name'             => 'Selva Kumar',
+            'email'            => 'selva@example.com',
+            'phone'            => '9842207711',
+            'plan_code'        => 'trial',
+            'meal_preference'  => 'Non-Veg',
+            'meals_per_day'    => 1,
+            'duration_days'    => 4,
+            'meal_slot'        => 'Lunch',
+            'start_date'       => '2026-12-14',
+            'delivery_address' => 'Perundurai Road, Erode',
+            'payment_method'   => 'gateway',
+            'utr_reference'    => 'TEST-MIX-01',
+        ], $headers);
+        $onboardRes->assertStatus(201);
+        $subId = (int) $onboardRes->json('data.id');
+        $deliveries = collect($onboardRes->json('data.daily_deliveries'));
+        $todayDelivery = $deliveries->firstWhere('delivery_date', '2026-12-14');
+        $futureDelivery = $deliveries->firstWhere('delivery_date', '2026-12-15');
+        $this->assertNotEmpty($futureDelivery['recipe_items']);
+
+        // Past cutoff today rejected
+        $this->actingAs($customer, 'sanctum')->postJson(
+            "/api/frontend/meal-subscriptions/{$subId}/planner/customize",
+            [
+                'delivery_id' => $todayDelivery['id'],
+                'action'      => 'add_recipe',
+                'item_id'     => $chickenId,
+            ],
+            $headers
+        )->assertStatus(422);
+
+        // Future slot add_recipe adds on top of existing recipes & sums macros
+        $custAdd = $this->actingAs($customer, 'sanctum')->postJson(
+            "/api/frontend/meal-subscriptions/{$subId}/planner/customize",
+            [
+                'delivery_id' => $futureDelivery['id'],
+                'action'      => 'add_recipe',
+                'item_id'     => $milletId,
+            ],
+            $headers
+        );
+        $custAdd->assertStatus(200);
+        $updatedFuture = collect($custAdd->json('data.daily_deliveries'))->firstWhere('id', $futureDelivery['id']);
+        $this->assertSame(880, (int) $updatedFuture['calories_kcal']);
+
+        // Remove millet works, then removing remaining chicken succeeds -> try removing last recipe if only 1 left
+        $this->actingAs($customer, 'sanctum')->postJson(
+            "/api/frontend/meal-subscriptions/{$subId}/planner/customize",
+            [
+                'delivery_id' => $futureDelivery['id'],
+                'action'      => 'remove_recipe',
+                'item_id'     => $milletId,
+            ],
+            $headers
+        )->assertStatus(200);
+
+        $this->actingAs($customer, 'sanctum')->postJson(
+            "/api/frontend/meal-subscriptions/{$subId}/planner/customize",
+            [
+                'delivery_id' => $futureDelivery['id'],
+                'action'      => 'remove_recipe',
+                'item_id'     => $chickenId,
+            ],
+            $headers
+        )->assertStatus(422);
+    }
 }

@@ -30,9 +30,14 @@ class MealSubscriptionController extends Controller
             'data'   => [
                 'settings'      => $settings,
                 'rotating_menu' => $this->service->rotatingMenu(),
+                'recipes'       => $this->service->listIndividualRecipes(),
                 'menu_items'    => \App\Models\Item::where('status', \App\Enums\Status::ACTIVE)
                     ->orderBy('name')
-                    ->get(['id', 'name', 'item_type', 'price', 'caution', 'description', 'calories_kcal', 'protein_g', 'carbs_g', 'fat_g', 'fiber_g', 'micronutrients']),
+                    ->get([
+                        'id', 'name', 'item_type', 'price', 'caution', 'description',
+                        'calories_kcal', 'protein_g', 'carbs_g', 'fat_g', 'fiber_g', 'micronutrients',
+                        'is_recipe', 'recipe_role', 'serving_size',
+                    ]),
                 'plans'         => $plans,
             ],
         ]);
@@ -92,6 +97,11 @@ class MealSubscriptionController extends Controller
             'delivery_id'         => 'required|integer',
             'rotating_menu_id'    => 'nullable|integer|exists:rotating_menu_schedules,id',
             'item_id'             => 'nullable|integer|exists:items,id',
+            'action'              => 'nullable|in:add_recipe,remove_recipe,set_qty,replace',
+            'qty'                 => 'nullable|integer|min:0|max:20',
+            'recipe_items'        => 'nullable|array',
+            'recipe_items.*.item_id' => 'required_with:recipe_items|integer|exists:items,id',
+            'recipe_items.*.qty'  => 'nullable|integer|min:1|max:20',
             'planned_meal_name'   => 'nullable|string|max:500',
             'meal_preference'     => 'nullable|string|max:40',
             'customization_notes' => 'nullable|string|max:255',

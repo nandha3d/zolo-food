@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Models\Item;
 use App\Models\MealSubscription;
 use App\Models\RotatingMenuSchedule;
 use App\Models\SubscriptionDailyDelivery;
@@ -84,6 +85,11 @@ class MealSubscriptionController extends AdminController implements HasMiddlewar
             'delivery_id'         => 'required|integer',
             'rotating_menu_id'    => 'nullable|integer|exists:rotating_menu_schedules,id',
             'item_id'             => 'nullable|integer|exists:items,id',
+            'action'              => 'nullable|in:add_recipe,remove_recipe,set_qty,replace',
+            'qty'                 => 'nullable|integer|min:0|max:20',
+            'recipe_items'        => 'nullable|array',
+            'recipe_items.*.item_id' => 'required_with:recipe_items|integer|exists:items,id',
+            'recipe_items.*.qty'  => 'nullable|integer|min:1|max:20',
             'planned_meal_name'   => 'nullable|string|max:500',
             'meal_preference'     => 'nullable|string|max:40',
             'customization_notes' => 'nullable|string|max:255',
@@ -281,15 +287,84 @@ class MealSubscriptionController extends AdminController implements HasMiddlewar
         ], 201);
     }
 
+    public function recipes(): JsonResponse
+    {
+        return response()->json([
+            'status' => true,
+            'data'   => $this->service->listIndividualRecipes(),
+        ]);
+    }
+
+    public function storeRecipe(Request $request): JsonResponse
+    {
+        $data = $request->validate([
+            'name'            => 'required|string|max:190',
+            'price'           => 'required|numeric|min:1|max:10000',
+            'meal_preference' => 'required|in:Veg,Non-Veg',
+            'recipe_role'     => 'nullable|in:protein,base,veggie,side,combo',
+            'serving_size'    => 'nullable|string|max:60',
+            'calories_kcal'   => 'required|integer|min:0|max:3000',
+            'protein_g'       => 'required|integer|min:0|max:300',
+            'carbs_g'         => 'required|integer|min:0|max:400',
+            'fat_g'           => 'required|integer|min:0|max:300',
+            'fiber_g'         => 'nullable|integer|min:0|max:150',
+            'micronutrients'  => 'nullable|array',
+            'micronutrients.*'=> 'nullable|numeric|min:0|max:10000',
+            'description'     => 'nullable|string|max:1000',
+            'allergen_info'   => 'nullable|string|max:500',
+        ]);
+
+        $item = $this->service->upsertIndividualRecipe($data);
+
+        return response()->json([
+            'status'  => true,
+            'message' => 'Individual walk-in recipe saved.',
+            'data'    => $item,
+        ], 201);
+    }
+
+    public function updateRecipe(Request $request, Item $item): JsonResponse
+    {
+        $data = $request->validate([
+            'name'            => 'required|string|max:190',
+            'price'           => 'required|numeric|min:1|max:10000',
+            'meal_preference' => 'required|in:Veg,Non-Veg',
+            'recipe_role'     => 'nullable|in:protein,base,veggie,side,combo',
+            'serving_size'    => 'nullable|string|max:60',
+            'calories_kcal'   => 'required|integer|min:0|max:3000',
+            'protein_g'       => 'required|integer|min:0|max:300',
+            'carbs_g'         => 'required|integer|min:0|max:400',
+            'fat_g'           => 'required|integer|min:0|max:300',
+            'fiber_g'         => 'nullable|integer|min:0|max:150',
+            'micronutrients'  => 'nullable|array',
+            'micronutrients.*'=> 'nullable|numeric|min:0|max:10000',
+            'description'     => 'nullable|string|max:1000',
+            'allergen_info'   => 'nullable|string|max:500',
+        ]);
+
+        $updated = $this->service->upsertIndividualRecipe($data, $item);
+
+        return response()->json([
+            'status'  => true,
+            'message' => 'Individual recipe updated.',
+            'data'    => $updated,
+        ]);
+    }
+
     public function planWeekSlot(Request $request): JsonResponse
     {
         $data = $request->validate([
-            'week_number'     => 'required|integer|min:1|max:4',
-            'day_of_week'     => 'required|integer|min:1|max:7',
-            'meal_slot'       => 'required|in:Lunch,Dinner',
-            'meal_preference' => 'required|in:Veg,Non-Veg',
-            'source_menu_id'  => 'nullable|integer|exists:rotating_menu_schedules,id',
-            'item_id'         => 'nullable|integer|exists:items,id',
+            'week_number'            => 'required|integer|min:1|max:4',
+            'day_of_week'            => 'required|integer|min:1|max:7',
+            'meal_slot'              => 'required|in:Lunch,Dinner',
+            'meal_preference'        => 'required|in:Veg,Non-Veg',
+            'action'                 => 'nullable|in:add_recipe,remove_recipe,set_qty,replace',
+            'qty'                    => 'nullable|integer|min:0|max:20',
+            'recipe_items'           => 'nullable|array',
+            'recipe_items.*.item_id' => 'required_with:recipe_items|integer|exists:items,id',
+            'recipe_items.*.qty'     => 'nullable|integer|min:1|max:20',
+            'source_menu_id'         => 'nullable|integer|exists:rotating_menu_schedules,id',
+            'item_id'                => 'nullable|integer|exists:items,id',
         ]);
 
         $row = $this->service->assignWeekMenuSlot($data);

@@ -16,6 +16,7 @@ class RotatingMenuSchedule extends Model
         'meal_preference',
         'item_id',
         'meal_name',
+        'recipe_items',
         'calories_kcal',
         'protein_g',
         'carbs_g',
@@ -38,6 +39,7 @@ class RotatingMenuSchedule extends Model
         'fat_g'          => 'integer',
         'fiber_g'        => 'integer',
         'micronutrients' => 'array',
+        'recipe_items'   => 'array',
         'status'         => 'integer',
     ];
 

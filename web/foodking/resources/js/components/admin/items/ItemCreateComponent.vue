@@ -180,6 +180,22 @@
                     </div>
 
                     <div class="form-col-12 mt-2 p-3 rounded-xl bg-purple-50/70 border border-purple-200">
+                        <div class="flex flex-wrap items-center justify-between gap-2 mb-2 pb-2 border-b border-purple-200">
+                            <label class="flex items-center gap-2 text-xs font-bold text-primary cursor-pointer">
+                                <input type="checkbox" v-model="props.form.is_recipe" />
+                                <span>Available as Individual Recipe in Weekly Meal Planner</span>
+                            </label>
+                            <div class="flex items-center gap-2">
+                                <select v-model="props.form.recipe_role" class="db-field-control bg-white text-xs h-8 w-36">
+                                    <option value="protein">Role: Protein Main</option>
+                                    <option value="base">Role: Grain / Millet Base</option>
+                                    <option value="veggie">Role: Veggie / Greens</option>
+                                    <option value="side">Role: Salad / Side</option>
+                                    <option value="combo">Role: Combo Bowl</option>
+                                </select>
+                                <input v-model="props.form.serving_size" type="text" placeholder="Serving (e.g. 150g)" class="db-field-control bg-white text-xs h-8 w-32" />
+                            </div>
+                        </div>
                         <div class="text-xs font-bold uppercase tracking-wider text-primary mb-2">
                             Macronutrients (Per Serving)
                         </div>
@@ -371,6 +387,9 @@ export default {
                 carbs_g: null,
                 fat_g: null,
                 fiber_g: null,
+                is_recipe: false,
+                recipe_role: "protein",
+                serving_size: "",
                 micronutrients: this.blankMicros(),
                 is_featured: askEnum.YES,
                 item_type: itemTypeEnum.VEG,
@@ -396,6 +415,9 @@ export default {
                 carbs_g: null,
                 fat_g: null,
                 fiber_g: null,
+                is_recipe: false,
+                recipe_role: "protein",
+                serving_size: "",
                 micronutrients: this.blankMicros(),
                 is_featured: askEnum.YES,
                 item_type: itemTypeEnum.VEG,
@@ -425,6 +447,13 @@ export default {
                         fd.append(k, v);
                     }
                 });
+                fd.append('is_recipe', this.props.form.is_recipe ? '1' : '0');
+                if (this.props.form.recipe_role) {
+                    fd.append('recipe_role', this.props.form.recipe_role);
+                }
+                if (this.props.form.serving_size) {
+                    fd.append('serving_size', this.props.form.serving_size);
+                }
                 if (this.props.form.micronutrients) {
                     const cleanMicros = {};
                     Object.entries(this.props.form.micronutrients).forEach(([k, v]) => {

@@ -506,12 +506,17 @@
                                     <!-- Grouped Day Cards -->
                                     <div v-for="dayGroup in groupedWeekDeliveries(sub)" :key="dayGroup.date"
                                         class="rounded-2xl border border-purple-100 bg-slate-50/60 p-3 space-y-2.5">
-                                        <div class="flex items-center justify-between">
+                                        <div class="flex flex-wrap items-center justify-between gap-2">
                                             <div class="text-xs font-extrabold text-[#1A0B2E]">
                                                 {{ formatDayHeader(dayGroup.date) }}
                                             </div>
-                                            <div class="text-[10px] font-bold text-[#5B21B6]">
-                                                {{ dayGroup.items.length }} {{ dayGroup.items.length === 1 ? 'meal' : 'meals' }}
+                                            <div class="flex flex-wrap items-center gap-1.5 text-[10px] font-bold">
+                                                <span class="px-2 py-0.5 rounded-full bg-white border border-purple-200 text-[#5B21B6]">
+                                                    Day Total: {{ dayGroupTotals(dayGroup.items).calories_kcal }} kcal • {{ dayGroupTotals(dayGroup.items).protein_g }}g P • {{ dayGroupTotals(dayGroup.items).carbs_g }}g C • {{ dayGroupTotals(dayGroup.items).fat_g }}g F
+                                                </span>
+                                                <span class="text-[#5B21B6]">
+                                                    {{ dayGroup.items.length }} {{ dayGroup.items.length === 1 ? 'meal' : 'meals' }}
+                                                </span>
                                             </div>
                                         </div>
 
@@ -539,11 +544,32 @@
 
                                                     <div v-if="dragOverDeliveryId === d.id && canDropOnDelivery(d)"
                                                         class="mt-2 py-2 px-3 rounded-xl bg-[#5B21B6] text-white font-bold text-center text-[11px]">
-                                                        Drop "{{ draggedDish?.meal_name || draggedDish?.name }}" here
+                                                        Drop to add "{{ draggedDish?.meal_name || draggedDish?.name }}"
                                                     </div>
 
                                                     <div class="mt-2 font-bold text-[#1A0B2E] leading-snug">
                                                         {{ d.planned_meal_name || "Fit Panther Chef Daily Rotation" }}
+                                                    </div>
+
+                                                    <!-- Mix & Match Recipe Chips -->
+                                                    <div v-if="(d.recipe_items || []).length" class="mt-2 flex flex-wrap gap-1">
+                                                        <span v-for="ri in d.recipe_items" :key="ri.item_id"
+                                                            class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-[#FAF7FF] border border-purple-200 text-[10px] font-bold text-[#1A0B2E]">
+                                                            <span>{{ ri.name }}</span>
+                                                            <template v-if="canDropOnDelivery(d)">
+                                                                <button type="button" @click="adjustPortalRecipeQty(sub, d, ri, -1)" :disabled="busy"
+                                                                    class="px-1 rounded bg-purple-100 text-[#5B21B6] hover:bg-purple-200">-</button>
+                                                                <span class="text-[#5B21B6]">×{{ ri.qty || 1 }}</span>
+                                                                <button type="button" @click="adjustPortalRecipeQty(sub, d, ri, 1)" :disabled="busy"
+                                                                    class="px-1 rounded bg-purple-100 text-[#5B21B6] hover:bg-purple-200">+</button>
+                                                                <button type="button" @click="removePortalRecipe(sub, d, ri)" :disabled="busy"
+                                                                    class="text-rose-600 font-extrabold hover:text-rose-800 ml-0.5" title="Remove recipe">×</button>
+                                                            </template>
+                                                            <span v-else-if="(ri.qty || 1) > 1" class="text-[#5B21B6]">×{{ ri.qty }}</span>
+                                                        </span>
+                                                    </div>
+                                                    <div v-if="canDropOnDelivery(d)" class="mt-1 text-[10px] font-semibold text-[#5B21B6]/80">
+                                                        + Drag individual recipes from right to add &amp; mix-match
                                                     </div>
 
                                                     <!-- Macros -->
@@ -593,15 +619,15 @@
                                     </div>
                                 </div>
 
-                                <!-- RIGHT: DRAGGABLE MENU ITEMS PALETTE -->
+                                <!-- RIGHT: DRAGGABLE INDIVIDUAL RECIPES PALETTE -->
                                 <aside class="lg:col-span-4 lg:sticky lg:top-4 rounded-2xl border border-purple-200 bg-[#FAF7FF] p-3.5 space-y-3 shadow-sm">
                                     <div class="flex items-center justify-between gap-2">
                                         <div>
                                             <div class="text-[10px] font-extrabold uppercase tracking-widest text-[#5B21B6]">
-                                                Drag &amp; Drop Menu
+                                                Drag &amp; Drop Mix-Match
                                             </div>
                                             <h4 class="text-sm font-extrabold text-[#1A0B2E]">
-                                                Menu Items ({{ filteredPaletteDishes.length }})
+                                                Individual Recipes ({{ filteredPortalRecipes.length }})
                                             </h4>
                                         </div>
                                         <button v-if="selectedPaletteDish" type="button" @click="selectedPaletteDish = null"
@@ -611,7 +637,7 @@
                                     </div>
 
                                     <input v-model="paletteSearch" type="text"
-                                        placeholder="Search dish, millet, chicken, paneer..."
+                                        placeholder="Search chicken, paneer, millet, egg..."
                                         class="w-full rounded-xl border border-purple-200 bg-white px-3 py-2 text-xs focus:outline-none focus:border-[#5B21B6]" />
 
                                     <div class="flex flex-wrap gap-1.5 text-[11px] font-bold">
@@ -621,21 +647,21 @@
                                             class="px-2.5 py-1 rounded-lg transition">
                                             {{ pf }}
                                         </button>
-                                        <button v-for="sf in ['All Slots', 'Lunch', 'Dinner']" :key="sf" type="button"
-                                            @click="paletteSlot = sf"
-                                            :class="paletteSlot === sf ? 'bg-[#2A0845] text-[#FACC15]' : 'bg-white text-[#6E7191] border border-purple-200'"
-                                            class="px-2.5 py-1 rounded-lg transition">
-                                            {{ sf }}
+                                        <button v-for="rf in [{k:'all',l:'All Roles'},{k:'protein',l:'Protein'},{k:'base',l:'Base'},{k:'veggie',l:'Veggie'},{k:'side',l:'Side'}]" :key="rf.k" type="button"
+                                            @click="paletteRole = rf.k"
+                                            :class="paletteRole === rf.k ? 'bg-[#2A0845] text-[#FACC15]' : 'bg-white text-[#6E7191] border border-purple-200'"
+                                            class="px-2 py-1 rounded-lg transition text-[10px]">
+                                            {{ rf.l }}
                                         </button>
                                     </div>
 
                                     <div v-if="selectedPaletteDish"
                                         class="p-2.5 rounded-xl bg-[#EDE9FE] border border-[#5B21B6] text-[11px] font-bold text-[#2A0845]">
-                                        Tap “Assign Selected Dish” on any day slot to place: {{ selectedPaletteDish.meal_name }}
+                                        Tap “Assign Selected Dish” on any day slot to add: {{ selectedPaletteDish.meal_name }}
                                     </div>
 
-                                    <div class="max-h-[600px] overflow-y-auto space-y-2 pr-1">
-                                        <div v-for="m in filteredPaletteDishes" :key="m._paletteKey"
+                                    <div class="max-h-[580px] overflow-y-auto space-y-2 pr-1">
+                                        <div v-for="m in filteredPortalRecipes" :key="m._paletteKey"
                                             draggable="true"
                                             @dragstart="startDragDish(m, $event)"
                                             @dragend="endDragDish"
@@ -653,8 +679,9 @@
                                                             <span :class="m.meal_preference === 'Veg' ? 'text-emerald-700 font-bold' : 'text-rose-700 font-bold'">
                                                                 {{ m.meal_preference }}
                                                             </span>
-                                                            • {{ m.meal_slot || 'Any' }}
-                                                            <span v-if="m.dietary_tags"> • {{ m.dietary_tags }}</span>
+                                                            <span v-if="m.recipe_role"> • {{ m.recipe_role }}</span>
+                                                            <span v-if="m.serving_size"> • {{ m.serving_size }}</span>
+                                                            <span v-if="m.price"> • Walk-In ₹{{ m.price }}</span>
                                                         </div>
                                                     </div>
                                                 </div>
@@ -676,6 +703,11 @@
                                             </div>
                                         </div>
                                     </div>
+
+                                    <a href="/#/menu"
+                                        class="block text-center py-2 rounded-xl bg-[#1A0B2E] text-[#FACC15] text-[11px] font-extrabold hover:opacity-90">
+                                        Order Single Recipes (Walk-In) →
+                                    </a>
                                 </aside>
                             </div>
                         </div>
@@ -918,10 +950,12 @@ export default {
                 prefFilter: "All",
             },
             menuItems: [],
+            recipes: [],
             plannerWeekBySub: {},
             paletteSearch: "",
             palettePref: "All",
             paletteSlot: "All Slots",
+            paletteRole: "all",
             draggedDish: null,
             dragOverDeliveryId: null,
             selectedPaletteDish: null,
@@ -1107,6 +1141,39 @@ export default {
                 return true;
             });
         },
+        filteredPortalRecipes() {
+            const list = (this.recipes && this.recipes.length ? this.recipes : (this.menuItems || []))
+                .map((r) => ({
+                    id: r.id,
+                    meal_name: r.name,
+                    meal_preference: Number(r.item_type) === 5 ? "Veg" : "Non-Veg",
+                    recipe_role: r.recipe_role || "combo",
+                    serving_size: r.serving_size || "",
+                    price: r.price || 0,
+                    calories_kcal: r.calories_kcal || 0,
+                    protein_g: r.protein_g || 0,
+                    carbs_g: r.carbs_g || 0,
+                    fat_g: r.fat_g || 0,
+                    fiber_g: r.fiber_g || 0,
+                    micronutrients: r.micronutrients || null,
+                    dietary_tags: r.caution || "",
+                    _paletteKey: `recipe-${r.id}`,
+                    _sourceType: "recipe",
+                }));
+            const q = (this.paletteSearch || "").trim().toLowerCase();
+            return list.filter((m) => {
+                if (this.palettePref !== "All" && m.meal_preference !== this.palettePref) {
+                    return false;
+                }
+                if (this.paletteRole !== "all" && String(m.recipe_role || "").toLowerCase() !== this.paletteRole) {
+                    return false;
+                }
+                if (q && !String(m.meal_name || "").toLowerCase().includes(q) && !String(m.dietary_tags || "").toLowerCase().includes(q)) {
+                    return false;
+                }
+                return true;
+            });
+        },
         todayMenuHighlights() {
             return this.rotatingMenu.slice(0, 4);
         },
@@ -1185,6 +1252,7 @@ export default {
             this.plans = res.data.data.plans || [];
             this.rotatingMenu = res.data.data.rotating_menu || [];
             this.menuItems = res.data.data.menu_items || [];
+            this.recipes = res.data.data.recipes || [];
             const preferred = this.displayPlans.find((p) => p.code === "monthly") || this.displayPlans[0];
             if (preferred) {
                 this.selectedPlanCode = preferred.code;
@@ -1413,18 +1481,63 @@ export default {
             this.draggedDish = null;
             this.dragOverDeliveryId = null;
         },
+        dayGroupTotals(items) {
+            const active = (items || []).filter((d) => d.status !== "skipped");
+            return active.reduce(
+                (acc, d) => ({
+                    calories_kcal: Math.round(acc.calories_kcal + Number(d.calories_kcal || 0)),
+                    protein_g: Math.round((acc.protein_g + Number(d.protein_g || 0)) * 10) / 10,
+                    carbs_g: Math.round((acc.carbs_g + Number(d.carbs_g || 0)) * 10) / 10,
+                    fat_g: Math.round((acc.fat_g + Number(d.fat_g || 0)) * 10) / 10,
+                }),
+                { calories_kcal: 0, protein_g: 0, carbs_g: 0, fat_g: 0 }
+            );
+        },
+        async adjustPortalRecipeQty(sub, delivery, recipeItem, delta) {
+            const nextQty = Math.max(1, Number(recipeItem.qty || 1) + delta);
+            this.busy = true;
+            try {
+                await axios.post(`frontend/meal-subscriptions/${sub.id}/planner/customize`, {
+                    delivery_id: delivery.id,
+                    action: "set_qty",
+                    item_id: recipeItem.item_id,
+                    qty: nextQty,
+                });
+                await this.loadMySubscriptions();
+            } catch (e) {
+                this.flash(e.response?.data?.message || "Failed to update recipe quantity.", true);
+            } finally {
+                this.busy = false;
+            }
+        },
+        async removePortalRecipe(sub, delivery, recipeItem) {
+            this.busy = true;
+            try {
+                await axios.post(`frontend/meal-subscriptions/${sub.id}/planner/customize`, {
+                    delivery_id: delivery.id,
+                    action: "remove_recipe",
+                    item_id: recipeItem.item_id,
+                });
+                await this.loadMySubscriptions();
+            } catch (e) {
+                this.flash(e.response?.data?.message || "Cannot remove last recipe.", true);
+            } finally {
+                this.busy = false;
+            }
+        },
         async applyPaletteDishToDelivery(sub, delivery, dish) {
             if (!this.canDropOnDelivery(delivery) || !dish) return;
             this.busy = true;
             try {
                 const payload = { delivery_id: delivery.id };
-                if (dish._sourceType === "item") {
+                if (dish._sourceType === "recipe" || dish._sourceType === "item") {
                     payload.item_id = dish.id;
+                    payload.action = "add_recipe";
                 } else {
                     payload.rotating_menu_id = dish.id;
                 }
                 await axios.post(`frontend/meal-subscriptions/${sub.id}/planner/customize`, payload);
-                this.flash(`Planned "${dish.meal_name}" for ${delivery.delivery_date} (${delivery.meal_slot}).`);
+                this.flash(`Added "${dish.meal_name}" to ${delivery.delivery_date} (${delivery.meal_slot}).`);
                 await this.loadMySubscriptions();
             } catch (e) {
                 this.flash(e.response?.data?.message || "Cutoff passed for customizing this meal.", true);

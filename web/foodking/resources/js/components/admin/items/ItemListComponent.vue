@@ -284,6 +284,9 @@ export default {
                     carbs_g: null,
                     fat_g: null,
                     fiber_g: null,
+                    is_recipe: false,
+                    recipe_role: "protein",
+                    serving_size: "",
                     micronutrients: {
                         iron_mg: null,
                         calcium_mg: null,
@@ -411,6 +414,9 @@ export default {
                 carbs_g: item.carbs_g ?? null,
                 fat_g: item.fat_g ?? null,
                 fiber_g: item.fiber_g ?? null,
+                is_recipe: !!item.is_recipe,
+                recipe_role: item.recipe_role || "protein",
+                serving_size: item.serving_size || "",
                 micronutrients: {
                     iron_mg: item.micronutrients?.iron_mg ?? null,
                     calcium_mg: item.micronutrients?.calcium_mg ?? null,

@@ -21,6 +21,7 @@ class MealPlanController extends GetxController {
   Map<String, dynamic> settings = {};
   List<Map<String, dynamic>> plans = [];
   List<Map<String, dynamic>> rotatingMenu = [];
+  List<Map<String, dynamic>> recipes = [];
   List<Map<String, dynamic>> mySubscriptions = [];
 
   // 14-Field FitPanther Onboarding Form State
@@ -352,6 +353,11 @@ class MealPlanController extends GetxController {
         );
         rotatingMenu = List<Map<String, dynamic>>.from(
           (data['rotating_menu'] as List? ?? []).map(
+            (e) => Map<String, dynamic>.from(e as Map),
+          ),
+        );
+        recipes = List<Map<String, dynamic>>.from(
+          (data['recipes'] as List? ?? []).map(
             (e) => Map<String, dynamic>.from(e as Map),
           ),
         );
@@ -703,6 +709,9 @@ class MealPlanController extends GetxController {
     int subscriptionId, {
     required int deliveryId,
     int? rotatingMenuId,
+    int? itemId,
+    String? action,
+    int? qty,
     String? notes,
   }) async {
     submitting = true;
@@ -714,7 +723,10 @@ class MealPlanController extends GetxController {
         body: json.encode({
           'delivery_id': deliveryId,
           if (rotatingMenuId != null) 'rotating_menu_id': rotatingMenuId,
-          'customization_notes': notes ?? '',
+          if (itemId != null) 'item_id': itemId,
+          if (action != null) 'action': action,
+          if (qty != null) 'qty': qty,
+          if (notes != null) 'customization_notes': notes,
         }),
       );
       final decoded = json.decode(resp.body) as Map<String, dynamic>;

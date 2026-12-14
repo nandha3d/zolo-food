@@ -3,10 +3,13 @@
 namespace App\Services;
 
 use App\Enums\Ask;
+use App\Enums\ItemType;
 use App\Enums\Status;
 use App\Models\Address;
 use App\Models\Branch;
 use App\Models\CustomerHealthProfile;
+use App\Models\Item;
+use App\Models\ItemCategory;
 use App\Models\MealSkipRequest;
 use App\Models\MealSubscription;
 use App\Models\RotatingMenuSchedule;
@@ -25,6 +28,18 @@ use Spatie\Permission\Models\Role;
 class MealSubscriptionService
 {
     public const TZ = 'Asia/Kolkata';
+
+    public const MICRO_KEYS = [
+        'iron_mg',
+        'calcium_mg',
+        'potassium_mg',
+        'sodium_mg',
+        'magnesium_mg',
+        'zinc_mg',
+        'vitamin_c_mg',
+        'vitamin_d_iu',
+        'vitamin_b12_mcg',
+    ];
 
     public function getSettings(): SubscriptionSetting
     {
@@ -737,6 +752,205 @@ class MealSubscriptionService
         ];
     }
 
+    public function listIndividualRecipes(): \Illuminate\Support\Collection
+    {
+        return Item::where('status', Status::ACTIVE)
+            ->where('is_recipe', true)
+            ->orderByRaw("CASE COALESCE(recipe_role, 'side') WHEN 'protein' THEN 1 WHEN 'base' THEN 2 WHEN 'veggie' THEN 3 WHEN 'side' THEN 4 ELSE 5 END")
+            ->orderBy('name')
+            ->get([
+                'id', 'name', 'slug', 'item_category_id', 'item_type', 'price', 'caution', 'description',
+                'calories_kcal', 'protein_g', 'carbs_g', 'fat_g', 'fiber_g', 'micronutrients',
+                'is_recipe', 'recipe_role', 'serving_size', 'status',
+            ]);
+    }
+
+    public function upsertIndividualRecipe(array $data, ?Item $item = null): Item
+    {
+        $category = ItemCategory::firstOrCreate(
+            ['slug' => 'fitpanther-individual-recipes'],
+            [
+                'name'        => 'Individual Recipes & Mix-Match',
+                'description' => 'Single-serving macro & micro nutrient recipes available for walk-in ordering or weekly meal mixing.',
+                'status'      => Status::ACTIVE,
+                'sort'        => 99,
+            ]
+        );
+
+        $itemType = ($data['meal_preference'] ?? 'Veg') === 'Non-Veg' ? ItemType::NON_VEG : ItemType::VEG;
+        $slugBase = 'recipe-' . Str::slug((string) $data['name']);
+        $micros = is_array($data['micronutrients'] ?? null) ? $data['micronutrients'] : [];
+
+        $attrs = [
+            'name'             => (string) $data['name'],
+            'item_category_id' => $item?->item_category_id ?: $category->id,
+            'item_type'        => $itemType,
+            'price'            => (float) $data['price'],
+            'is_featured'      => Ask::NO,
+            'description'      => $data['description'] ?? ($data['serving_size'] ? "Serving: {$data['serving_size']}" : ''),
+            'caution'          => $data['allergen_info'] ?? '',
+            'calories_kcal'    => (int) $data['calories_kcal'],
+            'protein_g'        => (int) $data['protein_g'],
+            'carbs_g'          => (int) $data['carbs_g'],
+            'fat_g'            => (int) $data['fat_g'],
+            'fiber_g'          => (int) ($data['fiber_g'] ?? 0),
+            'micronutrients'   => $micros,
+            'is_recipe'        => true,
+            'recipe_role'      => $data['recipe_role'] ?? 'protein',
+            'serving_size'     => $data['serving_size'] ?? '1 portion',
+            'status'           => Status::ACTIVE,
+            'order'            => $item?->order ?: 1,
+        ];
+
+        if ($item) {
+            $item->update($attrs);
+            return $item->fresh();
+        }
+
+        $slug = $slugBase;
+        $n = 1;
+        while (Item::withTrashed()->where('slug', $slug)->exists()) {
+            $n++;
+            $slug = $slugBase . '-' . $n;
+        }
+
+        return Item::create(array_merge($attrs, ['slug' => $slug]))->fresh();
+    }
+
+    /**
+     * Compose a meal's name, preference, and summed macro + micro nutrients from individual recipe items.
+     *
+     * @param  array<int, array{item_id:int, qty?:int}>  $entries
+     */
+    public function composeMealFromRecipes(array $entries): array
+    {
+        $qtyMap = [];
+        foreach ($entries as $entry) {
+            $id = (int) ($entry['item_id'] ?? 0);
+            $qty = max(0, (int) ($entry['qty'] ?? 1));
+            if ($id > 0 && $qty > 0) {
+                $qtyMap[$id] = ($qtyMap[$id] ?? 0) + $qty;
+            }
+        }
+
+        if (empty($qtyMap)) {
+            return [
+                'recipe_items'    => [],
+                'meal_name'       => 'Custom Meal Slot',
+                'meal_preference' => 'Veg',
+                'calories_kcal'   => 0,
+                'protein_g'       => 0,
+                'carbs_g'         => 0,
+                'fat_g'           => 0,
+                'fiber_g'         => 0,
+                'micronutrients'  => array_fill_keys(self::MICRO_KEYS, 0),
+            ];
+        }
+
+        $items = Item::whereIn('id', array_keys($qtyMap))->get()->keyBy('id');
+        $composed = [];
+        $names = [];
+        $hasNonVeg = false;
+        $kcal = 0;
+        $protein = 0;
+        $carbs = 0;
+        $fat = 0;
+        $fiber = 0;
+        $micros = array_fill_keys(self::MICRO_KEYS, 0.0);
+
+        foreach ($qtyMap as $id => $qty) {
+            $item = $items->get($id);
+            if (!$item) {
+                continue;
+            }
+            $pref = (int) $item->item_type === ItemType::NON_VEG ? 'Non-Veg' : 'Veg';
+            if ($pref === 'Non-Veg') {
+                $hasNonVeg = true;
+            }
+            $itemMicros = is_array($item->micronutrients) ? $item->micronutrients : [];
+            $iKcal = (int) ($item->calories_kcal ?? 0);
+            $iPro = (int) ($item->protein_g ?? 0);
+            $iCarb = (int) ($item->carbs_g ?? 0);
+            $iFat = (int) ($item->fat_g ?? 0);
+            $iFib = (int) ($item->fiber_g ?? 0);
+
+            $kcal += $iKcal * $qty;
+            $protein += $iPro * $qty;
+            $carbs += $iCarb * $qty;
+            $fat += $iFat * $qty;
+            $fiber += $iFib * $qty;
+
+            foreach (self::MICRO_KEYS as $mk) {
+                $micros[$mk] = round($micros[$mk] + ((float) ($itemMicros[$mk] ?? 0)) * $qty, 1);
+            }
+
+            $composed[] = [
+                'item_id'         => $item->id,
+                'name'            => $item->name,
+                'serving_size'    => $item->serving_size,
+                'qty'             => $qty,
+                'price'           => (float) $item->price,
+                'meal_preference' => $pref,
+                'recipe_role'     => $item->recipe_role,
+                'calories_kcal'   => $iKcal,
+                'protein_g'       => $iPro,
+                'carbs_g'         => $iCarb,
+                'fat_g'           => $iFat,
+                'fiber_g'         => $iFib,
+                'micronutrients'  => $itemMicros,
+            ];
+            $names[] = $qty > 1 ? "{$qty}x {$item->name}" : $item->name;
+        }
+
+        return [
+            'recipe_items'    => $composed,
+            'meal_name'       => Str::limit(implode(' + ', $names), 500, '') ?: 'Custom Meal Slot',
+            'meal_preference' => $hasNonVeg ? 'Non-Veg' : 'Veg',
+            'calories_kcal'   => $kcal,
+            'protein_g'       => $protein,
+            'carbs_g'         => $carbs,
+            'fat_g'           => $fat,
+            'fiber_g'         => $fiber,
+            'micronutrients'  => $micros,
+        ];
+    }
+
+    /**
+     * Mutate an existing list of recipe_items (`add_recipe`, `remove_recipe`, `set_qty`).
+     *
+     * @return array<int, array{item_id:int, qty:int}>
+     */
+    public function mutateRecipeList(array $currentItems, string $action, int $itemId, ?int $qty = null): array
+    {
+        $entries = [];
+        foreach ($currentItems as $row) {
+            $id = (int) ($row['item_id'] ?? 0);
+            $q = max(1, (int) ($row['qty'] ?? 1));
+            if ($id > 0) {
+                $entries[$id] = $q;
+            }
+        }
+
+        if ($action === 'add_recipe') {
+            $entries[$itemId] = ($entries[$itemId] ?? 0) + max(1, (int) ($qty ?? 1));
+        } elseif ($action === 'remove_recipe') {
+            unset($entries[$itemId]);
+        } elseif ($action === 'set_qty') {
+            $target = (int) ($qty ?? 1);
+            if ($target <= 0) {
+                unset($entries[$itemId]);
+            } else {
+                $entries[$itemId] = $target;
+            }
+        }
+
+        $out = [];
+        foreach ($entries as $id => $q) {
+            $out[] = ['item_id' => $id, 'qty' => $q];
+        }
+        return $out;
+    }
+
     public function rotatingMenu(): \Illuminate\Support\Collection
     {
         return RotatingMenuSchedule::orderBy('week_number')
@@ -789,6 +1003,7 @@ class MealSubscriptionService
         return [
             'rotating_menu_id'  => $menu->id,
             'planned_meal_name' => $menu->meal_name,
+            'recipe_items'      => $menu->recipe_items,
             'meal_preference'   => $menu->meal_preference,
             'calories_kcal'     => $menu->calories_kcal,
             'protein_g'         => $menu->protein_g,
@@ -806,15 +1021,26 @@ class MealSubscriptionService
     {
         $missing = $sub->dailyDeliveries()
             ->where(function ($q) {
-                $q->whereNull('planned_meal_name')->orWhereNull('micronutrients');
+                $q->whereNull('planned_meal_name')
+                    ->orWhereNull('micronutrients')
+                    ->orWhereNull('recipe_items');
             })
             ->get();
         foreach ($missing as $d) {
             if ($d->planned_meal_name) {
-                if ($d->rotating_menu_id && !$d->micronutrients) {
+                if ($d->rotating_menu_id) {
                     $rm = RotatingMenuSchedule::find($d->rotating_menu_id);
-                    if ($rm && $rm->micronutrients) {
-                        $d->update(['micronutrients' => $rm->micronutrients]);
+                    if ($rm) {
+                        $patch = [];
+                        if (!$d->micronutrients && $rm->micronutrients) {
+                            $patch['micronutrients'] = $rm->micronutrients;
+                        }
+                        if ($d->recipe_items === null && $rm->recipe_items !== null) {
+                            $patch['recipe_items'] = $rm->recipe_items;
+                        }
+                        if ($patch) {
+                            $d->update($patch);
+                        }
                     }
                 }
                 continue;
@@ -872,11 +1098,54 @@ class MealSubscriptionService
         }
 
         $updates = ['is_customized' => true];
+        $action = $payload['action'] ?? null;
 
-        if (!empty($payload['rotating_menu_id'])) {
+        if (!empty($payload['recipe_items']) && is_array($payload['recipe_items'])) {
+            $composed = $this->composeMealFromRecipes($payload['recipe_items']);
+            if (empty($composed['recipe_items'])) {
+                throw new Exception('A meal must contain at least 1 recipe. Use Skip to skip this meal.', 422);
+            }
+            $updates['recipe_items']      = $composed['recipe_items'];
+            $updates['planned_meal_name'] = $composed['meal_name'];
+            $updates['meal_preference']   = $composed['meal_preference'];
+            $updates['calories_kcal']     = $composed['calories_kcal'];
+            $updates['protein_g']         = $composed['protein_g'];
+            $updates['carbs_g']           = $composed['carbs_g'];
+            $updates['fat_g']             = $composed['fat_g'];
+            $updates['fiber_g']           = $composed['fiber_g'];
+            $updates['micronutrients']    = $composed['micronutrients'];
+        } elseif ($action && !empty($payload['item_id'])) {
+            $baseList = is_array($delivery->recipe_items) ? $delivery->recipe_items : [];
+            if (empty($baseList) && $delivery->rotating_menu_id) {
+                $rm = RotatingMenuSchedule::find($delivery->rotating_menu_id);
+                if ($rm && is_array($rm->recipe_items)) {
+                    $baseList = $rm->recipe_items;
+                }
+            }
+            $nextEntries = $this->mutateRecipeList(
+                $baseList,
+                (string) $action,
+                (int) $payload['item_id'],
+                isset($payload['qty']) ? (int) $payload['qty'] : null
+            );
+            $composed = $this->composeMealFromRecipes($nextEntries);
+            if (empty($composed['recipe_items'])) {
+                throw new Exception('A meal must contain at least 1 recipe. Use Skip to skip this meal.', 422);
+            }
+            $updates['recipe_items']      = $composed['recipe_items'];
+            $updates['planned_meal_name'] = $composed['meal_name'];
+            $updates['meal_preference']   = $composed['meal_preference'];
+            $updates['calories_kcal']     = $composed['calories_kcal'];
+            $updates['protein_g']         = $composed['protein_g'];
+            $updates['carbs_g']           = $composed['carbs_g'];
+            $updates['fat_g']             = $composed['fat_g'];
+            $updates['fiber_g']           = $composed['fiber_g'];
+            $updates['micronutrients']    = $composed['micronutrients'];
+        } elseif (!empty($payload['rotating_menu_id'])) {
             $menu = RotatingMenuSchedule::findOrFail((int) $payload['rotating_menu_id']);
             $updates['rotating_menu_id']  = $menu->id;
             $updates['planned_meal_name'] = $menu->meal_name;
+            $updates['recipe_items']      = $menu->recipe_items;
             $updates['meal_preference']   = $menu->meal_preference;
             $updates['calories_kcal']     = $menu->calories_kcal;
             $updates['protein_g']         = $menu->protein_g;
@@ -885,16 +1154,17 @@ class MealSubscriptionService
             $updates['fiber_g']           = $menu->fiber_g;
             $updates['micronutrients']    = $menu->micronutrients;
         } elseif (!empty($payload['item_id'])) {
-            $item = \App\Models\Item::findOrFail((int) $payload['item_id']);
-            $updates['menu_item_id']      = $item->id;
-            $updates['planned_meal_name'] = $item->name;
-            $updates['meal_preference']   = (int) $item->item_type === 5 ? 'Veg' : 'Non-Veg';
-            $updates['calories_kcal']     = $item->calories_kcal ?? 480;
-            $updates['protein_g']         = $item->protein_g ?? 28;
-            $updates['carbs_g']           = $item->carbs_g ?? 46;
-            $updates['fat_g']             = $item->fat_g ?? 14;
-            $updates['fiber_g']           = $item->fiber_g ?? 7;
-            $updates['micronutrients']    = $item->micronutrients;
+            $composed = $this->composeMealFromRecipes([['item_id' => (int) $payload['item_id'], 'qty' => 1]]);
+            $updates['menu_item_id']      = (int) $payload['item_id'];
+            $updates['recipe_items']      = $composed['recipe_items'];
+            $updates['planned_meal_name'] = $composed['meal_name'];
+            $updates['meal_preference']   = $composed['meal_preference'];
+            $updates['calories_kcal']     = $composed['calories_kcal'];
+            $updates['protein_g']         = $composed['protein_g'];
+            $updates['carbs_g']           = $composed['carbs_g'];
+            $updates['fat_g']             = $composed['fat_g'];
+            $updates['fiber_g']           = $composed['fiber_g'];
+            $updates['micronutrients']    = $composed['micronutrients'];
         } else {
             if (!empty($payload['planned_meal_name'])) {
                 $updates['planned_meal_name'] = Str::limit((string) $payload['planned_meal_name'], 500, '');
@@ -990,6 +1260,7 @@ class MealSubscriptionService
             $d->update([
                 'rotating_menu_id'    => $pick->id,
                 'planned_meal_name'   => $pick->meal_name,
+                'recipe_items'        => $pick->recipe_items,
                 'meal_preference'     => $pick->meal_preference,
                 'calories_kcal'       => $pick->calories_kcal,
                 'protein_g'           => $pick->protein_g,
@@ -1006,7 +1277,7 @@ class MealSubscriptionService
     }
 
     /**
-     * Assign or drop any recipe or menu item onto a weekly rotating menu slot.
+     * Assign, append, remove, or set quantity of individual recipes inside a weekly rotating menu slot.
      */
     public function assignWeekMenuSlot(array $data): RotatingMenuSchedule
     {
@@ -1015,12 +1286,53 @@ class MealSubscriptionService
         $slot = (string) $data['meal_slot'];
         $pref = (string) $data['meal_preference'];
 
+        $existing = RotatingMenuSchedule::where([
+            'week_number'     => $week,
+            'day_of_week'     => $day,
+            'meal_slot'       => $slot,
+            'meal_preference' => $pref,
+        ])->first();
+
+        $action = $data['action'] ?? null;
         $sourceAttrs = [];
-        if (!empty($data['source_menu_id'])) {
+
+        if (array_key_exists('recipe_items', $data) && is_array($data['recipe_items'])) {
+            $composed = $this->composeMealFromRecipes($data['recipe_items']);
+            $sourceAttrs = [
+                'recipe_items'   => $composed['recipe_items'],
+                'meal_name'      => $composed['meal_name'],
+                'calories_kcal'  => $composed['calories_kcal'],
+                'protein_g'      => $composed['protein_g'],
+                'carbs_g'        => $composed['carbs_g'],
+                'fat_g'          => $composed['fat_g'],
+                'fiber_g'        => $composed['fiber_g'],
+                'micronutrients' => $composed['micronutrients'],
+            ];
+        } elseif ($action && !empty($data['item_id'])) {
+            $current = is_array($existing?->recipe_items) ? $existing->recipe_items : [];
+            $nextEntries = $this->mutateRecipeList(
+                $current,
+                (string) $action,
+                (int) $data['item_id'],
+                isset($data['qty']) ? (int) $data['qty'] : null
+            );
+            $composed = $this->composeMealFromRecipes($nextEntries);
+            $sourceAttrs = [
+                'recipe_items'   => $composed['recipe_items'],
+                'meal_name'      => $composed['meal_name'],
+                'calories_kcal'  => $composed['calories_kcal'],
+                'protein_g'      => $composed['protein_g'],
+                'carbs_g'        => $composed['carbs_g'],
+                'fat_g'          => $composed['fat_g'],
+                'fiber_g'        => $composed['fiber_g'],
+                'micronutrients' => $composed['micronutrients'],
+            ];
+        } elseif (!empty($data['source_menu_id'])) {
             $src = RotatingMenuSchedule::findOrFail((int) $data['source_menu_id']);
             $sourceAttrs = [
                 'item_id'          => $src->item_id,
                 'meal_name'        => $src->meal_name,
+                'recipe_items'     => $src->recipe_items,
                 'calories_kcal'    => $src->calories_kcal,
                 'protein_g'        => $src->protein_g,
                 'carbs_g'          => $src->carbs_g,
@@ -1033,18 +1345,17 @@ class MealSubscriptionService
                 'allergen_info'    => $src->allergen_info,
             ];
         } elseif (!empty($data['item_id'])) {
-            $item = \App\Models\Item::findOrFail((int) $data['item_id']);
+            $composed = $this->composeMealFromRecipes([['item_id' => (int) $data['item_id'], 'qty' => 1]]);
             $sourceAttrs = [
-                'item_id'          => $item->id,
-                'meal_name'        => $item->name,
-                'calories_kcal'    => $item->calories_kcal ?? 480,
-                'protein_g'        => $item->protein_g ?? 28,
-                'carbs_g'          => $item->carbs_g ?? 46,
-                'fat_g'            => $item->fat_g ?? 14,
-                'fiber_g'          => $item->fiber_g ?? 7,
-                'micronutrients'   => $item->micronutrients,
-                'ingredients_list' => $item->description,
-                'allergen_info'    => $item->caution,
+                'item_id'        => (int) $data['item_id'],
+                'recipe_items'   => $composed['recipe_items'],
+                'meal_name'      => $composed['meal_name'],
+                'calories_kcal'  => $composed['calories_kcal'],
+                'protein_g'      => $composed['protein_g'],
+                'carbs_g'        => $composed['carbs_g'],
+                'fat_g'          => $composed['fat_g'],
+                'fiber_g'        => $composed['fiber_g'],
+                'micronutrients' => $composed['micronutrients'],
             ];
         }
 
@@ -1055,7 +1366,7 @@ class MealSubscriptionService
                 'meal_slot'       => $slot,
                 'meal_preference' => $pref,
             ],
-            array_merge($sourceAttrs, ['status' => \App\Enums\Status::ACTIVE])
+            array_merge($sourceAttrs, ['status' => Status::ACTIVE])
         );
 
         return $row->fresh();
