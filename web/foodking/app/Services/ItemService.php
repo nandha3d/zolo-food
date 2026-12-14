@@ -119,7 +119,14 @@ class ItemService
         try {
             DB::transaction(function () use ($request) {
                 $payload = $this->prepareItemNutritionPayload($request->validated());
-                $this->item = Item::create($payload + ['slug' => Str::slug($request->name)]);
+                $slugBase = Str::slug($request->name) ?: 'item';
+                $slug = $slugBase;
+                $n = 1;
+                while (Item::withTrashed()->where('slug', $slug)->exists()) {
+                    $n++;
+                    $slug = $slugBase . '-' . $n;
+                }
+                $this->item = Item::create($payload + ['slug' => $slug]);
                 if ($request->image) {
                     $this->item->addMedia($request->image)->toMediaCollection('item');
                 }
@@ -176,7 +183,11 @@ class ItemService
                     }
                 }
             });
-            return Item::find($item->id);
+            $fresh = Item::find($item->id);
+            if ($fresh && $fresh->is_recipe) {
+                app(MealSubscriptionService::class)->recalculateSlotsForRecipe($fresh->id);
+            }
+            return $fresh;
         } catch (Exception $exception) {
             Log::info($exception->getMessage());
             DB::rollBack();
@@ -312,6 +323,9 @@ class ItemService
 
     private function prepareItemNutritionPayload(array $data): array
     {
+        if (array_key_exists('is_recipe', $data)) {
+            $data['is_recipe'] = filter_var($data['is_recipe'], FILTER_VALIDATE_BOOLEAN);
+        }
         if (array_key_exists('micronutrients', $data)) {
             $raw = $data['micronutrients'];
             if (is_string($raw)) {

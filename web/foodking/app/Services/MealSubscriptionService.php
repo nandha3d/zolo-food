@@ -754,14 +754,15 @@ class MealSubscriptionService
 
     public function listIndividualRecipes(): \Illuminate\Support\Collection
     {
-        return Item::where('status', Status::ACTIVE)
+        return Item::with('media')
+            ->where('status', Status::ACTIVE)
             ->where('is_recipe', true)
             ->orderByRaw("CASE COALESCE(recipe_role, 'side') WHEN 'protein' THEN 1 WHEN 'base' THEN 2 WHEN 'veggie' THEN 3 WHEN 'side' THEN 4 ELSE 5 END")
             ->orderBy('name')
             ->get([
-                'id', 'name', 'slug', 'item_category_id', 'item_type', 'price', 'caution', 'description',
-                'calories_kcal', 'protein_g', 'carbs_g', 'fat_g', 'fiber_g', 'micronutrients',
-                'is_recipe', 'recipe_role', 'serving_size', 'status',
+                'id', 'name', 'slug', 'item_category_id', 'tax_id', 'item_type', 'price', 'is_featured',
+                'caution', 'description', 'order', 'calories_kcal', 'protein_g', 'carbs_g', 'fat_g', 'fiber_g',
+                'micronutrients', 'is_recipe', 'recipe_role', 'serving_size', 'status',
             ]);
     }
 
@@ -815,6 +816,92 @@ class MealSubscriptionService
         }
 
         return Item::create(array_merge($attrs, ['slug' => $slug]))->fresh();
+    }
+
+    public function defaultTargetNutrition(string $slot = 'Lunch', string $pref = 'Non-Veg'): array
+    {
+        $isDinner = strcasecmp($slot, 'Dinner') === 0;
+        $isVeg = strcasecmp($pref, 'Veg') === 0;
+
+        if ($isDinner) {
+            return $isVeg ? [
+                'calories_kcal' => 460,
+                'protein_g'     => 25,
+                'carbs_g'       => 55,
+                'fat_g'         => 14,
+                'fiber_g'       => 11,
+                'iron_mg'       => 6.0,
+                'calcium_mg'    => 220,
+                'vitamin_c_mg'  => 30,
+                'magnesium_mg'  => 110,
+            ] : [
+                'calories_kcal' => 500,
+                'protein_g'     => 36,
+                'carbs_g'       => 50,
+                'fat_g'         => 15,
+                'fiber_g'       => 10,
+                'iron_mg'       => 5.5,
+                'calcium_mg'    => 200,
+                'vitamin_c_mg'  => 28,
+                'magnesium_mg'  => 105,
+            ];
+        }
+
+        return $isVeg ? [
+            'calories_kcal' => 550,
+            'protein_g'     => 30,
+            'carbs_g'       => 65,
+            'fat_g'         => 16,
+            'fiber_g'       => 12,
+            'iron_mg'       => 6.5,
+            'calcium_mg'    => 240,
+            'vitamin_c_mg'  => 35,
+            'magnesium_mg'  => 125,
+        ] : [
+            'calories_kcal' => 600,
+            'protein_g'     => 42,
+            'carbs_g'       => 60,
+            'fat_g'         => 18,
+            'fiber_g'       => 10,
+            'iron_mg'       => 6.0,
+            'calcium_mg'    => 210,
+            'vitamin_c_mg'  => 30,
+            'magnesium_mg'  => 115,
+        ];
+    }
+
+    public function sanitizeTargetNutrition(array $raw): array
+    {
+        $keys = ['calories_kcal', 'protein_g', 'carbs_g', 'fat_g', 'fiber_g', 'iron_mg', 'calcium_mg', 'vitamin_c_mg', 'magnesium_mg'];
+        $clean = [];
+        foreach ($keys as $k) {
+            if (array_key_exists($k, $raw) && $raw[$k] !== null && $raw[$k] !== '') {
+                $clean[$k] = max(0, round((float) $raw[$k], 1));
+            }
+        }
+        return $clean;
+    }
+
+    public function recalculateSlotsForRecipe(int $itemId): void
+    {
+        RotatingMenuSchedule::whereNotNull('recipe_items')->get()->each(function (RotatingMenuSchedule $rm) use ($itemId) {
+            $list = is_array($rm->recipe_items) ? $rm->recipe_items : [];
+            $hasItem = collect($list)->contains(fn ($r) => (int) ($r['item_id'] ?? 0) === $itemId);
+            if (!$hasItem) {
+                return;
+            }
+            $composed = $this->composeMealFromRecipes($list);
+            $rm->update([
+                'recipe_items'   => $composed['recipe_items'],
+                'meal_name'      => $composed['meal_name'],
+                'calories_kcal'  => $composed['calories_kcal'],
+                'protein_g'      => $composed['protein_g'],
+                'carbs_g'        => $composed['carbs_g'],
+                'fat_g'          => $composed['fat_g'],
+                'fiber_g'        => $composed['fiber_g'],
+                'micronutrients' => $composed['micronutrients'],
+            ]);
+        });
     }
 
     /**
@@ -997,6 +1084,7 @@ class MealSubscriptionService
                 'carbs_g'           => 52,
                 'fat_g'             => 16,
                 'fiber_g'           => 8,
+                'target_nutrition'  => $this->defaultTargetNutrition($slot, $pref),
             ];
         }
 
@@ -1011,6 +1099,7 @@ class MealSubscriptionService
             'fat_g'             => $menu->fat_g,
             'fiber_g'           => $menu->fiber_g,
             'micronutrients'    => $menu->micronutrients,
+            'target_nutrition'  => $menu->target_nutrition ?: $this->defaultTargetNutrition($slot, $menu->meal_preference ?: $pref),
         ];
     }
 
@@ -1023,25 +1112,31 @@ class MealSubscriptionService
             ->where(function ($q) {
                 $q->whereNull('planned_meal_name')
                     ->orWhereNull('micronutrients')
-                    ->orWhereNull('recipe_items');
+                    ->orWhereNull('recipe_items')
+                    ->orWhereNull('target_nutrition');
             })
             ->get();
         foreach ($missing as $d) {
             if ($d->planned_meal_name) {
+                $patch = [];
                 if ($d->rotating_menu_id) {
                     $rm = RotatingMenuSchedule::find($d->rotating_menu_id);
                     if ($rm) {
-                        $patch = [];
                         if (!$d->micronutrients && $rm->micronutrients) {
                             $patch['micronutrients'] = $rm->micronutrients;
                         }
                         if ($d->recipe_items === null && $rm->recipe_items !== null) {
                             $patch['recipe_items'] = $rm->recipe_items;
                         }
-                        if ($patch) {
-                            $d->update($patch);
+                        if (!$d->target_nutrition) {
+                            $patch['target_nutrition'] = $rm->target_nutrition ?: $this->defaultTargetNutrition((string) $d->meal_slot, (string) ($d->meal_preference ?: 'Non-Veg'));
                         }
                     }
+                } elseif (!$d->target_nutrition) {
+                    $patch['target_nutrition'] = $this->defaultTargetNutrition((string) $d->meal_slot, (string) ($d->meal_preference ?: 'Non-Veg'));
+                }
+                if ($patch) {
+                    $d->update($patch);
                 }
                 continue;
             }
@@ -1296,9 +1391,49 @@ class MealSubscriptionService
         $action = $data['action'] ?? null;
         $sourceAttrs = [];
 
-        if (array_key_exists('recipe_items', $data) && is_array($data['recipe_items'])) {
+        if (!empty($data['target_nutrition']) && is_array($data['target_nutrition'])) {
+            $cleanTarget = $this->sanitizeTargetNutrition($data['target_nutrition']);
+            if (!empty($cleanTarget)) {
+                $sourceAttrs['target_nutrition'] = $cleanTarget;
+                if (!empty($data['apply_to_week'])) {
+                    RotatingMenuSchedule::where('week_number', $week)
+                        ->where('meal_slot', $slot)
+                        ->where('meal_preference', $pref)
+                        ->update(['target_nutrition' => json_encode($cleanTarget)]);
+                }
+            }
+        }
+
+        if ($action === 'set_targets') {
+            $targetNutrition = $sourceAttrs['target_nutrition']
+                ?? $existing?->target_nutrition
+                ?? $this->defaultTargetNutrition($slot, $pref);
+            $row = RotatingMenuSchedule::updateOrCreate(
+                [
+                    'week_number'     => $week,
+                    'day_of_week'     => $day,
+                    'meal_slot'       => $slot,
+                    'meal_preference' => $pref,
+                ],
+                array_merge(
+                    $existing ? [] : [
+                        'meal_name'     => "Custom {$pref} {$slot}",
+                        'calories_kcal' => 0,
+                        'protein_g'     => 0,
+                        'carbs_g'       => 0,
+                        'fat_g'         => 0,
+                        'fiber_g'       => 0,
+                    ],
+                    [
+                        'target_nutrition' => $targetNutrition,
+                        'status'           => Status::ACTIVE,
+                    ]
+                )
+            );
+            return $row->fresh();
+        } elseif (array_key_exists('recipe_items', $data) && is_array($data['recipe_items'])) {
             $composed = $this->composeMealFromRecipes($data['recipe_items']);
-            $sourceAttrs = [
+            $sourceAttrs = array_merge($sourceAttrs, [
                 'recipe_items'   => $composed['recipe_items'],
                 'meal_name'      => $composed['meal_name'],
                 'calories_kcal'  => $composed['calories_kcal'],
@@ -1307,7 +1442,7 @@ class MealSubscriptionService
                 'fat_g'          => $composed['fat_g'],
                 'fiber_g'        => $composed['fiber_g'],
                 'micronutrients' => $composed['micronutrients'],
-            ];
+            ]);
         } elseif ($action && !empty($data['item_id'])) {
             $current = is_array($existing?->recipe_items) ? $existing->recipe_items : [];
             $nextEntries = $this->mutateRecipeList(
@@ -1317,7 +1452,7 @@ class MealSubscriptionService
                 isset($data['qty']) ? (int) $data['qty'] : null
             );
             $composed = $this->composeMealFromRecipes($nextEntries);
-            $sourceAttrs = [
+            $sourceAttrs = array_merge($sourceAttrs, [
                 'recipe_items'   => $composed['recipe_items'],
                 'meal_name'      => $composed['meal_name'],
                 'calories_kcal'  => $composed['calories_kcal'],
@@ -1326,10 +1461,10 @@ class MealSubscriptionService
                 'fat_g'          => $composed['fat_g'],
                 'fiber_g'        => $composed['fiber_g'],
                 'micronutrients' => $composed['micronutrients'],
-            ];
+            ]);
         } elseif (!empty($data['source_menu_id'])) {
             $src = RotatingMenuSchedule::findOrFail((int) $data['source_menu_id']);
-            $sourceAttrs = [
+            $sourceAttrs = array_merge($sourceAttrs, [
                 'item_id'          => $src->item_id,
                 'meal_name'        => $src->meal_name,
                 'recipe_items'     => $src->recipe_items,
@@ -1343,10 +1478,10 @@ class MealSubscriptionService
                 'dietary_tags'     => $src->dietary_tags,
                 'prep_notes'       => $src->prep_notes,
                 'allergen_info'    => $src->allergen_info,
-            ];
+            ]);
         } elseif (!empty($data['item_id'])) {
             $composed = $this->composeMealFromRecipes([['item_id' => (int) $data['item_id'], 'qty' => 1]]);
-            $sourceAttrs = [
+            $sourceAttrs = array_merge($sourceAttrs, [
                 'item_id'        => (int) $data['item_id'],
                 'recipe_items'   => $composed['recipe_items'],
                 'meal_name'      => $composed['meal_name'],
@@ -1356,7 +1491,11 @@ class MealSubscriptionService
                 'fat_g'          => $composed['fat_g'],
                 'fiber_g'        => $composed['fiber_g'],
                 'micronutrients' => $composed['micronutrients'],
-            ];
+            ]);
+        }
+
+        if (empty($sourceAttrs['target_nutrition'])) {
+            $sourceAttrs['target_nutrition'] = $existing?->target_nutrition ?: $this->defaultTargetNutrition($slot, $pref);
         }
 
         $row = RotatingMenuSchedule::updateOrCreate(

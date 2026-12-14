@@ -470,131 +470,174 @@
         </div>
 
         <!-- TAB 4: MIX-AND-MATCH WEEKLY MEAL PLANNER & INDIVIDUAL RECIPES -->
-        <div v-if="activeTab === 'menu'" class="db-card p-5 space-y-5">
+        <div v-if="activeTab === 'menu'" class="db-card p-6 space-y-6">
             <div class="flex flex-wrap items-center justify-between gap-3">
                 <div>
-                    <h3 class="db-card-title">Mix &amp; Match Weekly Meal Planner &amp; Individual Recipes</h3>
-                    <p class="text-xs text-paragraph">
-                        Drag as many individual recipes as you want from the right library onto any day slot for Week {{ selectedWeek }} — per-meal &amp; daily macros/micronutrients calculate automatically. Every recipe is also orderable individually for walk-in customers.
+                    <h3 class="text-lg font-extrabold text-heading">Mix &amp; Match Weekly Meal Planner &amp; Individual Recipes</h3>
+                    <p class="text-sm text-paragraph mt-0.5">
+                        Drag as many individual recipes as you want from the right library onto any day slot for Week {{ selectedWeek }} — target nutrition bars fill dynamically and totals calculate automatically.
                     </p>
                 </div>
                 <div class="flex flex-wrap items-center gap-2">
                     <button v-for="w in [1,2,3,4]" :key="w" @click="selectedWeek = w"
-                        :class="selectedWeek === w ? 'bg-primary text-white' : 'bg-gray-100 text-heading'"
-                        class="px-3 py-1.5 rounded-lg text-xs font-semibold">
+                        :class="selectedWeek === w ? 'bg-primary text-white shadow-sm' : 'bg-gray-100 text-heading'"
+                        class="px-4 py-2 rounded-xl text-sm font-bold transition">
                         Week {{ w }}
                     </button>
-                    <select v-model="menuBoardPref" class="db-field-control w-28 text-xs h-8">
+                    <select v-model="menuBoardPref" class="db-field-control w-32 text-sm h-10 font-semibold">
                         <option value="Non-Veg">Non-Veg</option>
                         <option value="Veg">Veg</option>
                     </select>
                     <button @click="openCreateRecipeModal" :disabled="busy"
-                        class="px-3.5 py-1.5 rounded-lg bg-emerald-600 text-white text-xs font-bold hover:bg-emerald-700">
-                        + Add Individual Recipe (Walk-In &amp; Planner)
+                        class="px-4 py-2 rounded-xl bg-emerald-600 text-white text-sm font-bold hover:bg-emerald-700 shadow-xs">
+                        + Add Item / Recipe (Walk-In &amp; Planner)
                     </button>
                 </div>
             </div>
 
-            <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-                <!-- LEFT: MON-SUN WEEKLY MIX & MATCH DROP BOARD -->
-                <div class="lg:col-span-8 space-y-3">
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+                <!-- LEFT: MON-SUN WEEKLY MIX & MATCH DROP BOARD (STACKED BIG CARDS) -->
+                <div class="lg:col-span-8 space-y-5">
                     <div v-for="day in weekDays" :key="day.num"
-                        class="rounded-2xl border border-purple-100 bg-slate-50/70 p-3.5 space-y-2.5">
-                        <div class="flex flex-wrap items-center justify-between gap-2">
-                            <div class="text-xs font-bold text-heading">
+                        class="rounded-2xl border border-purple-200 bg-slate-50/70 p-5 space-y-4">
+                        <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-purple-100">
+                            <div class="text-base font-extrabold text-heading">
                                 Week {{ selectedWeek }} • {{ day.label }}
                             </div>
-                            <div class="flex items-center gap-2 text-[10px] font-bold">
-                                <span class="px-2 py-0.5 rounded-full bg-white border border-purple-200 text-primary">
+                            <div class="flex flex-wrap items-center gap-2 text-xs font-bold">
+                                <span class="px-3 py-1 rounded-full bg-white border border-purple-200 text-primary">
                                     Daily Total: {{ weekDayTotals(day.num).calories }} kcal • {{ weekDayTotals(day.num).protein }}g P • {{ weekDayTotals(day.num).carbs }}g C • {{ weekDayTotals(day.num).fat }}g F
                                 </span>
-                                <span class="px-2 py-0.5 rounded-full bg-purple-100 text-primary">
+                                <span class="px-3 py-1 rounded-full bg-purple-100 text-primary">
                                     {{ menuBoardPref }}
                                 </span>
                             </div>
                         </div>
-                        <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+
+                        <!-- Stacked Lunch & Dinner for full width readability -->
+                        <div class="grid grid-cols-1 gap-4">
                             <div v-for="slot in ['Lunch', 'Dinner']" :key="slot"
                                 @dragover.prevent="dragOverWeekKey = `${day.num}-${slot}`"
                                 @dragleave="dragOverWeekKey = dragOverWeekKey === `${day.num}-${slot}` ? null : dragOverWeekKey"
                                 @drop.prevent="dropOnWeekSlot(day.num, slot)"
                                 :class="dragOverWeekKey === `${day.num}-${slot}`
                                     ? 'border-2 border-dashed border-primary bg-purple-100/80 shadow-md'
-                                    : 'border border-purple-100 bg-white'"
-                                class="rounded-xl p-3 text-xs flex flex-col justify-between gap-2 transition">
+                                    : 'border border-purple-200 bg-white'"
+                                class="rounded-2xl p-4 flex flex-col justify-between gap-3 transition">
                                 <template v-if="findWeekSlotItem(day.num, slot, menuBoardPref)">
-                                    <div class="space-y-2">
-                                        <div class="flex items-center justify-between gap-2">
-                                            <span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 font-bold text-[10px]">
-                                                {{ slot }} ({{ (findWeekSlotItem(day.num, slot, menuBoardPref).recipe_items || []).length }} recipes)
-                                            </span>
-                                            <span class="text-[10px] font-bold text-emerald-700"
-                                                v-if="mealAlacarteTotal(findWeekSlotItem(day.num, slot, menuBoardPref).recipe_items) > 0">
-                                                Walk-in Val: ₹{{ mealAlacarteTotal(findWeekSlotItem(day.num, slot, menuBoardPref).recipe_items) }}
-                                            </span>
+                                    <div class="space-y-3">
+                                        <div class="flex flex-wrap items-center justify-between gap-2">
+                                            <div class="flex items-center gap-2">
+                                                <span class="px-3 py-1 rounded-full bg-amber-100 text-amber-900 font-extrabold text-xs uppercase">
+                                                    {{ slot }} ({{ (findWeekSlotItem(day.num, slot, menuBoardPref).recipe_items || []).length }} recipes)
+                                                </span>
+                                                <span class="text-xs font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-1 rounded-full"
+                                                    v-if="mealAlacarteTotal(findWeekSlotItem(day.num, slot, menuBoardPref).recipe_items) > 0">
+                                                    Walk-in Value: ₹{{ mealAlacarteTotal(findWeekSlotItem(day.num, slot, menuBoardPref).recipe_items) }}
+                                                </span>
+                                            </div>
+                                            <button type="button"
+                                                @click="openTargetModal(day.num, slot, findWeekSlotItem(day.num, slot, menuBoardPref))"
+                                                class="px-3 py-1.5 rounded-lg bg-purple-50 border border-purple-200 text-primary text-xs font-bold hover:bg-purple-100">
+                                                🎯 Set Meal Targets
+                                            </button>
                                         </div>
 
                                         <div v-if="dragOverWeekKey === `${day.num}-${slot}`"
-                                            class="py-1.5 px-2 rounded bg-primary text-white text-center font-bold text-[11px]">
+                                            class="py-2.5 px-3 rounded-xl bg-primary text-white text-center font-bold text-sm">
                                             + Drop to Add “{{ adminDraggedDish?.name || adminDraggedDish?.meal_name }}”
                                         </div>
 
-                                        <!-- Mix & Match Recipe Chips -->
-                                        <div v-if="(findWeekSlotItem(day.num, slot, menuBoardPref).recipe_items || []).length"
-                                            class="space-y-1">
-                                            <div v-for="ri in findWeekSlotItem(day.num, slot, menuBoardPref).recipe_items" :key="ri.item_id"
-                                                class="flex items-center justify-between gap-1.5 px-2 py-1 rounded-lg bg-purple-50/70 border border-purple-100 text-[11px]">
-                                                <div class="min-w-0">
-                                                    <div class="font-semibold text-heading truncate">
-                                                        {{ ri.name }}
-                                                        <span v-if="ri.serving_size" class="text-[10px] text-paragraph">({{ ri.serving_size }})</span>
+                                        <!-- DYNAMIC TARGET NUTRITION BARS -->
+                                        <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-2.5">
+                                            <div class="flex flex-wrap items-center justify-between gap-2">
+                                                <span class="text-xs font-extrabold uppercase tracking-wider text-heading">
+                                                    Nutritional Target Fill
+                                                </span>
+                                                <span class="text-xs font-bold text-primary">
+                                                    {{ findWeekSlotItem(day.num, slot, menuBoardPref).calories_kcal || 0 }} / {{ slotTargets(findWeekSlotItem(day.num, slot, menuBoardPref), slot, menuBoardPref).calories_kcal }} kcal
+                                                    ({{ targetPct(findWeekSlotItem(day.num, slot, menuBoardPref).calories_kcal, slotTargets(findWeekSlotItem(day.num, slot, menuBoardPref), slot, menuBoardPref).calories_kcal) }}%)
+                                                </span>
+                                            </div>
+                                            <div class="grid grid-cols-1 sm:grid-cols-5 gap-3">
+                                                <div v-for="bar in slotMacroRows(findWeekSlotItem(day.num, slot, menuBoardPref), slot, menuBoardPref)" :key="bar.key">
+                                                    <div class="flex items-center justify-between text-xs mb-1">
+                                                        <span class="font-bold text-heading">{{ bar.label }}</span>
+                                                        <span class="font-bold" :class="targetPct(bar.actual, bar.target) > 110 ? 'text-rose-600' : (targetPct(bar.actual, bar.target) >= 85 ? 'text-emerald-700' : 'text-primary')">
+                                                            {{ bar.actual }}/{{ bar.target }}{{ bar.unit }}
+                                                        </span>
                                                     </div>
-                                                    <div class="text-[9px] text-primary font-semibold">
-                                                        {{ ri.calories_kcal * (ri.qty || 1) }} kcal • {{ ri.protein_g * (ri.qty || 1) }}g P
+                                                    <div class="h-2.5 w-full rounded-full bg-slate-200 overflow-hidden">
+                                                        <div class="h-full rounded-full transition-all duration-300"
+                                                            :class="targetBarColor(bar.actual, bar.target)"
+                                                            :style="{ width: Math.min(100, targetPct(bar.actual, bar.target)) + '%' }"></div>
                                                     </div>
                                                 </div>
-                                                <div class="flex items-center gap-1 shrink-0">
-                                                    <button type="button" @click="adjustSlotRecipeQty(day.num, slot, ri, -1)"
-                                                        class="w-5 h-5 rounded bg-white border border-purple-200 font-bold text-heading hover:bg-gray-100">−</button>
-                                                    <span class="w-4 text-center font-bold">{{ ri.qty || 1 }}</span>
-                                                    <button type="button" @click="adjustSlotRecipeQty(day.num, slot, ri, 1)"
-                                                        class="w-5 h-5 rounded bg-white border border-purple-200 font-bold text-heading hover:bg-gray-100">+</button>
-                                                    <button type="button" @click="removeSlotRecipe(day.num, slot, ri)"
-                                                        class="w-5 h-5 rounded bg-red-50 border border-red-200 font-bold text-red-700 hover:bg-red-100" title="Remove recipe">×</button>
+                                            </div>
+                                            <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-1 border-t border-slate-200/80">
+                                                <div v-for="mbar in slotMicroRows(findWeekSlotItem(day.num, slot, menuBoardPref), slot, menuBoardPref)" :key="mbar.key">
+                                                    <div class="flex items-center justify-between text-[11px] mb-1">
+                                                        <span class="font-semibold text-emerald-900">{{ mbar.label }}</span>
+                                                        <span class="font-bold text-emerald-800">{{ mbar.actual }}/{{ mbar.target }}{{ mbar.unit }}</span>
+                                                    </div>
+                                                    <div class="h-1.5 w-full rounded-full bg-emerald-100 overflow-hidden">
+                                                        <div class="h-full rounded-full bg-emerald-600 transition-all duration-300"
+                                                            :style="{ width: Math.min(100, targetPct(mbar.actual, mbar.target)) + '%' }"></div>
+                                                    </div>
                                                 </div>
                                             </div>
                                         </div>
-                                        <div v-else class="font-bold text-heading leading-snug">
+
+                                        <!-- Mix & Match Recipe Rows -->
+                                        <div v-if="(findWeekSlotItem(day.num, slot, menuBoardPref).recipe_items || []).length"
+                                            class="space-y-2">
+                                            <div v-for="ri in findWeekSlotItem(day.num, slot, menuBoardPref).recipe_items" :key="ri.item_id"
+                                                class="flex items-center justify-between gap-3 px-3.5 py-2.5 rounded-xl bg-purple-50/70 border border-purple-200">
+                                                <div class="min-w-0">
+                                                    <div class="text-sm font-bold text-heading truncate">
+                                                        {{ ri.name }}
+                                                        <span v-if="ri.serving_size" class="text-xs font-medium text-paragraph">({{ ri.serving_size }})</span>
+                                                    </div>
+                                                    <div class="text-xs text-primary font-semibold mt-0.5">
+                                                        {{ ri.calories_kcal * (ri.qty || 1) }} kcal • {{ ri.protein_g * (ri.qty || 1) }}g P • {{ ri.carbs_g * (ri.qty || 1) }}g C • {{ ri.fat_g * (ri.qty || 1) }}g F
+                                                    </div>
+                                                </div>
+                                                <div class="flex items-center gap-1.5 shrink-0">
+                                                    <button type="button" @click="adjustSlotRecipeQty(day.num, slot, ri, -1)"
+                                                        class="w-7 h-7 rounded-lg bg-white border border-purple-200 text-sm font-bold text-heading hover:bg-gray-100">−</button>
+                                                    <span class="w-6 text-center text-sm font-extrabold">{{ ri.qty || 1 }}</span>
+                                                    <button type="button" @click="adjustSlotRecipeQty(day.num, slot, ri, 1)"
+                                                        class="w-7 h-7 rounded-lg bg-white border border-purple-200 text-sm font-bold text-heading hover:bg-gray-100">+</button>
+                                                    <button type="button" @click="removeSlotRecipe(day.num, slot, ri)"
+                                                        class="w-7 h-7 rounded-lg bg-red-50 border border-red-200 text-sm font-bold text-red-700 hover:bg-red-100" title="Remove recipe">×</button>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        <div v-else class="text-sm font-bold text-heading leading-snug">
                                             {{ findWeekSlotItem(day.num, slot, menuBoardPref).meal_name }}
                                         </div>
 
-                                        <!-- Auto-Calculated Per-Meal Totals -->
-                                        <div class="p-2 rounded-lg bg-slate-50 border border-slate-200">
-                                            <div class="text-[10px] font-bold text-primary">
-                                                Meal Total: {{ findWeekSlotItem(day.num, slot, menuBoardPref).calories_kcal }} kcal •
-                                                {{ findWeekSlotItem(day.num, slot, menuBoardPref).protein_g }}g P /
-                                                {{ findWeekSlotItem(day.num, slot, menuBoardPref).carbs_g }}g C /
-                                                {{ findWeekSlotItem(day.num, slot, menuBoardPref).fat_g }}g F /
-                                                {{ findWeekSlotItem(day.num, slot, menuBoardPref).fiber_g || 0 }}g Fib
-                                            </div>
-                                            <div v-if="formatMicroBadges(findWeekSlotItem(day.num, slot, menuBoardPref).micronutrients).length"
-                                                class="mt-1 flex flex-wrap gap-1 text-[9px] text-emerald-800 font-semibold">
-                                                <span v-for="mb in formatMicroBadges(findWeekSlotItem(day.num, slot, menuBoardPref).micronutrients)" :key="mb"
-                                                    class="px-1.5 py-0.5 rounded bg-emerald-50 border border-emerald-200">
-                                                    {{ mb }}
-                                                </span>
-                                            </div>
+                                        <div v-if="formatMicroBadges(findWeekSlotItem(day.num, slot, menuBoardPref).micronutrients).length"
+                                            class="flex flex-wrap gap-1.5 text-xs text-emerald-800 font-semibold">
+                                            <span v-for="mb in formatMicroBadges(findWeekSlotItem(day.num, slot, menuBoardPref).micronutrients)" :key="mb"
+                                                class="px-2.5 py-1 rounded-lg bg-emerald-50 border border-emerald-200">
+                                                {{ mb }}
+                                            </span>
                                         </div>
 
-                                        <div class="text-[10px] text-center py-1 rounded border border-dashed border-purple-200 text-primary font-semibold">
-                                            + Drag recipe from right to add to {{ slot }}
+                                        <div class="text-xs text-center py-2 rounded-xl border border-dashed border-purple-300 text-primary font-bold">
+                                            + Drag any recipe from right library to add to {{ slot }} &amp; fill target bars
                                         </div>
                                     </div>
                                 </template>
                                 <template v-else>
-                                    <div class="py-5 text-center text-paragraph">
-                                        <div class="font-bold text-heading mb-1">{{ slot }} — Empty Slot</div>
-                                        <div class="text-[11px]">Drop any individual recipe from right to start mixing</div>
+                                    <div class="py-6 text-center text-paragraph space-y-2">
+                                        <div class="text-sm font-bold text-heading">{{ slot }} — Empty Slot</div>
+                                        <div class="text-xs">Drop any individual recipe from right to start mixing</div>
+                                        <button type="button" @click="openTargetModal(day.num, slot, null)"
+                                            class="px-3 py-1.5 rounded-lg bg-purple-50 border border-purple-200 text-primary text-xs font-bold">
+                                            🎯 Set Targets
+                                        </button>
                                     </div>
                                 </template>
                             </div>
@@ -602,48 +645,48 @@
                     </div>
                 </div>
 
-                <!-- RIGHT: DRAGGABLE INDIVIDUAL RECIPES LIBRARY (WALK-IN + PLANNER) -->
-                <aside class="lg:col-span-4 lg:sticky lg:top-4 rounded-2xl border border-purple-200 bg-purple-50/40 p-3.5 space-y-3">
+                <!-- RIGHT: DRAGGABLE INDIVIDUAL RECIPES LIBRARY (BIGGER CARDS) -->
+                <aside class="lg:col-span-4 lg:sticky lg:top-4 rounded-2xl border border-purple-200 bg-purple-50/40 p-4 space-y-3.5">
                     <div class="flex items-center justify-between gap-2">
                         <div>
-                            <div class="text-[10px] font-bold uppercase tracking-wider text-primary">Drag &amp; Mix Recipes</div>
-                            <h4 class="text-sm font-bold text-heading">Individual Recipes ({{ filteredAdminRecipes.length }})</h4>
+                            <div class="text-xs font-bold uppercase tracking-wider text-primary">Drag &amp; Mix Recipes</div>
+                            <h4 class="text-base font-extrabold text-heading">Individual Recipes ({{ filteredAdminRecipes.length }})</h4>
                         </div>
-                        <button @click="openCreateRecipeModal" class="px-2.5 py-1 rounded-lg bg-primary text-white text-[11px] font-bold">
-                            + Add Recipe
+                        <button @click="openCreateRecipeModal" class="px-3 py-1.5 rounded-xl bg-primary text-white text-xs font-bold">
+                            + Add Item / Recipe
                         </button>
                     </div>
                     <input v-model="adminPaletteSearch" type="text" placeholder="Search chicken, paneer, millet, cucumber..."
-                        class="db-field-control bg-white text-xs h-8" />
-                    <div class="flex flex-wrap gap-1 text-[10px] font-semibold">
+                        class="db-field-control bg-white text-sm h-10" />
+                    <div class="flex flex-wrap gap-1.5 text-xs font-bold">
                         <button v-for="rf in ['all', 'protein', 'base', 'veggie', 'side']" :key="rf" @click="adminRecipeRole = rf"
                             :class="adminRecipeRole === rf ? 'bg-primary text-white' : 'bg-white text-heading border'"
-                            class="px-2 py-1 rounded uppercase">
+                            class="px-3 py-1.5 rounded-lg uppercase">
                             {{ rf }}
                         </button>
                     </div>
-                    <div class="flex flex-wrap gap-1.5 text-[11px] font-semibold">
+                    <div class="flex flex-wrap gap-1.5 text-xs font-bold">
                         <button v-for="pf in ['All', 'Non-Veg', 'Veg']" :key="pf" @click="adminPalettePref = pf"
                             :class="adminPalettePref === pf ? 'bg-primary text-white' : 'bg-white text-heading border'"
-                            class="px-2.5 py-1 rounded-lg">
+                            class="px-3 py-1.5 rounded-lg">
                             {{ pf }}
                         </button>
                     </div>
-                    <div class="max-h-[620px] overflow-y-auto space-y-2 pr-1">
+                    <div class="max-h-[820px] overflow-y-auto space-y-2.5 pr-1">
                         <div v-for="r in filteredAdminRecipes" :key="r.id"
                             draggable="true"
                             @dragstart="startAdminDrag(r, $event)"
                             @dragend="endAdminDrag"
-                            class="p-2.5 rounded-xl border border-purple-100 bg-white hover:border-primary text-xs cursor-grab active:cursor-grabbing shadow-2xs select-none">
+                            class="p-3.5 rounded-xl border border-purple-200 bg-white hover:border-primary cursor-grab active:cursor-grabbing shadow-2xs select-none">
                             <div class="flex items-start justify-between gap-2">
                                 <div class="flex items-start gap-2 min-w-0">
-                                    <span class="text-primary font-bold">⋮⋮</span>
+                                    <span class="text-primary font-bold text-base leading-none mt-0.5">⋮⋮</span>
                                     <div class="min-w-0">
-                                        <div class="font-bold text-heading leading-snug">
+                                        <div class="text-sm font-bold text-heading leading-snug">
                                             {{ r.name }}
-                                            <span v-if="r.serving_size" class="text-[10px] font-normal text-paragraph">({{ r.serving_size }})</span>
+                                            <span v-if="r.serving_size" class="text-xs font-normal text-paragraph">({{ r.serving_size }})</span>
                                         </div>
-                                        <div class="text-[10px] text-paragraph flex flex-wrap gap-1 mt-0.5">
+                                        <div class="text-xs text-paragraph flex flex-wrap gap-1.5 mt-1">
                                             <span :class="Number(r.item_type) === 5 ? 'text-emerald-700 font-bold' : 'text-rose-700 font-bold'">
                                                 {{ Number(r.item_type) === 5 ? 'Veg' : 'Non-Veg' }}
                                             </span>
@@ -653,16 +696,16 @@
                                     </div>
                                 </div>
                                 <button type="button" @click.stop="openEditRecipeModal(r)"
-                                    class="shrink-0 px-2 py-0.5 rounded bg-purple-50 text-primary border border-purple-200 font-bold text-[10px]">
+                                    class="shrink-0 px-3 py-1 rounded-lg bg-purple-50 text-primary border border-purple-200 font-bold text-xs hover:bg-purple-100">
                                     Edit
                                 </button>
                             </div>
-                            <div class="mt-1 text-[10px] font-semibold text-primary">
+                            <div class="mt-2 text-xs font-semibold text-primary">
                                 {{ r.calories_kcal || 0 }} kcal • {{ r.protein_g || 0 }}g P • {{ r.carbs_g || 0 }}g C • {{ r.fat_g || 0 }}g F • {{ r.fiber_g || 0 }}g Fib
                             </div>
-                            <div v-if="formatMicroBadges(r.micronutrients).length" class="mt-1 flex flex-wrap gap-1 text-[9px] text-emerald-800 font-semibold">
+                            <div v-if="formatMicroBadges(r.micronutrients).length" class="mt-1.5 flex flex-wrap gap-1 text-[11px] text-emerald-800 font-semibold">
                                 <span v-for="mb in formatMicroBadges(r.micronutrients)" :key="mb"
-                                    class="px-1.5 py-0.5 rounded bg-emerald-50 border border-emerald-200">
+                                    class="px-2 py-0.5 rounded bg-emerald-50 border border-emerald-200">
                                     {{ mb }}
                                 </span>
                             </div>
@@ -1099,141 +1142,97 @@
             </div>
         </div>
 
-        <!-- ADD / EDIT INDIVIDUAL WALK-IN & PLANNER RECIPE MODAL -->
-        <div v-if="recipeModal.open" class="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4 overflow-y-auto">
+        <!-- SET MEAL NUTRITIONAL TARGETS MODAL -->
+        <div v-if="targetModal.open" class="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4 overflow-y-auto">
             <div class="bg-white rounded-2xl max-w-2xl w-full p-6 shadow-xl my-6">
                 <div class="flex items-start justify-between gap-2 mb-3">
                     <div>
                         <h3 class="text-lg font-bold text-heading">
-                            {{ recipeModal.id ? "Edit Individual Recipe" : "Add Individual Recipe (Walk-In & Weekly Planner)" }}
+                            Set Target Nutrition — Week {{ targetModal.week }} Day {{ targetModal.day }} • {{ targetModal.slot }} ({{ targetModal.pref }})
                         </h3>
                         <p class="text-xs text-paragraph">
-                            Saved as a standalone menu item so walk-in/online customers can order it individually AND you can mix-match it inside weekly meal plans.
+                            Dynamic progress bars inside the meal planner compare summed recipe nutrients against these targets.
                         </p>
                     </div>
-                    <button type="button" @click="recipeModal.open = false" class="px-2.5 py-1 rounded-lg bg-gray-100 font-bold">✕</button>
+                    <button type="button" @click="targetModal.open = false" class="px-2.5 py-1 rounded-lg bg-gray-100 font-bold">✕</button>
                 </div>
-                <form @submit.prevent="saveIndividualRecipe" class="grid grid-cols-2 md:grid-cols-4 gap-3 text-xs">
-                    <div class="col-span-2">
-                        <label class="db-field-title">Recipe Name *</label>
-                        <input v-model="recipeModal.form.name" required type="text" placeholder="e.g. Grilled Tandoori Chicken" class="db-field-control" />
-                    </div>
-                    <div>
-                        <label class="db-field-title">Walk-In Price (₹) *</label>
-                        <input v-model.number="recipeModal.form.price" required type="number" step="1" min="1" class="db-field-control" />
-                    </div>
-                    <div>
-                        <label class="db-field-title">Serving Size</label>
-                        <input v-model="recipeModal.form.serving_size" type="text" placeholder="e.g. 150g / 2 pcs" class="db-field-control" />
-                    </div>
-                    <div>
-                        <label class="db-field-title">Preference</label>
-                        <select v-model="recipeModal.form.meal_preference" class="db-field-control">
-                            <option value="Non-Veg">Non-Veg</option>
-                            <option value="Veg">Veg</option>
-                        </select>
-                    </div>
-                    <div>
-                        <label class="db-field-title">Category / Role</label>
-                        <select v-model="recipeModal.form.recipe_role" class="db-field-control">
-                            <option value="protein">Protein Main</option>
-                            <option value="base">Grain / Millet Base</option>
-                            <option value="veggie">Veggie / Greens</option>
-                            <option value="side">Salad / Side</option>
-                        </select>
-                    </div>
-                    <div class="col-span-2">
-                        <label class="db-field-title">Allergens / Diet Notes</label>
-                        <input v-model="recipeModal.form.allergen_info" type="text" placeholder="Gluten-Free, Dairy-Free..." class="db-field-control" />
-                    </div>
-
-                    <!-- MACRONUTRIENTS -->
-                    <div class="col-span-2 md:col-span-4 p-3 rounded-xl bg-purple-50/70 border border-purple-200 space-y-2">
-                        <div class="text-[11px] font-bold uppercase tracking-wider text-primary">Macronutrients (Per Serving)</div>
-                        <div class="grid grid-cols-2 md:grid-cols-5 gap-2">
+                <form @submit.prevent="saveSlotTargets" class="space-y-4 text-xs">
+                    <div class="p-3.5 rounded-xl bg-purple-50/70 border border-purple-200 space-y-2">
+                        <div class="text-xs font-bold uppercase tracking-wider text-primary">Macronutrient Targets</div>
+                        <div class="grid grid-cols-2 md:grid-cols-5 gap-2.5">
                             <div>
-                                <label class="db-field-title">Calories (kcal) *</label>
-                                <input v-model.number="recipeModal.form.calories_kcal" required type="number" class="db-field-control bg-white" />
+                                <label class="db-field-title">Calories (kcal)</label>
+                                <input v-model.number="targetModal.form.calories_kcal" required type="number" min="0" class="db-field-control bg-white" />
                             </div>
                             <div>
-                                <label class="db-field-title">Protein (g) *</label>
-                                <input v-model.number="recipeModal.form.protein_g" required type="number" class="db-field-control bg-white" />
+                                <label class="db-field-title">Protein (g)</label>
+                                <input v-model.number="targetModal.form.protein_g" required type="number" min="0" class="db-field-control bg-white" />
                             </div>
                             <div>
-                                <label class="db-field-title">Carbs (g) *</label>
-                                <input v-model.number="recipeModal.form.carbs_g" required type="number" class="db-field-control bg-white" />
+                                <label class="db-field-title">Carbs (g)</label>
+                                <input v-model.number="targetModal.form.carbs_g" required type="number" min="0" class="db-field-control bg-white" />
                             </div>
                             <div>
-                                <label class="db-field-title">Fats (g) *</label>
-                                <input v-model.number="recipeModal.form.fat_g" required type="number" class="db-field-control bg-white" />
+                                <label class="db-field-title">Fats (g)</label>
+                                <input v-model.number="targetModal.form.fat_g" required type="number" min="0" class="db-field-control bg-white" />
                             </div>
                             <div>
                                 <label class="db-field-title">Fiber (g)</label>
-                                <input v-model.number="recipeModal.form.fiber_g" type="number" class="db-field-control bg-white" />
+                                <input v-model.number="targetModal.form.fiber_g" type="number" min="0" class="db-field-control bg-white" />
                             </div>
                         </div>
                     </div>
 
-                    <!-- MICRONUTRIENTS -->
-                    <div class="col-span-2 md:col-span-4 p-3 rounded-xl bg-emerald-50/60 border border-emerald-200 space-y-2" v-if="recipeModal.form.micronutrients">
-                        <div class="text-[11px] font-bold uppercase tracking-wider text-emerald-800">Micronutrients (Vitamins &amp; Minerals)</div>
-                        <div class="grid grid-cols-3 md:grid-cols-5 gap-2">
+                    <div class="p-3.5 rounded-xl bg-emerald-50/60 border border-emerald-200 space-y-2">
+                        <div class="text-xs font-bold uppercase tracking-wider text-emerald-800">Micronutrient Targets</div>
+                        <div class="grid grid-cols-2 md:grid-cols-4 gap-2.5">
                             <div>
                                 <label class="db-field-title">Iron (mg)</label>
-                                <input v-model.number="recipeModal.form.micronutrients.iron_mg" type="number" step="0.1" min="0" class="db-field-control bg-white" />
+                                <input v-model.number="targetModal.form.iron_mg" type="number" step="0.1" min="0" class="db-field-control bg-white" />
                             </div>
                             <div>
                                 <label class="db-field-title">Calcium (mg)</label>
-                                <input v-model.number="recipeModal.form.micronutrients.calcium_mg" type="number" step="1" min="0" class="db-field-control bg-white" />
-                            </div>
-                            <div>
-                                <label class="db-field-title">Potassium (mg)</label>
-                                <input v-model.number="recipeModal.form.micronutrients.potassium_mg" type="number" step="1" min="0" class="db-field-control bg-white" />
-                            </div>
-                            <div>
-                                <label class="db-field-title">Sodium (mg)</label>
-                                <input v-model.number="recipeModal.form.micronutrients.sodium_mg" type="number" step="1" min="0" class="db-field-control bg-white" />
-                            </div>
-                            <div>
-                                <label class="db-field-title">Magnesium (mg)</label>
-                                <input v-model.number="recipeModal.form.micronutrients.magnesium_mg" type="number" step="1" min="0" class="db-field-control bg-white" />
-                            </div>
-                            <div>
-                                <label class="db-field-title">Zinc (mg)</label>
-                                <input v-model.number="recipeModal.form.micronutrients.zinc_mg" type="number" step="0.1" min="0" class="db-field-control bg-white" />
+                                <input v-model.number="targetModal.form.calcium_mg" type="number" step="1" min="0" class="db-field-control bg-white" />
                             </div>
                             <div>
                                 <label class="db-field-title">Vitamin C (mg)</label>
-                                <input v-model.number="recipeModal.form.micronutrients.vitamin_c_mg" type="number" step="1" min="0" class="db-field-control bg-white" />
+                                <input v-model.number="targetModal.form.vitamin_c_mg" type="number" step="1" min="0" class="db-field-control bg-white" />
                             </div>
                             <div>
-                                <label class="db-field-title">Vitamin D (IU)</label>
-                                <input v-model.number="recipeModal.form.micronutrients.vitamin_d_iu" type="number" step="1" min="0" class="db-field-control bg-white" />
-                            </div>
-                            <div>
-                                <label class="db-field-title">Vit B12 (mcg)</label>
-                                <input v-model.number="recipeModal.form.micronutrients.vitamin_b12_mcg" type="number" step="0.1" min="0" class="db-field-control bg-white" />
+                                <label class="db-field-title">Magnesium (mg)</label>
+                                <input v-model.number="targetModal.form.magnesium_mg" type="number" step="1" min="0" class="db-field-control bg-white" />
                             </div>
                         </div>
                     </div>
 
-                    <div class="col-span-2 md:col-span-4 flex justify-end gap-2 mt-2">
-                        <button type="button" @click="recipeModal.open = false" class="px-4 py-2 rounded-lg bg-gray-100 text-heading">Cancel</button>
-                        <button type="submit" :disabled="busy" class="px-5 py-2 rounded-lg bg-emerald-600 text-white font-bold">
-                            Save Individual Recipe
+                    <label class="flex items-center gap-2 font-semibold text-sm text-heading cursor-pointer">
+                        <input type="checkbox" v-model="targetModal.applyToWeek" />
+                        <span>Apply these targets to all {{ targetModal.slot }} ({{ targetModal.pref }}) slots in Week {{ targetModal.week }}</span>
+                    </label>
+
+                    <div class="flex justify-end gap-2">
+                        <button type="button" @click="targetModal.open = false" class="px-4 py-2 rounded-lg bg-gray-100 text-heading">Cancel</button>
+                        <button type="submit" :disabled="busy" class="px-5 py-2 rounded-lg bg-primary text-white font-bold">
+                            Save Nutritional Targets
                         </button>
                     </div>
                 </form>
             </div>
         </div>
+
+        <!-- UNIFIED ITEM & INDIVIDUAL RECIPE DRAWER (SAME ITEMS TABLE & FORM) -->
+        <ItemCreateComponent :props="itemDrawerProps" :hideTrigger="true" @saved="onUnifiedItemSaved" />
     </div>
 </template>
 
 <script>
 import axios from "axios";
+import ItemCreateComponent from "../items/ItemCreateComponent";
+import appService from "../../../services/appService";
 
 export default {
     name: "MealSubscriptionDashboardComponent",
+    components: { ItemCreateComponent },
     data() {
         return {
             activeTab: "subscribers",
@@ -1276,10 +1275,53 @@ export default {
             adminDraggedDish: null,
             dragOverWeekKey: null,
             dragOverSubscriberDeliveryId: null,
-            recipeModal: {
+            targetModal: {
                 open: false,
-                id: null,
+                week: 1,
+                day: 1,
+                slot: "Lunch",
+                pref: "Non-Veg",
+                applyToWeek: false,
                 form: {},
+            },
+            itemDrawerProps: {
+                form: {
+                    name: "",
+                    price: "",
+                    description: "",
+                    caution: "",
+                    calories_kcal: null,
+                    protein_g: null,
+                    carbs_g: null,
+                    fat_g: null,
+                    fiber_g: null,
+                    is_recipe: true,
+                    recipe_role: "protein",
+                    serving_size: "150g",
+                    micronutrients: {
+                        iron_mg: null,
+                        calcium_mg: null,
+                        potassium_mg: null,
+                        sodium_mg: null,
+                        magnesium_mg: null,
+                        zinc_mg: null,
+                        vitamin_c_mg: null,
+                        vitamin_d_iu: null,
+                        vitamin_b12_mcg: null,
+                    },
+                    is_featured: 10,
+                    item_type: 10,
+                    item_category_id: null,
+                    tax_id: null,
+                    status: 5,
+                },
+                search: {
+                    paginate: 1,
+                    page: 1,
+                    per_page: 10,
+                    order_column: "id",
+                    order_type: "desc",
+                },
             },
             overrideModal: {
                 open: false,
@@ -1561,72 +1603,179 @@ export default {
                 fat: Number(lunch?.fat_g || 0) + Number(dinner?.fat_g || 0),
             };
         },
-        openCreateRecipeModal() {
-            this.recipeModal = {
+        defaultTargets(slot = "Lunch", pref = "Non-Veg") {
+            const isDinner = String(slot).toLowerCase() === "dinner";
+            const isVeg = String(pref).toLowerCase() === "veg";
+            if (isDinner) {
+                return isVeg
+                    ? { calories_kcal: 460, protein_g: 25, carbs_g: 55, fat_g: 14, fiber_g: 11, iron_mg: 6.0, calcium_mg: 220, vitamin_c_mg: 30, magnesium_mg: 110 }
+                    : { calories_kcal: 500, protein_g: 36, carbs_g: 50, fat_g: 15, fiber_g: 10, iron_mg: 5.5, calcium_mg: 200, vitamin_c_mg: 28, magnesium_mg: 105 };
+            }
+            return isVeg
+                ? { calories_kcal: 550, protein_g: 30, carbs_g: 65, fat_g: 16, fiber_g: 12, iron_mg: 6.5, calcium_mg: 240, vitamin_c_mg: 35, magnesium_mg: 125 }
+                : { calories_kcal: 600, protein_g: 42, carbs_g: 60, fat_g: 18, fiber_g: 10, iron_mg: 6.0, calcium_mg: 210, vitamin_c_mg: 30, magnesium_mg: 115 };
+        },
+        slotTargets(slotObj, slot = "Lunch", pref = "Non-Veg") {
+            const base = this.defaultTargets(slot, pref);
+            const saved = slotObj?.target_nutrition;
+            return saved && typeof saved === "object" ? { ...base, ...saved } : base;
+        },
+        targetPct(actual, target) {
+            const t = Number(target || 0);
+            if (t <= 0) return 0;
+            return Math.round((Number(actual || 0) / t) * 100);
+        },
+        targetBarColor(actual, target) {
+            const pct = this.targetPct(actual, target);
+            if (pct > 110) return "bg-rose-500";
+            if (pct >= 85) return "bg-emerald-500";
+            return "bg-primary";
+        },
+        slotMacroRows(slotObj, slot, pref) {
+            const t = this.slotTargets(slotObj, slot, pref);
+            return [
+                { key: "calories_kcal", label: "Calories", unit: "", actual: Number(slotObj?.calories_kcal || 0), target: Number(t.calories_kcal || 600) },
+                { key: "protein_g", label: "Protein", unit: "g", actual: Number(slotObj?.protein_g || 0), target: Number(t.protein_g || 40) },
+                { key: "carbs_g", label: "Carbs", unit: "g", actual: Number(slotObj?.carbs_g || 0), target: Number(t.carbs_g || 55) },
+                { key: "fat_g", label: "Fats", unit: "g", actual: Number(slotObj?.fat_g || 0), target: Number(t.fat_g || 18) },
+                { key: "fiber_g", label: "Fiber", unit: "g", actual: Number(slotObj?.fiber_g || 0), target: Number(t.fiber_g || 10) },
+            ];
+        },
+        slotMicroRows(slotObj, slot, pref) {
+            const t = this.slotTargets(slotObj, slot, pref);
+            const m = slotObj?.micronutrients || {};
+            return [
+                { key: "iron_mg", label: "Iron", unit: "mg", actual: Number(m.iron_mg || 0), target: Number(t.iron_mg || 6) },
+                { key: "calcium_mg", label: "Calcium", unit: "mg", actual: Number(m.calcium_mg || 0), target: Number(t.calcium_mg || 210) },
+                { key: "vitamin_c_mg", label: "Vit C", unit: "mg", actual: Number(m.vitamin_c_mg || 0), target: Number(t.vitamin_c_mg || 30) },
+                { key: "magnesium_mg", label: "Mg", unit: "mg", actual: Number(m.magnesium_mg || 0), target: Number(t.magnesium_mg || 115) },
+            ];
+        },
+        openTargetModal(dayNum, slot, slotObj) {
+            const t = this.slotTargets(slotObj, slot, this.menuBoardPref);
+            this.targetModal = {
                 open: true,
-                id: null,
-                form: {
-                    name: "",
-                    price: 120,
-                    serving_size: "150g",
-                    meal_preference: this.menuBoardPref || "Non-Veg",
-                    recipe_role: "protein",
-                    calories_kcal: 220,
-                    protein_g: 25,
-                    carbs_g: 12,
-                    fat_g: 8,
-                    fiber_g: 2,
-                    allergen_info: "Gluten-Free",
-                    micronutrients: this.defaultMicros(),
-                },
+                week: this.selectedWeek,
+                day: dayNum,
+                slot,
+                pref: this.menuBoardPref,
+                applyToWeek: false,
+                form: { ...t },
             };
         },
-        openEditRecipeModal(recipe) {
-            this.recipeModal = {
-                open: true,
-                id: recipe.id,
-                form: {
-                    name: recipe.name,
-                    price: Number(recipe.price || 100),
-                    serving_size: recipe.serving_size || "1 portion",
-                    meal_preference: Number(recipe.item_type) === 5 ? "Veg" : "Non-Veg",
-                    recipe_role: recipe.recipe_role || "protein",
-                    calories_kcal: Number(recipe.calories_kcal || 0),
-                    protein_g: Number(recipe.protein_g || 0),
-                    carbs_g: Number(recipe.carbs_g || 0),
-                    fat_g: Number(recipe.fat_g || 0),
-                    fiber_g: Number(recipe.fiber_g || 0),
-                    allergen_info: recipe.caution || "",
-                    micronutrients: {
-                        ...this.defaultMicros(),
-                        ...(recipe.micronutrients || {}),
-                    },
-                },
-            };
+        upsertLocalWeekSlot(updatedRow) {
+            if (!updatedRow) return;
+            const idx = this.rotatingMenu.findIndex(
+                (m) =>
+                    Number(m.week_number) === Number(updatedRow.week_number) &&
+                    Number(m.day_of_week) === Number(updatedRow.day_of_week) &&
+                    m.meal_slot === updatedRow.meal_slot &&
+                    m.meal_preference === updatedRow.meal_preference
+            );
+            if (idx >= 0) {
+                this.rotatingMenu.splice(idx, 1, updatedRow);
+            } else {
+                this.rotatingMenu.push(updatedRow);
+            }
         },
-        async saveIndividualRecipe() {
+        async saveSlotTargets() {
             this.busy = true;
             try {
-                if (this.recipeModal.id) {
-                    await axios.put(`admin/meal-subscriptions/recipes/${this.recipeModal.id}`, this.recipeModal.form);
-                    this.flash("Updated individual walk-in & planner recipe.");
+                const res = await axios.post("admin/meal-subscriptions/rotating-menu/plan-slot", {
+                    week_number: this.targetModal.week,
+                    day_of_week: this.targetModal.day,
+                    meal_slot: this.targetModal.slot,
+                    meal_preference: this.targetModal.pref,
+                    action: "set_targets",
+                    target_nutrition: this.targetModal.form,
+                    apply_to_week: this.targetModal.applyToWeek,
+                });
+                this.targetModal.open = false;
+                if (this.targetModal.applyToWeek) {
+                    await this.loadRotatingMenu();
+                    this.flash(`Updated ${this.targetModal.slot} nutrition targets for all days in Week ${this.targetModal.week}.`);
                 } else {
-                    await axios.post("admin/meal-subscriptions/recipes", this.recipeModal.form);
-                    this.flash("Added new individual recipe (available for walk-in orders & weekly mix-match).");
+                    this.upsertLocalWeekSlot(res.data?.data);
+                    this.flash(`Saved nutrition targets for Week ${this.targetModal.week} Day ${this.targetModal.day} (${this.targetModal.slot}).`);
                 }
-                this.recipeModal.open = false;
-                await this.loadRotatingMenu();
             } catch (e) {
-                this.flash(e.response?.data?.message || "Failed to save recipe.", true);
+                this.flash(e.response?.data?.message || "Failed to save nutrition targets.", true);
             } finally {
                 this.busy = false;
             }
+        },
+        resolveRecipeCategoryId() {
+            const cats = this.$store.getters["itemCategory/lists"] || [];
+            const found = cats.find((c) => c.slug === "fitpanther-individual-recipes") || cats[0];
+            return found?.id || this.recipes[0]?.item_category_id || null;
+        },
+        openCreateRecipeModal() {
+            this.$store.dispatch("item/reset").catch(() => {});
+            this.itemDrawerProps.form = {
+                name: "",
+                price: 120,
+                description: "",
+                caution: "Gluten-Free",
+                calories_kcal: 220,
+                protein_g: 25,
+                carbs_g: 12,
+                fat_g: 8,
+                fiber_g: 2,
+                is_recipe: true,
+                recipe_role: "protein",
+                serving_size: "150g",
+                micronutrients: this.defaultMicros(),
+                is_featured: 10,
+                item_type: this.menuBoardPref === "Veg" ? 5 : 10,
+                item_category_id: this.resolveRecipeCategoryId(),
+                tax_id: null,
+                status: 5,
+            };
+            appService.sideDrawerShow();
+        },
+        openEditRecipeModal(recipe) {
+            this.$store.dispatch("item/edit", recipe.id);
+            this.itemDrawerProps.form = {
+                name: recipe.name,
+                price: Number(recipe.price || 100),
+                description: recipe.description || "",
+                caution: recipe.caution || "",
+                calories_kcal: recipe.calories_kcal ?? 0,
+                protein_g: recipe.protein_g ?? 0,
+                carbs_g: recipe.carbs_g ?? 0,
+                fat_g: recipe.fat_g ?? 0,
+                fiber_g: recipe.fiber_g ?? 0,
+                is_recipe: true,
+                recipe_role: recipe.recipe_role || "protein",
+                serving_size: recipe.serving_size || "1 portion",
+                micronutrients: {
+                    iron_mg: recipe.micronutrients?.iron_mg ?? null,
+                    calcium_mg: recipe.micronutrients?.calcium_mg ?? null,
+                    potassium_mg: recipe.micronutrients?.potassium_mg ?? null,
+                    sodium_mg: recipe.micronutrients?.sodium_mg ?? null,
+                    magnesium_mg: recipe.micronutrients?.magnesium_mg ?? null,
+                    zinc_mg: recipe.micronutrients?.zinc_mg ?? null,
+                    vitamin_c_mg: recipe.micronutrients?.vitamin_c_mg ?? null,
+                    vitamin_d_iu: recipe.micronutrients?.vitamin_d_iu ?? null,
+                    vitamin_b12_mcg: recipe.micronutrients?.vitamin_b12_mcg ?? null,
+                },
+                is_featured: recipe.is_featured || 10,
+                item_type: Number(recipe.item_type) === 5 ? 5 : 10,
+                item_category_id: recipe.item_category_id || this.resolveRecipeCategoryId(),
+                tax_id: recipe.tax_id || null,
+                status: recipe.status || 5,
+            };
+            appService.sideDrawerShow();
+        },
+        async onUnifiedItemSaved() {
+            await this.loadRotatingMenu();
+            this.flash("Saved item & synced individual recipe library + weekly planner.");
         },
         async adjustSlotRecipeQty(dayNum, slot, ri, delta) {
             const nextQty = Number(ri.qty || 1) + delta;
             this.busy = true;
             try {
-                await axios.post("admin/meal-subscriptions/rotating-menu/plan-slot", {
+                const res = await axios.post("admin/meal-subscriptions/rotating-menu/plan-slot", {
                     week_number: this.selectedWeek,
                     day_of_week: dayNum,
                     meal_slot: slot,
@@ -1635,7 +1784,7 @@ export default {
                     item_id: ri.item_id,
                     qty: nextQty,
                 });
-                await this.loadRotatingMenu();
+                this.upsertLocalWeekSlot(res.data?.data);
             } catch (e) {
                 this.flash(e.response?.data?.message || "Could not update recipe quantity.", true);
             } finally {
@@ -1645,7 +1794,7 @@ export default {
         async removeSlotRecipe(dayNum, slot, ri) {
             this.busy = true;
             try {
-                await axios.post("admin/meal-subscriptions/rotating-menu/plan-slot", {
+                const res = await axios.post("admin/meal-subscriptions/rotating-menu/plan-slot", {
                     week_number: this.selectedWeek,
                     day_of_week: dayNum,
                     meal_slot: slot,
@@ -1653,8 +1802,8 @@ export default {
                     action: "remove_recipe",
                     item_id: ri.item_id,
                 });
-                this.flash(`Removed "${ri.name}" and recalculated meal totals.`);
-                await this.loadRotatingMenu();
+                this.upsertLocalWeekSlot(res.data?.data);
+                this.flash(`Removed "${ri.name}" and updated target progress.`);
             } catch (e) {
                 this.flash(e.response?.data?.message || "Could not remove recipe.", true);
             } finally {
@@ -1705,7 +1854,7 @@ export default {
             if (!dish) return;
             this.busy = true;
             try {
-                await axios.post("admin/meal-subscriptions/rotating-menu/plan-slot", {
+                const res = await axios.post("admin/meal-subscriptions/rotating-menu/plan-slot", {
                     week_number: this.selectedWeek,
                     day_of_week: dayNum,
                     meal_slot: slot,
@@ -1713,8 +1862,8 @@ export default {
                     action: "add_recipe",
                     item_id: dish.id,
                 });
-                this.flash(`Added "${dish.name}" to Week ${this.selectedWeek} Day ${dayNum} (${slot}) & recalculated totals.`);
-                await this.loadRotatingMenu();
+                this.upsertLocalWeekSlot(res.data?.data);
+                this.flash(`Added "${dish.name}" to Week ${this.selectedWeek} Day ${dayNum} (${slot}) & updated target progress.`);
             } catch (e) {
                 this.flash(e.response?.data?.message || "Could not add recipe to slot.", true);
             } finally {

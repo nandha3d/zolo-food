@@ -759,4 +759,126 @@ class MealSubscriptionFlowTest extends TestCase
             $headers
         )->assertStatus(422);
     }
+
+    public function test_target_nutrition_and_unified_item_form_sync_weekly_planner(): void
+    {
+        $headers = ['x-api-key' => $this->apiKey];
+
+        // Grant items permissions so admin can invoke unified ItemController endpoints
+        $adminRole = Role::where('name', 'Admin')->where('guard_name', 'sanctum')->first();
+        foreach (['items', 'items_create', 'items_edit'] as $pName) {
+            $perm = Permission::firstOrCreate(
+                ['name' => $pName, 'guard_name' => 'sanctum'],
+                ['title' => $pName, 'url' => 'items', 'parent' => 0]
+            );
+            $adminRole->givePermissionTo($perm);
+        }
+
+        $category = \App\Models\ItemCategory::create([
+            'name'        => 'Individual Recipes & Mix-Match',
+            'slug'        => 'fitpanther-individual-recipes',
+            'description' => 'Recipes',
+            'status'      => Status::ACTIVE,
+            'sort'        => 99,
+        ]);
+
+        // 1. Create an individual recipe via unified /api/admin/item endpoint
+        $createItemRes = $this->actingAs($this->admin, 'sanctum')->postJson('/api/admin/item', [
+            'name'             => 'Unified Pepper Chicken 150g',
+            'price'            => 185,
+            'item_category_id' => $category->id,
+            'item_type'        => \App\Enums\ItemType::NON_VEG,
+            'is_featured'      => \App\Enums\Ask::NO,
+            'is_recipe'        => 1,
+            'recipe_role'      => 'protein',
+            'serving_size'     => '150g',
+            'calories_kcal'    => 250,
+            'protein_g'        => 35,
+            'carbs_g'          => 3,
+            'fat_g'            => 9,
+            'fiber_g'          => 1,
+            'micronutrients'   => json_encode(['iron_mg' => 2.1, 'magnesium_mg' => 45]),
+            'status'           => Status::ACTIVE,
+            'order'            => 1,
+        ], $headers);
+
+        $createItemRes->assertStatus(201)->assertJsonPath('data.is_recipe', true);
+        $itemId = (int) $createItemRes->json('data.id');
+
+        // 2. Plan Week 1 Day 1 & Day 2 Lunch Non-Veg with this item
+        foreach ([1, 2] as $day) {
+            $this->actingAs($this->admin, 'sanctum')->postJson(
+                '/api/admin/meal-subscriptions/rotating-menu/plan-slot',
+                [
+                    'week_number'     => 1,
+                    'day_of_week'     => $day,
+                    'meal_slot'       => 'Lunch',
+                    'meal_preference' => 'Non-Veg',
+                    'action'          => 'add_recipe',
+                    'item_id'         => $itemId,
+                ],
+                $headers
+            )->assertStatus(200);
+        }
+
+        // 3. Set target nutrition with apply_to_week=true -> both Day 1 & Day 2 updated
+        $targetRes = $this->actingAs($this->admin, 'sanctum')->postJson(
+            '/api/admin/meal-subscriptions/rotating-menu/plan-slot',
+            [
+                'week_number'      => 1,
+                'day_of_week'      => 1,
+                'meal_slot'        => 'Lunch',
+                'meal_preference'  => 'Non-Veg',
+                'action'           => 'set_targets',
+                'apply_to_week'    => true,
+                'target_nutrition' => [
+                    'calories_kcal' => 650,
+                    'protein_g'     => 48,
+                    'carbs_g'       => 62,
+                    'fat_g'         => 18,
+                    'fiber_g'       => 12,
+                    'iron_mg'       => 7.0,
+                ],
+            ],
+            $headers
+        );
+        $targetRes->assertStatus(200)
+            ->assertJsonPath('data.target_nutrition.calories_kcal', 650)
+            ->assertJsonPath('data.target_nutrition.protein_g', 48);
+
+        $day2 = \App\Models\RotatingMenuSchedule::where([
+            'week_number'     => 1,
+            'day_of_week'     => 2,
+            'meal_slot'       => 'Lunch',
+            'meal_preference' => 'Non-Veg',
+        ])->first();
+        $this->assertNotNull($day2);
+        $this->assertSame(650, (int) ($day2->target_nutrition['calories_kcal'] ?? 0));
+
+        // 4. Update recipe nutrition via unified /api/admin/item/{id} -> weekly slots recalculate automatically
+        $updateItemRes = $this->actingAs($this->admin, 'sanctum')->postJson("/api/admin/item/{$itemId}", [
+            'name'             => 'Unified Pepper Chicken 150g',
+            'price'            => 195,
+            'item_category_id' => $category->id,
+            'item_type'        => \App\Enums\ItemType::NON_VEG,
+            'is_featured'      => \App\Enums\Ask::NO,
+            'is_recipe'        => 1,
+            'recipe_role'      => 'protein',
+            'serving_size'     => '180g',
+            'calories_kcal'    => 310,
+            'protein_g'        => 42,
+            'carbs_g'          => 3,
+            'fat_g'            => 11,
+            'fiber_g'          => 1,
+            'micronutrients'   => json_encode(['iron_mg' => 2.8, 'magnesium_mg' => 52]),
+            'status'           => Status::ACTIVE,
+            'order'            => 1,
+        ], $headers);
+        $updateItemRes->assertStatus(200);
+
+        $day2Fresh = $day2->fresh();
+        $this->assertSame(310, (int) $day2Fresh->calories_kcal);
+        $this->assertSame(42, (int) $day2Fresh->protein_g);
+        $this->assertSame(650, (int) ($day2Fresh->target_nutrition['calories_kcal'] ?? 0));
+    }
 }

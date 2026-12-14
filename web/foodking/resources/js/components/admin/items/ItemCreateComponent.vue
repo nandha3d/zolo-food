@@ -1,10 +1,10 @@
 <template>
     <LoadingComponent :props="loading" />
-    <SmSidebarModalCreateComponent :props="addButton" @click="addReset" />
+    <SmSidebarModalCreateComponent v-if="!hideTrigger" :props="addButton" @click="addReset" />
 
     <div id="sidebar" class="drawer">
         <div class="drawer-header">
-            <h3 class="drawer-title">{{ $t("menu.items") }}</h3>
+            <h3 class="drawer-title">{{ props.form.is_recipe ? "Item & Individual Recipe" : $t("menu.items") }}</h3>
             <button class="fa-solid fa-xmark close-btn" @click="reset"></button>
         </div>
         <div class="drawer-body">
@@ -180,20 +180,24 @@
                     </div>
 
                     <div class="form-col-12 mt-2 p-3 rounded-xl bg-purple-50/70 border border-purple-200">
-                        <div class="flex flex-wrap items-center justify-between gap-2 mb-2 pb-2 border-b border-purple-200">
-                            <label class="flex items-center gap-2 text-xs font-bold text-primary cursor-pointer">
-                                <input type="checkbox" v-model="props.form.is_recipe" />
-                                <span>Available as Individual Recipe in Weekly Meal Planner</span>
-                            </label>
-                            <div class="flex items-center gap-2">
-                                <select v-model="props.form.recipe_role" class="db-field-control bg-white text-xs h-8 w-36">
-                                    <option value="protein">Role: Protein Main</option>
-                                    <option value="base">Role: Grain / Millet Base</option>
-                                    <option value="veggie">Role: Veggie / Greens</option>
-                                    <option value="side">Role: Salad / Side</option>
-                                    <option value="combo">Role: Combo Bowl</option>
+                        <label class="flex items-center gap-2 text-xs font-bold text-primary cursor-pointer mb-3 pb-2 border-b border-purple-200">
+                            <input type="checkbox" v-model="props.form.is_recipe" />
+                            <span>Available as Individual Recipe in Weekly Meal Planner</span>
+                        </label>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-3">
+                            <div>
+                                <label class="db-field-title text-[11px]">Recipe Role</label>
+                                <select v-model="props.form.recipe_role" class="db-field-control bg-white text-xs">
+                                    <option value="protein">Protein Main</option>
+                                    <option value="base">Grain / Millet Base</option>
+                                    <option value="veggie">Veggie / Greens</option>
+                                    <option value="side">Salad / Side</option>
+                                    <option value="combo">Combo Bowl</option>
                                 </select>
-                                <input v-model="props.form.serving_size" type="text" placeholder="Serving (e.g. 150g)" class="db-field-control bg-white text-xs h-8 w-32" />
+                            </div>
+                            <div>
+                                <label class="db-field-title text-[11px]">Serving Size (e.g. 150g / 2 pcs)</label>
+                                <input v-model="props.form.serving_size" type="text" placeholder="150g / 2 pcs" class="db-field-control bg-white text-xs" />
                             </div>
                         </div>
                         <div class="text-xs font-bold uppercase tracking-wider text-primary mb-2">
@@ -294,7 +298,11 @@ import appService from "../../../services/appService";
 export default {
     name: "ItemCreateComponent",
     components: { SmSidebarModalCreateComponent, LoadingComponent },
-    props: ['props'],
+    props: {
+        props: { type: Object, required: true },
+        hideTrigger: { type: Boolean, default: false },
+    },
+    emits: ['saved'],
     data() {
         return {
             loading: {
@@ -399,7 +407,9 @@ export default {
             };
             if (this.image) {
                 this.image = "";
-                this.$refs.imageProperty.value = null;
+                if (this.$refs.imageProperty) {
+                    this.$refs.imageProperty.value = null;
+                }
             }
         },
         addReset: function () {
@@ -427,20 +437,22 @@ export default {
             };
             if (this.image) {
                 this.image = "";
-                this.$refs.imageProperty.value = null;
+                if (this.$refs.imageProperty) {
+                    this.$refs.imageProperty.value = null;
+                }
             }
         },
         save: function () {
             try {
                 const fd = new FormData();
-                fd.append('name', this.props.form.name);
-                fd.append('price', this.props.form.price);
+                fd.append('name', this.props.form.name || '');
+                fd.append('price', this.props.form.price ?? '');
                 fd.append('item_category_id', this.props.form.item_category_id == null ? '' : this.props.form.item_category_id);
                 fd.append('tax_id', this.props.form.tax_id == null ? '' : this.props.form.tax_id);
                 fd.append('item_type', this.props.form.item_type);
                 fd.append('is_featured', this.props.form.is_featured);
-                fd.append('description', this.props.form.description);
-                fd.append('caution', this.props.form.caution);
+                fd.append('description', this.props.form.description || '');
+                fd.append('caution', this.props.form.caution || '');
                 ['calories_kcal', 'protein_g', 'carbs_g', 'fat_g', 'fiber_g'].forEach((k) => {
                     const v = this.props.form[k];
                     if (v !== '' && v !== null && v !== undefined) {
@@ -469,10 +481,17 @@ export default {
                     fd.append('image', this.image);
                 }
                 const tempId = this.$store.getters['item/temp'].temp_id;
+                const searchParams = this.props.search || {
+                    paginate: 1,
+                    page: 1,
+                    per_page: 10,
+                    order_column: 'id',
+                    order_type: 'desc',
+                };
                 this.loading.isActive = true;
                 this.$store.dispatch('item/save', {
                     form: fd,
-                    search: this.props.search
+                    search: searchParams
                 }).then((res) => {
                     appService.sideDrawerHide();
                     this.loading.isActive = false;
@@ -487,6 +506,9 @@ export default {
                         carbs_g: null,
                         fat_g: null,
                         fiber_g: null,
+                        is_recipe: false,
+                        recipe_role: "protein",
+                        serving_size: "",
                         micronutrients: this.blankMicros(),
                         is_featured: askEnum.YES,
                         item_type: itemTypeEnum.VEG,
@@ -496,14 +518,17 @@ export default {
                     };
                     this.image = "";
                     this.errors = {};
-                    this.$refs.imageProperty.value = null;
+                    if (this.$refs.imageProperty) {
+                        this.$refs.imageProperty.value = null;
+                    }
+                    this.$emit('saved', res.data?.data);
                 }).catch((err) => {
                     this.loading.isActive = false;
                     this.errors = {};
                     if (err.response && err.response.data && err.response.data.errors) {
                         this.errors = err.response.data.errors;
                     } else {
-                        alertService.error(err.response.data.message);
+                        alertService.error(err.response?.data?.message || err.message);
                     }
                 })
             } catch (err) {

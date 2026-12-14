@@ -301,36 +301,50 @@ class IndividualRecipeSeeder extends Seeder
             $composed = $service->composeMealFromRecipes($entries);
             if (!empty($composed['recipe_items'])) {
                 $rm->update([
-                    'recipe_items'   => $composed['recipe_items'],
-                    'meal_name'      => $composed['meal_name'],
-                    'calories_kcal'  => $composed['calories_kcal'],
-                    'protein_g'      => $composed['protein_g'],
-                    'carbs_g'        => $composed['carbs_g'],
-                    'fat_g'          => $composed['fat_g'],
-                    'fiber_g'        => $composed['fiber_g'],
-                    'micronutrients' => $composed['micronutrients'],
+                    'recipe_items'     => $composed['recipe_items'],
+                    'meal_name'        => $composed['meal_name'],
+                    'calories_kcal'    => $composed['calories_kcal'],
+                    'protein_g'        => $composed['protein_g'],
+                    'carbs_g'          => $composed['carbs_g'],
+                    'fat_g'            => $composed['fat_g'],
+                    'fiber_g'          => $composed['fiber_g'],
+                    'micronutrients'   => $composed['micronutrients'],
+                    'target_nutrition' => $rm->target_nutrition ?: $service->defaultTargetNutrition((string) $rm->meal_slot, (string) $rm->meal_preference),
                 ]);
             }
         });
 
-        // Backfill subscription_daily_deliveries missing recipe_items
-        SubscriptionDailyDelivery::whereNull('recipe_items')
-            ->whereNotNull('rotating_menu_id')
-            ->get()
-            ->each(function (SubscriptionDailyDelivery $d) {
-                $rm = RotatingMenuSchedule::find($d->rotating_menu_id);
-                if ($rm && !empty($rm->recipe_items)) {
-                    $d->update([
-                        'recipe_items'      => $rm->recipe_items,
-                        'planned_meal_name' => $rm->meal_name,
-                        'calories_kcal'     => $rm->calories_kcal,
-                        'protein_g'         => $rm->protein_g,
-                        'carbs_g'           => $rm->carbs_g,
-                        'fat_g'             => $rm->fat_g,
-                        'fiber_g'           => $rm->fiber_g,
-                        'micronutrients'    => $rm->micronutrients,
-                    ]);
-                }
-            });
+        // Ensure all rotating_menu_schedules rows have default target_nutrition when null
+        RotatingMenuSchedule::whereNull('target_nutrition')->get()->each(function (RotatingMenuSchedule $rm) use ($service) {
+            $rm->update([
+                'target_nutrition' => $service->defaultTargetNutrition((string) $rm->meal_slot, (string) $rm->meal_preference),
+            ]);
+        });
+
+        // Backfill subscription_daily_deliveries missing recipe_items or target_nutrition
+        SubscriptionDailyDelivery::where(function ($q) {
+            $q->whereNull('recipe_items')->orWhereNull('target_nutrition');
+        })->get()->each(function (SubscriptionDailyDelivery $d) use ($service) {
+            $rm = $d->rotating_menu_id ? RotatingMenuSchedule::find($d->rotating_menu_id) : null;
+            $patch = [];
+            if ($d->recipe_items === null && $rm && !empty($rm->recipe_items)) {
+                $patch['recipe_items']      = $rm->recipe_items;
+                $patch['planned_meal_name'] = $rm->meal_name;
+                $patch['calories_kcal']     = $rm->calories_kcal;
+                $patch['protein_g']         = $rm->protein_g;
+                $patch['carbs_g']           = $rm->carbs_g;
+                $patch['fat_g']             = $rm->fat_g;
+                $patch['fiber_g']           = $rm->fiber_g;
+                $patch['micronutrients']    = $rm->micronutrients;
+            }
+            if (!$d->target_nutrition) {
+                $patch['target_nutrition'] = ($rm && $rm->target_nutrition)
+                    ? $rm->target_nutrition
+                    : $service->defaultTargetNutrition((string) $d->meal_slot, (string) ($d->meal_preference ?: 'Non-Veg'));
+            }
+            if (!empty($patch)) {
+                $d->update($patch);
+            }
+        });
     }
 }

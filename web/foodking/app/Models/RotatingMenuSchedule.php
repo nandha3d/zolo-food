@@ -23,6 +23,7 @@ class RotatingMenuSchedule extends Model
         'fat_g',
         'fiber_g',
         'micronutrients',
+        'target_nutrition',
         'ingredients_list',
         'dietary_tags',
         'prep_notes',
@@ -38,8 +39,9 @@ class RotatingMenuSchedule extends Model
         'carbs_g'        => 'integer',
         'fat_g'          => 'integer',
         'fiber_g'        => 'integer',
-        'micronutrients' => 'array',
-        'recipe_items'   => 'array',
+        'micronutrients'   => 'array',
+        'target_nutrition' => 'array',
+        'recipe_items'     => 'array',
         'status'         => 'integer',
     ];
 
