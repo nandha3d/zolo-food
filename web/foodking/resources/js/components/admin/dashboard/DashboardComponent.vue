@@ -14,6 +14,11 @@
             </span>
         </div>
     </div>
+    <!--========SUBSCRIPTION OVERVIEW START=============-->
+    <SubscriptionDashboardOverviewComponent/>
+    <!--========SUBSCRIPTION OVERVIEW END=============-->
+
+    <h4 class="font-semibold text-[18px] leading-[28px] mb-3 text-heading">Walk-in &amp; Online Orders</h4>
     <!--========OVERVIEW START=============-->
     <OverviewComponent/>
     <!--========OVERVIEW END=============-->
@@ -50,6 +55,7 @@
 
 <script>
 import LoadingComponent from "../components/LoadingComponent";
+import SubscriptionDashboardOverviewComponent from "./SubscriptionDashboardOverviewComponent";
 import OverviewComponent from "./OverviewComponent";
 import OrderStatisticsComponent from "./OrderStatisticsComponent";
 import TopCustomersComponent from "./TopCustomersComponent";
@@ -64,6 +70,7 @@ export default {
     name: "DashboardComponent",
     components: {
         LoadingComponent,
+        SubscriptionDashboardOverviewComponent,
         OverviewComponent,
         OrderStatisticsComponent,
         TopCustomersComponent,

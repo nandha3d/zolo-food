@@ -28,11 +28,12 @@ class MealSubscriptionController extends AdminController implements HasMiddlewar
         ];
     }
 
-    public function summary(): JsonResponse
+    public function summary(Request $request): JsonResponse
     {
+        $date = $request->query('date');
         return response()->json([
             'status' => true,
-            'data'   => $this->service->dashboardSummary(),
+            'data'   => $this->service->dashboardSummary($date ? (string) $date : null),
         ]);
     }
 
@@ -40,6 +41,19 @@ class MealSubscriptionController extends AdminController implements HasMiddlewar
     {
         $query = MealSubscription::with(['user', 'healthProfile', 'skipRequests'])
             ->orderByDesc('id');
+
+        if ($segment = $request->query('segment')) {
+            if ($segment === 'leads') {
+                $query->where(function ($q) {
+                    $q->where('status', 'lead')
+                        ->orWhereIn('payment_status', ['pending', 'verification_pending']);
+                });
+            } elseif ($segment === 'subscribers') {
+                $query->whereIn('status', ['active', 'paused', 'completed']);
+            } elseif ($segment === 'expiring') {
+                $query->where('status', 'active')->where('meals_remaining', '<=', 3);
+            }
+        }
 
         if ($status = $request->query('status')) {
             $query->where('status', $status);

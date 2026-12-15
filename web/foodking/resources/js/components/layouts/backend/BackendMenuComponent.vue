@@ -61,42 +61,99 @@ export default {
         },
         menus: function () {
             const raw = Array.isArray(this.$store.getters.authMenu) ? this.$store.getters.authMenu : [];
-            const hidden = new Set(["dining-tables", "subscribers"]);
-            let subMenu = null;
+            const hidden = new Set([
+                "dining-tables",
+                "subscribers",
+                "meal-subscriptions",
+                "meal-subscriptions/leads",
+                "meal-subscriptions/subscribers",
+                "meal-subscriptions/kitchen",
+                "meal-subscriptions/meal-planning",
+                "meal-subscriptions/plans",
+            ]);
+
+            let hadSubAccess = false;
             const filtered = raw
-                .filter((m) => !hidden.has(m?.url))
+                .filter((m) => {
+                    if (m?.url === "meal-subscriptions" || m?.language === "meal_subscriptions") {
+                        hadSubAccess = true;
+                        return false;
+                    }
+                    return !hidden.has(m?.url);
+                })
                 .map((m) => {
                     const copy = { ...m };
                     if (Array.isArray(copy.children)) {
                         copy.children = copy.children.filter((c) => !hidden.has(c?.url));
                     }
-                    if (copy.url === "meal-subscriptions") {
-                        copy.name = "Subscription Portal";
-                        copy.language = "meal_subscriptions";
-                        copy.priority = 15;
-                        subMenu = copy;
-                    }
                     return copy;
-                })
-                .filter((m) => m.url !== "meal-subscriptions");
+                });
 
             const perms = this.$store.getters.authPermission || {};
-            if (!subMenu && (perms["meal-subscriptions"] || raw.length > 0)) {
-                subMenu = {
-                    id: 33,
-                    name: "Subscription Portal",
+            const hasPerm = Array.isArray(perms)
+                ? perms.some((p) => p?.url === "meal-subscriptions" && p?.access)
+                : Boolean(perms["meal-subscriptions"]);
+
+            if (hadSubAccess || hasPerm || raw.length > 0) {
+                const subGroup = {
+                    id: 9300,
+                    name: "Meal Subscriptions",
                     language: "meal_subscriptions",
-                    url: "meal-subscriptions",
+                    url: "#",
                     icon: "lab lab-reserve-line",
                     priority: 15,
                     status: 1,
+                    children: [
+                        {
+                            id: 9301,
+                            name: "New Leads (CRM)",
+                            language: "meal_subscription_leads",
+                            url: "meal-subscriptions/leads",
+                            icon: "fa-solid fa-user-plus",
+                            priority: 15,
+                            status: 1,
+                        },
+                        {
+                            id: 9302,
+                            name: "Active Subscribers",
+                            language: "meal_subscription_subscribers",
+                            url: "meal-subscriptions/subscribers",
+                            icon: "fa-solid fa-users",
+                            priority: 15,
+                            status: 1,
+                        },
+                        {
+                            id: 9303,
+                            name: "Kitchen Dashboard",
+                            language: "meal_subscription_kitchen",
+                            url: "meal-subscriptions/kitchen",
+                            icon: "fa-solid fa-fire-burner",
+                            priority: 15,
+                            status: 1,
+                        },
+                        {
+                            id: 9304,
+                            name: "Meal Planning",
+                            language: "meal_subscription_planning",
+                            url: "meal-subscriptions/meal-planning",
+                            icon: "fa-regular fa-calendar-days",
+                            priority: 15,
+                            status: 1,
+                        },
+                        {
+                            id: 9305,
+                            name: "Subscription Plans",
+                            language: "meal_subscription_plans",
+                            url: "meal-subscriptions/plans",
+                            icon: "fa-solid fa-sliders",
+                            priority: 15,
+                            status: 1,
+                        },
+                    ],
                 };
-            }
-
-            if (subMenu) {
                 const itemsIdx = filtered.findIndex((m) => m.url === "items");
                 const insertAt = itemsIdx >= 0 ? itemsIdx + 1 : 0;
-                filtered.splice(insertAt, 0, subMenu);
+                filtered.splice(insertAt, 0, subGroup);
             }
             return filtered;
         },

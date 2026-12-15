@@ -707,20 +707,34 @@ class MealSubscriptionService
             }
         }
         $activeDeliveries = $deliveries->whereNotIn('status', ['skipped', 'paused', 'cancelled']);
+        $isVegFn = fn ($d) => strtolower((string) ($d->meal_preference ?: $d->subscription?->meal_preference)) === 'veg';
+
+        $vegDeliveries = $activeDeliveries->filter($isVegFn);
+        $nonVegDeliveries = $activeDeliveries->reject($isVegFn);
 
         return [
             'date'   => $date,
             'counts' => [
-                'total_scheduled' => $activeDeliveries->count(),
-                'lunch_count'     => $activeDeliveries->where('meal_slot', 'Lunch')->count(),
-                'dinner_count'    => $activeDeliveries->where('meal_slot', 'Dinner')->count(),
-                'veg_count'       => $activeDeliveries->filter(fn ($d) => strtolower((string) $d->subscription?->meal_preference) === 'veg')->count(),
-                'non_veg_count'   => $activeDeliveries->filter(fn ($d) => strtolower((string) $d->subscription?->meal_preference) !== 'veg')->count(),
-                'allergy_count'   => $activeDeliveries->where('allergy_flag', true)->count(),
-                'skipped_count'   => $deliveries->where('status', 'skipped')->count(),
-                'delivered_count' => $deliveries->where('status', 'delivered')->count(),
+                'total_scheduled'        => $activeDeliveries->count(),
+                'lunch_count'            => $activeDeliveries->where('meal_slot', 'Lunch')->count(),
+                'dinner_count'           => $activeDeliveries->where('meal_slot', 'Dinner')->count(),
+                'veg_count'              => $vegDeliveries->count(),
+                'non_veg_count'          => $nonVegDeliveries->count(),
+                'veg_lunch_count'        => $vegDeliveries->where('meal_slot', 'Lunch')->count(),
+                'veg_dinner_count'       => $vegDeliveries->where('meal_slot', 'Dinner')->count(),
+                'non_veg_lunch_count'    => $nonVegDeliveries->where('meal_slot', 'Lunch')->count(),
+                'non_veg_dinner_count'   => $nonVegDeliveries->where('meal_slot', 'Dinner')->count(),
+                'allergy_count'          => $activeDeliveries->where('allergy_flag', true)->count(),
+                'skipped_count'          => $deliveries->where('status', 'skipped')->count(),
+                'paused_count'           => $deliveries->where('status', 'paused')->count(),
+                'pending_count'          => $activeDeliveries->where('status', 'scheduled')->count(),
+                'prep_count'             => $activeDeliveries->where('status', 'kitchen_prep')->count(),
+                'packed_count'           => $activeDeliveries->where('status', 'packed')->count(),
+                'out_for_delivery_count' => $activeDeliveries->where('status', 'out_for_delivery')->count(),
+                'delivered_count'        => $deliveries->where('status', 'delivered')->count(),
             ],
-            'deliveries' => $deliveries->values(),
+            'dish_prep_summary' => $this->groupDishPrepSummary($activeDeliveries),
+            'deliveries'        => $deliveries->values(),
         ];
     }
 
@@ -755,27 +769,136 @@ class MealSubscriptionService
         });
     }
 
-    public function dashboardSummary(): array
+    private function groupDishPrepSummary($deliveries): array
     {
-        $today = Carbon::now(self::TZ)->toDateString();
-        $tomorrow = Carbon::tomorrow(self::TZ)->toDateString();
+        $groups = [];
+        foreach ($deliveries as $d) {
+            $dishName = trim((string) ($d->planned_meal_name ?: 'Chef Daily Box'));
+            $slot = (string) ($d->meal_slot ?: 'Lunch');
+            $isVeg = strtolower((string) ($d->meal_preference ?: $d->subscription?->meal_preference)) === 'veg';
+            $pref = $isVeg ? 'Veg' : 'Non-Veg';
+            $key = $dishName . '|' . $slot . '|' . $pref;
 
-        $todayDeliveries = SubscriptionDailyDelivery::whereDate('delivery_date', $today)->get();
-        $tomorrowDeliveries = SubscriptionDailyDelivery::whereDate('delivery_date', $tomorrow)
-            ->whereNotIn('status', ['skipped', 'paused', 'cancelled'])
+            if (!isset($groups[$key])) {
+                $groups[$key] = [
+                    'dish_name'       => $dishName,
+                    'meal_slot'       => $slot,
+                    'meal_preference' => $pref,
+                    'count'           => 0,
+                ];
+            }
+            $groups[$key]['count']++;
+        }
+
+        $list = array_values($groups);
+        usort($list, function (array $a, array $b) {
+            $cntCmp = $b['count'] <=> $a['count'];
+            if ($cntCmp !== 0) {
+                return $cntCmp;
+            }
+            return strcmp($a['dish_name'], $b['dish_name']);
+        });
+
+        return $list;
+    }
+
+    public function dashboardSummary(?string $date = null): array
+    {
+        $targetDate = $date ?: Carbon::now(self::TZ)->toDateString();
+        $tomorrow = Carbon::parse($targetDate, self::TZ)->addDay()->toDateString();
+
+        $todayDeliveries = SubscriptionDailyDelivery::with(['user', 'subscription.healthProfile'])
+            ->whereDate('delivery_date', $targetDate)
             ->get();
+        $activeToday = $todayDeliveries->whereNotIn('status', ['skipped', 'paused', 'cancelled']);
+
+        $isVegFn = fn ($d) => strtolower((string) ($d->meal_preference ?: $d->subscription?->meal_preference)) === 'veg';
+        $vegToday = $activeToday->filter($isVegFn);
+        $nonVegToday = $activeToday->reject($isVegFn);
+
+        $tomorrowAll = SubscriptionDailyDelivery::with('subscription')
+            ->whereDate('delivery_date', $tomorrow)
+            ->get();
+        $tomorrowDeliveries = $tomorrowAll->whereNotIn('status', ['skipped', 'paused', 'cancelled']);
+        $tomorrowVeg = $tomorrowDeliveries->filter($isVegFn);
+        $tomorrowNonVeg = $tomorrowDeliveries->reject($isVegFn);
+
+        $actionLeads = MealSubscription::with('user')
+            ->where(function ($q) {
+                $q->where('status', 'lead')
+                    ->orWhereIn('payment_status', ['pending', 'verification_pending']);
+            })
+            ->orderByDesc('id')
+            ->limit(5)
+            ->get()
+            ->map(fn (MealSubscription $s) => [
+                'id'              => $s->id,
+                'name'            => $s->user?->name ?? 'Guest Lead',
+                'phone'           => $s->user?->phone ?? '',
+                'plan_code'       => $s->plan_code,
+                'meal_preference' => $s->meal_preference,
+                'duration_days'   => (int) $s->duration_days,
+                'total_amount'    => (float) $s->total_amount,
+                'payment_status'  => $s->payment_status,
+                'status'          => $s->status,
+                'source'          => $s->source,
+                'start_date'      => optional($s->start_date)->toDateString() ?: (string) $s->start_date,
+            ])
+            ->values();
+
+        $expiringSubscribers = MealSubscription::with('user')
+            ->where('status', 'active')
+            ->where('meals_remaining', '<=', 3)
+            ->orderBy('meals_remaining')
+            ->limit(5)
+            ->get()
+            ->map(fn (MealSubscription $s) => [
+                'id'              => $s->id,
+                'name'            => $s->user?->name ?? 'Subscriber',
+                'phone'           => $s->user?->phone ?? '',
+                'plan_code'       => $s->plan_code,
+                'meals_remaining' => (int) $s->meals_remaining,
+                'total_meals'     => (int) $s->total_meals,
+                'end_date'        => optional($s->end_date)->toDateString() ?: (string) $s->end_date,
+            ])
+            ->values();
 
         return [
+            'date'                     => $targetDate,
             'active_subscriptions'     => MealSubscription::where('status', 'active')->count(),
+            'paused_subscriptions'     => MealSubscription::where('status', 'paused')->count(),
+            'completed_subscriptions'  => MealSubscription::where('status', 'completed')->count(),
             'trial_leads'              => MealSubscription::where('is_trial', true)->count(),
             'pending_qr_verifications' => MealSubscription::where('payment_status', 'verification_pending')->count(),
             'lead_count'               => MealSubscription::where('status', 'lead')->count(),
             'expiring_soon'            => MealSubscription::where('status', 'active')->where('meals_remaining', '<=', 3)->count(),
-            'today_lunch'              => $todayDeliveries->where('meal_slot', 'Lunch')->whereNotIn('status', ['skipped', 'paused', 'cancelled'])->count(),
-            'today_dinner'             => $todayDeliveries->where('meal_slot', 'Dinner')->whereNotIn('status', ['skipped', 'paused', 'cancelled'])->count(),
+            'today_total'              => $activeToday->count(),
+            'today_veg'                => $vegToday->count(),
+            'today_non_veg'            => $nonVegToday->count(),
+            'today_veg_lunch'          => $vegToday->where('meal_slot', 'Lunch')->count(),
+            'today_veg_dinner'         => $vegToday->where('meal_slot', 'Dinner')->count(),
+            'today_non_veg_lunch'      => $nonVegToday->where('meal_slot', 'Lunch')->count(),
+            'today_non_veg_dinner'     => $nonVegToday->where('meal_slot', 'Dinner')->count(),
+            'today_lunch'              => $activeToday->where('meal_slot', 'Lunch')->count(),
+            'today_dinner'             => $activeToday->where('meal_slot', 'Dinner')->count(),
             'today_skipped'            => $todayDeliveries->where('status', 'skipped')->count(),
+            'today_paused'             => $todayDeliveries->where('status', 'paused')->count(),
+            'today_allergy'            => $activeToday->where('allergy_flag', true)->count(),
+            'today_status_breakdown'   => [
+                'scheduled'        => $activeToday->where('status', 'scheduled')->count(),
+                'kitchen_prep'     => $activeToday->where('status', 'kitchen_prep')->count(),
+                'packed'           => $activeToday->where('status', 'packed')->count(),
+                'out_for_delivery' => $activeToday->where('status', 'out_for_delivery')->count(),
+                'delivered'        => $activeToday->where('status', 'delivered')->count(),
+            ],
             'tomorrow_total'           => $tomorrowDeliveries->count(),
+            'tomorrow_veg'             => $tomorrowVeg->count(),
+            'tomorrow_non_veg'         => $tomorrowNonVeg->count(),
+            'tomorrow_skipped'         => $tomorrowAll->where('status', 'skipped')->count(),
             'total_revenue'            => (float) MealSubscription::where('payment_status', 'paid')->sum('amount_paid'),
+            'dish_prep_summary'        => $this->groupDishPrepSummary($activeToday),
+            'action_leads'             => $actionLeads,
+            'expiring_subscribers'     => $expiringSubscribers,
         ];
     }
 

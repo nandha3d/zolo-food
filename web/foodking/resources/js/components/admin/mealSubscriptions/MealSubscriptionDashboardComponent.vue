@@ -1,41 +1,39 @@
 <template>
     <div class="col-12">
-        <!-- Header & Quick Actions (Image 1 Aesthetic) -->
+        <!-- Tailored Plain-Language Header per Sub-Menu Section -->
         <div class="rounded-2xl bg-white border border-purple-100 p-5 mb-5 shadow-xs">
             <div class="flex flex-wrap items-center justify-between gap-4">
                 <div class="flex items-center gap-3.5">
                     <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-[#5B21B6] to-[#7C3AED] text-white flex items-center justify-center shadow-sm shrink-0">
-                        <i class="fa-solid fa-utensils text-lg"></i>
+                        <i :class="sectionHeader.icon" class="text-lg"></i>
                     </div>
                     <div>
-                        <h2 class="text-xl font-extrabold text-heading">FitPanther Subscription Portal &amp; Kitchen Ops</h2>
-                        <p class="text-xs text-paragraph mt-0.5">
-                            Public Onboarding Form + Customer Portal (Google Form transition supported), per-slot cutoffs, trial overrides, and Admin UPI QR verification.
-                        </p>
+                        <h2 class="text-xl font-extrabold text-heading">{{ sectionHeader.title }}</h2>
+                        <p class="text-xs text-paragraph mt-0.5">{{ sectionHeader.subtitle }}</p>
                     </div>
                 </div>
                 <div class="flex flex-wrap gap-2">
-                    <button @click="goToPlanCreator" :disabled="busy"
+                    <button v-if="activeTab === 'settings'" @click="goToPlanCreator" :disabled="busy"
                         class="px-4 py-2 rounded-full text-xs font-bold text-white bg-gradient-to-r from-[#5B21B6] to-[#7C3AED] hover:opacity-95 shadow-xs transition">
                         + Create Subscription Plan
                     </button>
-                    <button @click="openCreateSubscriberModal" :disabled="busy"
+                    <button v-if="activeTab === 'leads' || activeTab === 'subscribers'" @click="openCreateSubscriberModal" :disabled="busy"
                         class="px-4 py-2 rounded-full text-xs font-bold text-white bg-emerald-500 hover:bg-emerald-600 shadow-xs transition">
-                        + Add Subscriber / Trial
+                        {{ activeTab === 'leads' ? '+ Add New Lead' : '+ Add Subscriber' }}
                     </button>
-                    <button type="button" @click="copyPublicLink(publicFormUrl, 'Public Subscription Form link')"
+                    <button v-if="activeTab === 'leads' || activeTab === 'settings'" type="button" @click="copyPublicLink(publicFormUrl, 'Public Form link')"
                         class="px-3.5 py-2 rounded-full text-xs font-bold text-purple-800 bg-purple-50 border border-purple-200 hover:bg-purple-100 transition flex items-center gap-1.5">
                         <i class="fa-regular fa-copy text-[11px]"></i>
                         <span>Copy Public Form Link</span>
                     </button>
-                    <a :href="publicFormUrl" target="_blank"
-                        class="px-3.5 py-2 rounded-full text-xs font-bold text-sky-700 bg-sky-50 border border-sky-200 hover:bg-sky-100 transition flex items-center gap-1.5">
-                        <i class="fa-solid fa-arrow-up-right-from-square text-[11px]"></i>
-                        <span>Open Public Form</span>
-                    </a>
-                    <button @click="simulateGoogleFormLead" :disabled="busy"
-                        class="px-3.5 py-2 rounded-full text-xs font-bold text-indigo-700 bg-indigo-50 border border-indigo-200 hover:bg-indigo-100 transition">
-                        Simulate Lead
+                    <button v-if="activeTab === 'kitchen'" type="button" @click="printBoxLabels"
+                        class="px-4 py-2 rounded-full text-xs font-bold text-white bg-heading hover:opacity-95 transition flex items-center gap-1.5">
+                        <i class="fa-solid fa-print text-[11px]"></i>
+                        <span>Print 4x6 Box Labels</span>
+                    </button>
+                    <button v-if="activeTab === 'menu'" type="button" @click="openUnifiedItemModal()"
+                        class="px-4 py-2 rounded-full text-xs font-bold text-white bg-emerald-500 hover:bg-emerald-600 shadow-xs transition">
+                        + Add Recipe / Food Item
                     </button>
                     <button @click="refreshAll" :disabled="busy"
                         class="px-4 py-2 rounded-full text-xs font-bold text-heading bg-white border border-slate-200 hover:bg-slate-50 transition flex items-center gap-1.5">
@@ -45,85 +43,68 @@
                 </div>
             </div>
 
-            <!-- 5 Circular Ring KPI Cards -->
-            <div class="grid grid-cols-2 md:grid-cols-5 gap-3 mt-5" v-if="summary">
-                <div class="p-3.5 rounded-2xl bg-gradient-to-br from-emerald-50/90 to-teal-50/50 border border-emerald-200/80 flex items-center gap-3">
-                    <div class="relative w-12 h-12 shrink-0 flex items-center justify-center">
-                        <svg viewBox="0 0 48 48" class="w-full h-full -rotate-90">
-                            <circle cx="24" cy="24" r="19" fill="none" stroke="#D1FAE5" stroke-width="4.5" />
-                            <circle cx="24" cy="24" r="19" fill="none" stroke="#10B981" stroke-width="4.5" stroke-linecap="round" stroke-dasharray="92 120" />
-                        </svg>
-                        <i class="fa-regular fa-calendar-check text-emerald-600 text-sm absolute"></i>
-                    </div>
-                    <div class="min-w-0">
-                        <div class="text-xl font-extrabold text-emerald-950 leading-tight">{{ summary.active_subscriptions }}</div>
-                        <div class="text-[11px] text-emerald-700 font-semibold truncate">Active Plans</div>
+            <!-- 4 Clean Plain-Language KPI Tiles for Leads CRM -->
+            <div v-if="activeTab === 'leads' && summary" class="grid grid-cols-2 md:grid-cols-4 gap-3 mt-5">
+                <div class="p-3.5 rounded-2xl bg-purple-50 border border-purple-200 flex items-center gap-3">
+                    <span class="w-10 h-10 rounded-xl bg-[#5B21B6] text-white flex items-center justify-center shrink-0"><i class="fa-solid fa-user-plus"></i></span>
+                    <div>
+                        <div class="text-xl font-extrabold text-heading">{{ summary.lead_count || 0 }}</div>
+                        <div class="text-[11px] font-semibold text-purple-800">Total New Leads</div>
                     </div>
                 </div>
-                <div class="p-3.5 rounded-2xl bg-gradient-to-br from-amber-50/90 to-yellow-50/50 border border-amber-200/80 flex items-center gap-3">
-                    <div class="relative w-12 h-12 shrink-0 flex items-center justify-center">
-                        <svg viewBox="0 0 48 48" class="w-full h-full -rotate-90">
-                            <circle cx="24" cy="24" r="19" fill="none" stroke="#FEF3C7" stroke-width="4.5" />
-                            <circle cx="24" cy="24" r="19" fill="none" stroke="#F59E0B" stroke-width="4.5" stroke-linecap="round" stroke-dasharray="65 120" />
-                        </svg>
-                        <i class="fa-solid fa-qrcode text-amber-600 text-sm absolute"></i>
-                    </div>
-                    <div class="min-w-0">
-                        <div class="text-xl font-extrabold text-amber-950 leading-tight">{{ summary.pending_qr_verifications }}</div>
-                        <div class="text-[11px] text-amber-700 font-semibold truncate">Pending QR Verify</div>
+                <div class="p-3.5 rounded-2xl bg-amber-50 border border-amber-200 flex items-center gap-3">
+                    <span class="w-10 h-10 rounded-xl bg-amber-500 text-white flex items-center justify-center shrink-0"><i class="fa-solid fa-qrcode"></i></span>
+                    <div>
+                        <div class="text-xl font-extrabold text-amber-950">{{ summary.pending_qr_verifications || 0 }}</div>
+                        <div class="text-[11px] font-semibold text-amber-800">Waiting Payment Check</div>
                     </div>
                 </div>
-                <div class="p-3.5 rounded-2xl bg-gradient-to-br from-rose-50/90 to-pink-50/50 border border-rose-200/80 flex items-center gap-3">
-                    <div class="relative w-12 h-12 shrink-0 flex items-center justify-center">
-                        <svg viewBox="0 0 48 48" class="w-full h-full -rotate-90">
-                            <circle cx="24" cy="24" r="19" fill="none" stroke="#FFE4E6" stroke-width="4.5" />
-                            <circle cx="24" cy="24" r="19" fill="none" stroke="#F43F5E" stroke-width="4.5" stroke-linecap="round" stroke-dasharray="84 120" />
-                        </svg>
-                        <i class="fa-solid fa-bowl-food text-rose-600 text-sm absolute"></i>
-                    </div>
-                    <div class="min-w-0">
-                        <div class="text-xl font-extrabold text-rose-950 leading-tight">{{ summary.today_lunch }} / {{ summary.today_dinner }}</div>
-                        <div class="text-[11px] text-rose-700 font-semibold truncate">Today Lunch / Dinner</div>
+                <div class="p-3.5 rounded-2xl bg-sky-50 border border-sky-200 flex items-center gap-3">
+                    <span class="w-10 h-10 rounded-xl bg-sky-500 text-white flex items-center justify-center shrink-0"><i class="fa-solid fa-seedling"></i></span>
+                    <div>
+                        <div class="text-xl font-extrabold text-sky-950">{{ summary.trial_leads || 0 }}</div>
+                        <div class="text-[11px] font-semibold text-sky-800">Trial Requests</div>
                     </div>
                 </div>
-                <div class="p-3.5 rounded-2xl bg-gradient-to-br from-orange-50/90 to-amber-50/50 border border-orange-200/80 flex items-center gap-3">
-                    <div class="relative w-12 h-12 shrink-0 flex items-center justify-center">
-                        <svg viewBox="0 0 48 48" class="w-full h-full -rotate-90">
-                            <circle cx="24" cy="24" r="19" fill="none" stroke="#FFEDD5" stroke-width="4.5" />
-                            <circle cx="24" cy="24" r="19" fill="none" stroke="#FB923C" stroke-width="4.5" stroke-linecap="round" stroke-dasharray="55 120" />
-                        </svg>
-                        <i class="fa-regular fa-clock text-orange-600 text-sm absolute"></i>
-                    </div>
-                    <div class="min-w-0">
-                        <div class="text-xl font-extrabold text-orange-950 leading-tight">{{ summary.today_skipped }} / {{ summary.expiring_soon }}</div>
-                        <div class="text-[11px] text-orange-700 font-semibold truncate">Skipped / Expiring</div>
-                    </div>
-                </div>
-                <div class="p-3.5 rounded-2xl bg-gradient-to-br from-sky-50/90 to-indigo-50/50 border border-sky-200/80 flex items-center gap-3">
-                    <div class="relative w-12 h-12 shrink-0 flex items-center justify-center">
-                        <svg viewBox="0 0 48 48" class="w-full h-full -rotate-90">
-                            <circle cx="24" cy="24" r="19" fill="none" stroke="#E0F2FE" stroke-width="4.5" />
-                            <circle cx="24" cy="24" r="19" fill="none" stroke="#0EA5E9" stroke-width="4.5" stroke-linecap="round" stroke-dasharray="98 120" />
-                        </svg>
-                        <span class="text-sky-600 font-extrabold text-sm absolute">₹</span>
-                    </div>
-                    <div class="min-w-0">
-                        <div class="text-xl font-extrabold text-sky-950 leading-tight">₹{{ Number(summary.total_revenue || 0).toFixed(0) }}</div>
-                        <div class="text-[11px] text-sky-700 font-semibold truncate">Collected Revenue</div>
+                <div class="p-3.5 rounded-2xl bg-emerald-50 border border-emerald-200 flex items-center gap-3">
+                    <span class="w-10 h-10 rounded-xl bg-emerald-500 text-white flex items-center justify-center shrink-0"><i class="fa-solid fa-users"></i></span>
+                    <div>
+                        <div class="text-xl font-extrabold text-emerald-950">{{ summary.active_subscriptions || 0 }}</div>
+                        <div class="text-[11px] font-semibold text-emerald-800">Active Subscribers</div>
                     </div>
                 </div>
             </div>
 
-            <!-- Tabs -->
-            <div class="inline-flex flex-wrap items-center gap-2 mt-4 p-1.5 rounded-2xl bg-slate-100/90 border border-purple-200/80 w-full">
-                <button v-for="t in tabs" :key="t.key" @click="activeTab = t.key"
-                    :class="activeTab === t.key
-                        ? 'bg-[#5B21B6] text-white border-[#5B21B6] shadow-md'
-                        : t.inactiveClass"
-                    class="inline-flex items-center gap-2 px-5 py-2.5 rounded-full text-xs sm:text-sm font-extrabold border transition-all cursor-pointer">
-                    <i :class="t.icon" class="text-xs"></i>
-                    <span>{{ t.label }}</span>
-                </button>
+            <!-- 4 Clean Plain-Language KPI Tiles for Active Subscribers -->
+            <div v-if="activeTab === 'subscribers' && summary" class="grid grid-cols-2 md:grid-cols-4 gap-3 mt-5">
+                <div class="p-3.5 rounded-2xl bg-emerald-50 border border-emerald-200 flex items-center gap-3">
+                    <span class="w-10 h-10 rounded-xl bg-emerald-500 text-white flex items-center justify-center shrink-0"><i class="fa-regular fa-calendar-check"></i></span>
+                    <div>
+                        <div class="text-xl font-extrabold text-emerald-950">{{ summary.active_subscriptions || 0 }}</div>
+                        <div class="text-[11px] font-semibold text-emerald-800">Active Plans</div>
+                    </div>
+                </div>
+                <div class="p-3.5 rounded-2xl bg-amber-50 border border-amber-200 flex items-center gap-3">
+                    <span class="w-10 h-10 rounded-xl bg-amber-500 text-white flex items-center justify-center shrink-0"><i class="fa-regular fa-clock"></i></span>
+                    <div>
+                        <div class="text-xl font-extrabold text-amber-950">{{ summary.expiring_soon || 0 }}</div>
+                        <div class="text-[11px] font-semibold text-amber-800">Expiring Soon (&le;3 Meals)</div>
+                    </div>
+                </div>
+                <div class="p-3.5 rounded-2xl bg-slate-100 border border-slate-200 flex items-center gap-3">
+                    <span class="w-10 h-10 rounded-xl bg-slate-600 text-white flex items-center justify-center shrink-0"><i class="fa-regular fa-circle-pause"></i></span>
+                    <div>
+                        <div class="text-xl font-extrabold text-slate-900">{{ summary.paused_subscriptions || 0 }}</div>
+                        <div class="text-[11px] font-semibold text-slate-700">Paused Plans</div>
+                    </div>
+                </div>
+                <div class="p-3.5 rounded-2xl bg-sky-50 border border-sky-200 flex items-center gap-3">
+                    <span class="w-10 h-10 rounded-xl bg-sky-500 text-white flex items-center justify-center font-extrabold shrink-0">₹</span>
+                    <div>
+                        <div class="text-xl font-extrabold text-sky-950">₹{{ Number(summary.total_revenue || 0).toLocaleString('en-IN') }}</div>
+                        <div class="text-[11px] font-semibold text-sky-800">Collected Revenue</div>
+                    </div>
+                </div>
             </div>
         </div>
 
@@ -132,119 +113,206 @@
             {{ notice }}
         </div>
 
-        <!-- TAB 1: SUBSCRIBERS & LEADS -->
-        <div v-if="activeTab === 'subscribers'" class="db-card p-5">
+        <!-- SECTION: NEW LEADS (CRM) -->
+        <div v-if="activeTab === 'leads'" class="db-card p-5">
             <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
-                <h3 class="db-card-title">Subscribers &amp; Onboarding Leads</h3>
                 <div class="flex flex-wrap gap-2">
-                    <input v-model="filters.search" @keyup.enter="loadSubscriptions" type="text"
-                        placeholder="Search name, phone..." class="db-field-control w-48 text-xs" />
-                    <select v-model="filters.status" @change="loadSubscriptions" class="db-field-control w-36 text-xs">
-                        <option value="">All Status</option>
-                        <option value="lead">Lead</option>
-                        <option value="active">Active</option>
-                        <option value="paused">Paused</option>
-                        <option value="completed">Completed</option>
-                    </select>
-                    <select v-model="filters.payment_status" @change="loadSubscriptions" class="db-field-control w-44 text-xs">
-                        <option value="">All Payments</option>
-                        <option value="verification_pending">QR Verification Pending</option>
-                        <option value="pending">Payment Pending</option>
-                        <option value="paid">Paid</option>
-                    </select>
+                    <button v-for="f in leadFilterPills" :key="f.key" type="button" @click="leadFilterMode = f.key"
+                        :class="leadFilterMode === f.key ? 'bg-[#5B21B6] text-white border-[#5B21B6]' : 'bg-slate-50 text-heading border-slate-200 hover:bg-slate-100'"
+                        class="px-3.5 py-1.5 rounded-full text-xs font-bold border transition-colors">
+                        {{ f.label }}
+                    </button>
                 </div>
+                <input v-model="filters.search" @keyup.enter="loadSubscriptions" type="text"
+                    placeholder="Search name or phone..." class="db-field-control w-56 text-xs" />
             </div>
 
             <div class="db-table-responsive">
                 <table class="db-table stripe">
                     <thead class="db-table-head">
                         <tr class="db-table-head-tr">
-                            <th class="db-table-head-th">Customer &amp; Source</th>
-                            <th class="db-table-head-th">Plan &amp; Meals</th>
-                            <th class="db-table-head-th">Health / Allergy Flag</th>
-                            <th class="db-table-head-th">Payment / UTR / QR</th>
-                            <th class="db-table-head-th">Cutoffs &amp; Status</th>
-                            <th class="db-table-head-th">Actions</th>
+                            <th class="db-table-head-th">Customer &amp; Contact</th>
+                            <th class="db-table-head-th">Requested Plan</th>
+                            <th class="db-table-head-th">Health &amp; Allergy Notes</th>
+                            <th class="db-table-head-th">Payment Proof</th>
+                            <th class="db-table-head-th">Next Step</th>
                         </tr>
                     </thead>
                     <tbody class="db-table-body">
-                        <tr v-for="sub in subscriptions" :key="sub.id" class="db-table-body-tr">
+                        <tr v-if="!filteredLeadsList.length">
+                            <td colspan="5" class="db-table-body-td text-center py-8 text-xs text-paragraph">
+                                No new leads waiting in this view.
+                            </td>
+                        </tr>
+                        <tr v-for="sub in filteredLeadsList" :key="sub.id" class="db-table-body-tr">
                             <td class="db-table-body-td">
-                                <div class="font-semibold text-heading">{{ sub.user?.name }}</div>
-                                <div class="text-xs text-paragraph">+91 {{ sub.user?.phone }}</div>
-                                <div v-if="sub.delivery_address" class="text-[11px] text-paragraph truncate max-w-[190px]" :title="sub.delivery_address">
+                                <div class="font-bold text-heading">{{ sub.user?.name }}</div>
+                                <div class="flex flex-wrap items-center gap-2 mt-1 text-xs">
+                                    <a v-if="sub.user?.phone" :href="`tel:+91${sub.user.phone}`"
+                                        class="px-2 py-0.5 rounded bg-purple-50 text-[#5B21B6] font-semibold hover:bg-purple-100">
+                                        Call +91 {{ sub.user.phone }}
+                                    </a>
+                                    <a v-if="sub.user?.phone" :href="`https://wa.me/91${sub.user.phone}`" target="_blank"
+                                        class="px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 font-semibold hover:bg-emerald-100">
+                                        WhatsApp
+                                    </a>
+                                </div>
+                                <div v-if="sub.delivery_address" class="text-[11px] text-paragraph truncate max-w-[220px] mt-1" :title="sub.delivery_address">
                                     {{ sub.delivery_address }}
                                 </div>
-                                <span class="inline-block mt-1 px-2 py-0.5 text-[10px] font-semibold rounded bg-slate-100 text-slate-700 uppercase">
+                                <span class="inline-block mt-1 px-2 py-0.5 text-[10px] font-bold rounded bg-slate-100 text-slate-700">
                                     {{ formatSourceLabel(sub.source) }}
                                 </span>
-                                <span v-if="sub.is_trial"
-                                    class="inline-block mt-1 ml-1 px-2 py-0.5 text-[10px] font-semibold rounded bg-purple-100 text-purple-700">
-                                    TRIAL
+                                <span v-if="sub.is_trial" class="inline-block mt-1 ml-1 px-2 py-0.5 text-[10px] font-bold rounded bg-purple-100 text-purple-800">
+                                    Trial
                                 </span>
                             </td>
-                            <td class="db-table-body-td text-xs">
-                                <div class="font-semibold">{{ sub.plan_code }} ({{ sub.meal_preference }})</div>
-                                <div>{{ sub.meal_slot }} • {{ sub.duration_days }}d</div>
-                                <div class="mt-1 font-bold text-primary">
-                                    {{ sub.meals_remaining }} / {{ sub.total_meals }} meals left
-                                </div>
-                                <div class="text-[11px] text-paragraph">{{ sub.start_date }} → {{ sub.end_date }}</div>
+                            <td class="db-table-body-td text-xs space-y-1">
+                                <div class="font-bold text-heading">{{ formatPlanLabel(sub.plan_code, sub.duration_days) }}</div>
+                                <span class="inline-block px-2 py-0.5 rounded-full text-[10px] font-bold"
+                                    :class="String(sub.meal_preference || '').toLowerCase() === 'veg' ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'">
+                                    {{ sub.meal_preference }}
+                                </span>
+                                <div>{{ sub.meal_slot }} • {{ sub.total_meals }} meals</div>
+                                <div class="text-[11px] text-paragraph">Starts: <b>{{ sub.start_date }}</b></div>
                             </td>
                             <td class="db-table-body-td text-xs max-w-xs">
-                                <div><span class="font-medium">Goal:</span> {{ sub.health_profile?.fitness_goal || '-' }}</div>
+                                <div><span class="font-semibold">Goal:</span> {{ sub.health_profile?.fitness_goal || '-' }}</div>
                                 <div>
-                                    <span class="font-medium">Profile:</span>
+                                    <span class="font-semibold">Body:</span>
                                     {{ sub.health_profile?.age ? sub.health_profile.age + 'y • ' : '' }}{{ sub.health_profile?.gender ? sub.health_profile.gender + ' • ' : '' }}{{ sub.health_profile?.height_weight_raw || '-' }}
                                 </div>
                                 <div v-if="hasAlert(sub)" class="mt-1 p-1.5 rounded bg-red-50 border border-red-200 text-red-700 font-semibold">
                                     ⚠ {{ sub.health_profile?.allergies_avoid }} | {{ sub.health_profile?.medical_conditions }}
                                 </div>
-                                <div v-else class="text-emerald-700 mt-1">Standard (No Allergies)</div>
+                                <div v-else class="text-emerald-700 mt-1 font-medium">No allergies</div>
                             </td>
-                            <td class="db-table-body-td text-xs">
-                                <div class="font-semibold">₹{{ Number(sub.total_amount || 0).toFixed(0) }}</div>
-                                <div class="uppercase text-[10px] font-semibold text-slate-600">{{ sub.payment_method }}</div>
-                                <span class="inline-block mt-1 px-2 py-0.5 rounded text-[10px] font-semibold"
-                                    :class="sub.payment_status === 'paid' ? 'bg-emerald-100 text-emerald-700' : (sub.payment_status === 'verification_pending' ? 'bg-amber-100 text-amber-800' : 'bg-gray-100 text-gray-700')">
-                                    {{ sub.payment_status }}
+                            <td class="db-table-body-td text-xs space-y-1">
+                                <div class="text-sm font-extrabold text-heading">₹{{ Number(sub.total_amount || 0).toLocaleString('en-IN') }}</div>
+                                <span class="inline-block px-2 py-0.5 rounded text-[10px] font-bold"
+                                    :class="sub.payment_status === 'paid' ? 'bg-emerald-100 text-emerald-700' : (sub.payment_status === 'verification_pending' ? 'bg-amber-100 text-amber-800' : 'bg-slate-100 text-slate-700')">
+                                    {{ formatPaymentStatus(sub.payment_status) }}
                                 </span>
-                                <div v-if="sub.utr_reference" class="mt-1 text-[11px] font-mono">UTR: {{ sub.utr_reference }}</div>
+                                <div v-if="sub.utr_reference" class="text-[11px] font-mono text-slate-700">Ref: {{ sub.utr_reference }}</div>
                                 <a v-if="sub.payment_proof_url" :href="sub.payment_proof_url" target="_blank"
-                                    class="block mt-1 text-primary underline">View Proof</a>
-                            </td>
-                            <td class="db-table-body-td text-xs">
-                                <div>
-                                    Lunch: <span class="font-mono">{{ sub.custom_lunch_cutoff || settings.lunch_cutoff_time }}</span>
-                                    <span v-if="sub.custom_lunch_cutoff" class="text-[10px] text-indigo-600 font-bold"> (custom)</span>
-                                </div>
-                                <div>
-                                    Dinner: <span class="font-mono">{{ sub.custom_dinner_cutoff || settings.dinner_cutoff_time }}</span>
-                                    <span v-if="sub.custom_dinner_cutoff" class="text-[10px] text-indigo-600 font-bold"> (custom)</span>
-                                </div>
-                                <span class="inline-block mt-1 px-2 py-0.5 rounded text-[10px] font-bold uppercase"
-                                    :class="sub.status === 'active' ? 'bg-emerald-100 text-emerald-700' : (sub.status === 'paused' ? 'bg-amber-100 text-amber-700' : 'bg-sky-100 text-sky-700')">
-                                    {{ sub.status }}
-                                </span>
+                                    class="block text-primary font-semibold underline">View Payment Screenshot</a>
                             </td>
                             <td class="db-table-body-td text-xs">
                                 <div class="flex flex-col gap-1.5">
-                                    <button v-if="sub.payment_status !== 'paid' || sub.status === 'lead'"
-                                        @click="verifyActivate(sub)"
-                                        class="px-2.5 py-1 rounded bg-emerald-600 text-white font-semibold hover:bg-emerald-700">
-                                        Verify &amp; Activate
-                                    </button>
-                                    <button @click="openAdminPlanner(sub)"
-                                        class="px-2.5 py-1 rounded bg-purple-50 text-primary font-semibold border border-purple-200 hover:bg-purple-100">
-                                        Meal Planner
+                                    <button @click="verifyActivate(sub)" :disabled="busy"
+                                        class="px-3 py-1.5 rounded-lg bg-emerald-600 text-white font-bold hover:bg-emerald-700">
+                                        Approve &amp; Start Meals
                                     </button>
                                     <button @click="openOverrideModal(sub)"
-                                        class="px-2.5 py-1 rounded bg-indigo-50 text-indigo-700 font-semibold border border-indigo-200 hover:bg-indigo-100">
-                                        Edit Plan &amp; Overrides
+                                        class="px-3 py-1.5 rounded-lg bg-indigo-50 text-indigo-700 font-semibold border border-indigo-200 hover:bg-indigo-100">
+                                        Edit Customer &amp; Plan
+                                    </button>
+                                </div>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- SECTION: ACTIVE SUBSCRIBERS -->
+        <div v-if="activeTab === 'subscribers'" class="db-card p-5">
+            <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+                <div class="flex flex-wrap gap-2">
+                    <button v-for="f in subscriberFilterPills" :key="f.key" type="button" @click="subFilterMode = f.key"
+                        :class="subFilterMode === f.key ? 'bg-[#5B21B6] text-white border-[#5B21B6]' : 'bg-slate-50 text-heading border-slate-200 hover:bg-slate-100'"
+                        class="px-3.5 py-1.5 rounded-full text-xs font-bold border transition-colors">
+                        {{ f.label }}
+                    </button>
+                </div>
+                <input v-model="filters.search" @keyup.enter="loadSubscriptions" type="text"
+                    placeholder="Search name or phone..." class="db-field-control w-56 text-xs" />
+            </div>
+
+            <div class="db-table-responsive">
+                <table class="db-table stripe">
+                    <thead class="db-table-head">
+                        <tr class="db-table-head-tr">
+                            <th class="db-table-head-th">Subscriber</th>
+                            <th class="db-table-head-th">Plan &amp; Meals Left</th>
+                            <th class="db-table-head-th">Diet &amp; Allergies</th>
+                            <th class="db-table-head-th">Cutoffs &amp; Status</th>
+                            <th class="db-table-head-th">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody class="db-table-body">
+                        <tr v-if="!filteredSubscribersList.length">
+                            <td colspan="5" class="db-table-body-td text-center py-8 text-xs text-paragraph">
+                                No subscribers found in this view.
+                            </td>
+                        </tr>
+                        <tr v-for="sub in filteredSubscribersList" :key="sub.id" class="db-table-body-tr">
+                            <td class="db-table-body-td">
+                                <div class="font-bold text-heading">{{ sub.user?.name }}</div>
+                                <div class="flex flex-wrap items-center gap-2 mt-1 text-xs">
+                                    <a v-if="sub.user?.phone" :href="`tel:+91${sub.user.phone}`"
+                                        class="px-2 py-0.5 rounded bg-purple-50 text-[#5B21B6] font-semibold hover:bg-purple-100">
+                                        +91 {{ sub.user.phone }}
+                                    </a>
+                                    <a v-if="sub.user?.phone" :href="`https://wa.me/91${sub.user.phone}`" target="_blank"
+                                        class="px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 font-semibold hover:bg-emerald-100">
+                                        WhatsApp
+                                    </a>
+                                </div>
+                                <div v-if="sub.delivery_address" class="text-[11px] text-paragraph truncate max-w-[220px] mt-1" :title="sub.delivery_address">
+                                    {{ sub.delivery_address }}
+                                </div>
+                            </td>
+                            <td class="db-table-body-td text-xs min-w-[210px]">
+                                <div class="flex items-center gap-1.5">
+                                    <span class="font-bold text-heading">{{ formatPlanLabel(sub.plan_code, sub.duration_days) }}</span>
+                                    <span class="px-2 py-0.5 rounded-full text-[10px] font-bold"
+                                        :class="String(sub.meal_preference || '').toLowerCase() === 'veg' ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'">
+                                        {{ sub.meal_preference }}
+                                    </span>
+                                </div>
+                                <div class="text-[11px] text-paragraph mt-0.5">{{ sub.meal_slot }} • {{ sub.start_date }} to {{ sub.end_date }}</div>
+                                <div class="mt-2 flex items-center justify-between text-[11px] font-bold">
+                                    <span class="text-primary">{{ sub.meals_remaining }} of {{ sub.total_meals }} meals left</span>
+                                    <span v-if="Number(sub.meals_remaining) <= 3 && sub.status === 'active'" class="text-amber-700">Renew Soon</span>
+                                </div>
+                                <div class="w-full h-2 rounded-full bg-slate-100 overflow-hidden mt-1">
+                                    <div class="h-full bg-[#5B21B6] rounded-full transition-all"
+                                        :style="{ width: `${Math.min(100, Math.round((Number(sub.meals_remaining || 0) / Math.max(1, Number(sub.total_meals || 1))) * 100))}%` }"></div>
+                                </div>
+                            </td>
+                            <td class="db-table-body-td text-xs max-w-xs">
+                                <div><span class="font-semibold">Goal:</span> {{ sub.health_profile?.fitness_goal || '-' }}</div>
+                                <div>
+                                    <span class="font-semibold">Body:</span>
+                                    {{ sub.health_profile?.age ? sub.health_profile.age + 'y • ' : '' }}{{ sub.health_profile?.gender ? sub.health_profile.gender + ' • ' : '' }}{{ sub.health_profile?.height_weight_raw || '-' }}
+                                </div>
+                                <div v-if="hasAlert(sub)" class="mt-1 p-1.5 rounded bg-red-50 border border-red-200 text-red-700 font-semibold">
+                                    ⚠ {{ sub.health_profile?.allergies_avoid }} | {{ sub.health_profile?.medical_conditions }}
+                                </div>
+                                <div v-else class="text-emerald-700 mt-1 font-medium">Standard diet</div>
+                            </td>
+                            <td class="db-table-body-td text-xs">
+                                <span class="inline-block mb-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase"
+                                    :class="sub.status === 'active' ? 'bg-emerald-100 text-emerald-800' : (sub.status === 'paused' ? 'bg-amber-100 text-amber-800' : 'bg-slate-200 text-slate-700')">
+                                    {{ sub.status }}
+                                </span>
+                                <div>Lunch Cutoff: <span class="font-mono">{{ sub.custom_lunch_cutoff || settings.lunch_cutoff_time }}</span></div>
+                                <div>Dinner Cutoff: <span class="font-mono">{{ sub.custom_dinner_cutoff || settings.dinner_cutoff_time }}</span></div>
+                            </td>
+                            <td class="db-table-body-td text-xs">
+                                <div class="flex flex-col gap-1.5">
+                                    <button @click="openAdminPlanner(sub)"
+                                        class="px-3 py-1 rounded-lg bg-purple-50 text-primary font-bold border border-purple-200 hover:bg-purple-100">
+                                        Customize Meals
+                                    </button>
+                                    <button @click="openOverrideModal(sub)"
+                                        class="px-3 py-1 rounded-lg bg-indigo-50 text-indigo-700 font-semibold border border-indigo-200 hover:bg-indigo-100">
+                                        Edit Customer &amp; Plan
                                     </button>
                                     <button v-if="sub.status === 'active' || sub.status === 'paused'"
                                         @click="togglePause(sub)"
-                                        class="px-2.5 py-1 rounded bg-amber-50 text-amber-800 font-semibold border border-amber-200">
+                                        class="px-3 py-1 rounded-lg bg-amber-50 text-amber-800 font-semibold border border-amber-200 hover:bg-amber-100">
                                         {{ sub.status === 'paused' ? 'Resume Plan' : 'Pause Plan' }}
                                     </button>
                                 </div>
@@ -255,81 +323,165 @@
             </div>
         </div>
 
-        <!-- TAB 2: KITCHEN PREP SHEET -->
-        <div v-if="activeTab === 'kitchen'" class="db-card p-5">
-            <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
-                <div>
-                    <h3 class="db-card-title">Kitchen Daily Prep Sheet</h3>
-                    <p class="text-xs text-paragraph">Auto-deducts skipped &amp; paused meals; highlights allergy/medical warnings.</p>
-                </div>
-                <div class="flex flex-wrap gap-2 items-center">
-                    <input v-model="kitchenDate" @change="loadKitchenSheet" type="date" class="db-field-control w-40 text-xs" />
-                    <select v-model="kitchenSlot" @change="loadKitchenSheet" class="db-field-control w-32 text-xs">
-                        <option value="">All Slots</option>
-                        <option value="Lunch">Lunch</option>
-                        <option value="Dinner">Dinner</option>
-                    </select>
-                    <button @click="printBoxLabels" class="db-btn py-2 px-3 text-xs text-white bg-heading rounded-lg">
-                        Print 4x6 Box Labels
+        <!-- SECTION: KITCHEN DASHBOARD (PREP & DELIVERY) -->
+        <div v-if="activeTab === 'kitchen'" class="db-card p-5 space-y-5">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+                <div class="flex flex-wrap items-center gap-2">
+                    <button type="button" @click="setKitchenDay('today')"
+                        :class="isKitchenToday ? 'bg-[#5B21B6] text-white' : 'bg-slate-100 text-heading hover:bg-slate-200'"
+                        class="px-3.5 py-2 rounded-lg text-xs font-bold transition-colors">
+                        Today
                     </button>
+                    <button type="button" @click="setKitchenDay('tomorrow')"
+                        :class="isKitchenTomorrow ? 'bg-[#5B21B6] text-white' : 'bg-slate-100 text-heading hover:bg-slate-200'"
+                        class="px-3.5 py-2 rounded-lg text-xs font-bold transition-colors">
+                        Tomorrow
+                    </button>
+                    <input v-model="kitchenDate" @change="loadKitchenSheet" type="date" class="db-field-control w-40 text-xs" />
+                    <div class="inline-flex rounded-lg bg-slate-100 p-0.5">
+                        <button v-for="sl in ['', 'Lunch', 'Dinner']" :key="sl || 'all'" type="button"
+                            @click="kitchenSlot = sl; loadKitchenSheet();"
+                            :class="kitchenSlot === sl ? 'bg-white text-heading shadow-xs font-bold' : 'text-paragraph font-medium'"
+                            class="px-3 py-1.5 rounded-md text-xs transition">
+                            {{ sl || 'All Slots' }}
+                        </button>
+                    </div>
                 </div>
             </div>
 
-            <div class="grid grid-cols-2 md:grid-cols-6 gap-2 mb-4" v-if="kitchen.counts">
-                <div class="p-3 rounded-lg bg-slate-50 border text-xs"><b>Active Boxes:</b> {{ kitchen.counts.total_scheduled }}</div>
-                <div class="p-3 rounded-lg bg-slate-50 border text-xs"><b>Lunch:</b> {{ kitchen.counts.lunch_count }}</div>
-                <div class="p-3 rounded-lg bg-slate-50 border text-xs"><b>Dinner:</b> {{ kitchen.counts.dinner_count }}</div>
-                <div class="p-3 rounded-lg bg-emerald-50 border text-xs"><b>Veg / Non-Veg:</b> {{ kitchen.counts.veg_count }} / {{ kitchen.counts.non_veg_count }}</div>
-                <div class="p-3 rounded-lg bg-red-50 border border-red-200 text-xs text-red-700"><b>Allergy Custom:</b> {{ kitchen.counts.allergy_count }}</div>
-                <div class="p-3 rounded-lg bg-amber-50 border text-xs"><b>Skipped / Done:</b> {{ kitchen.counts.skipped_count }} / {{ kitchen.counts.delivered_count }}</div>
+            <!-- 6 Clear Kitchen Count Cards -->
+            <div class="grid grid-cols-2 md:grid-cols-6 gap-3" v-if="kitchen.counts">
+                <div class="p-3.5 rounded-xl bg-purple-50 border border-purple-200">
+                    <div class="text-[11px] font-bold text-purple-800 uppercase">Total Meals to Cook</div>
+                    <div class="text-2xl font-extrabold text-heading mt-1">{{ kitchen.counts.total_scheduled }}</div>
+                </div>
+                <div class="p-3.5 rounded-xl bg-emerald-50 border border-emerald-200">
+                    <div class="text-[11px] font-bold text-emerald-800 uppercase">Veg Boxes</div>
+                    <div class="text-2xl font-extrabold text-emerald-950 mt-1">{{ kitchen.counts.veg_count }}</div>
+                    <div class="text-[11px] text-emerald-700 font-medium">L: {{ kitchen.counts.veg_lunch_count || 0 }} • D: {{ kitchen.counts.veg_dinner_count || 0 }}</div>
+                </div>
+                <div class="p-3.5 rounded-xl bg-rose-50 border border-rose-200">
+                    <div class="text-[11px] font-bold text-rose-800 uppercase">Non-Veg Boxes</div>
+                    <div class="text-2xl font-extrabold text-rose-950 mt-1">{{ kitchen.counts.non_veg_count }}</div>
+                    <div class="text-[11px] text-rose-700 font-medium">L: {{ kitchen.counts.non_veg_lunch_count || 0 }} • D: {{ kitchen.counts.non_veg_dinner_count || 0 }}</div>
+                </div>
+                <div class="p-3.5 rounded-xl bg-sky-50 border border-sky-200">
+                    <div class="text-[11px] font-bold text-sky-800 uppercase">Lunch / Dinner</div>
+                    <div class="text-2xl font-extrabold text-sky-950 mt-1">{{ kitchen.counts.lunch_count }} / {{ kitchen.counts.dinner_count }}</div>
+                </div>
+                <div class="p-3.5 rounded-xl bg-amber-50 border border-amber-200">
+                    <div class="text-[11px] font-bold text-amber-800 uppercase">Skipped / Paused</div>
+                    <div class="text-2xl font-extrabold text-amber-950 mt-1">{{ kitchen.counts.skipped_count }} / {{ kitchen.counts.paused_count || 0 }}</div>
+                    <div class="text-[10px] text-amber-700 font-semibold">Do not cook</div>
+                </div>
+                <div class="p-3.5 rounded-xl bg-red-50 border-2 border-red-200">
+                    <div class="text-[11px] font-bold text-red-800 uppercase">Allergy / Special Diet</div>
+                    <div class="text-2xl font-extrabold text-red-950 mt-1">{{ kitchen.counts.allergy_count }}</div>
+                </div>
+            </div>
+
+            <!-- Dish Batch Summary ("What to Cook Today") -->
+            <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200">
+                <div class="text-xs font-extrabold text-heading mb-2">What to Cook (Dish Batch Summary)</div>
+                <div v-if="!(kitchen.dish_prep_summary || []).length" class="text-xs text-paragraph">
+                    No active meals scheduled for this date.
+                </div>
+                <div v-else class="flex flex-wrap gap-2">
+                    <div v-for="(dish, idx) in kitchen.dish_prep_summary" :key="idx"
+                        class="px-3 py-1.5 rounded-xl bg-white border border-purple-200 text-xs flex items-center gap-2 shadow-2xs">
+                        <span class="px-2 py-0.5 rounded bg-[#5B21B6] text-white font-extrabold">{{ dish.count }} &times;</span>
+                        <span class="font-bold text-heading">{{ dish.dish_name }}</span>
+                        <span class="px-1.5 py-0.5 rounded-full text-[10px] font-bold"
+                            :class="dish.meal_preference === 'Veg' ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'">
+                            {{ dish.meal_preference }}
+                        </span>
+                        <span class="text-[10px] font-semibold text-purple-700">{{ dish.meal_slot }}</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Kitchen Table Quick Filter Pills -->
+            <div class="flex flex-wrap gap-2">
+                <button v-for="kf in kitchenFilterPills" :key="kf.key" type="button" @click="kitchenFilterMode = kf.key"
+                    :class="kitchenFilterMode === kf.key ? 'bg-[#5B21B6] text-white border-[#5B21B6]' : 'bg-white text-heading border-slate-200 hover:bg-slate-50'"
+                    class="px-3.5 py-1.5 rounded-full text-xs font-bold border transition-colors">
+                    {{ kf.label }}
+                </button>
             </div>
 
             <div class="db-table-responsive">
                 <table class="db-table stripe" id="kitchen-print-area">
                     <thead class="db-table-head">
                         <tr class="db-table-head-tr">
-                            <th class="db-table-head-th">Slot</th>
-                            <th class="db-table-head-th">Subscriber &amp; Address</th>
-                            <th class="db-table-head-th">Preference &amp; Safety Warning</th>
-                            <th class="db-table-head-th">Status</th>
-                            <th class="db-table-head-th">Kitchen / Rider Action</th>
+                            <th class="db-table-head-th">Meal Time</th>
+                            <th class="db-table-head-th">Customer &amp; Delivery Address</th>
+                            <th class="db-table-head-th">Box Dish &amp; Allergy Warning</th>
+                            <th class="db-table-head-th">Kitchen Status</th>
+                            <th class="db-table-head-th">Update Progress</th>
                         </tr>
                     </thead>
                     <tbody class="db-table-body">
-                        <tr v-for="d in kitchen.deliveries" :key="d.id" class="db-table-body-tr">
-                            <td class="db-table-body-td text-xs font-bold">{{ d.meal_slot }}</td>
+                        <tr v-if="!filteredKitchenDeliveries.length">
+                            <td colspan="5" class="db-table-body-td text-center py-8 text-xs text-paragraph">
+                                No boxes match the current filter.
+                            </td>
+                        </tr>
+                        <tr v-for="d in filteredKitchenDeliveries" :key="d.id"
+                            :class="d.status === 'skipped' || d.status === 'paused' ? 'db-table-body-tr bg-slate-50/80 opacity-65' : 'db-table-body-tr'">
+                            <td class="db-table-body-td text-xs font-bold">
+                                <div>{{ d.meal_slot }}</div>
+                                <span class="inline-block mt-1 px-2 py-0.5 rounded-full text-[10px] font-bold"
+                                    :class="String(d.meal_preference || d.subscription?.meal_preference || '').toLowerCase() === 'veg' ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'">
+                                    {{ d.meal_preference || d.subscription?.meal_preference || 'Non-Veg' }}
+                                </span>
+                            </td>
                             <td class="db-table-body-td text-xs">
-                                <div class="font-semibold">{{ d.user?.name }} (+91 {{ d.user?.phone }})</div>
+                                <div class="font-bold text-heading">{{ d.user?.name }} (+91 {{ d.user?.phone }})</div>
                                 <div class="text-paragraph">{{ d.delivery_address }}</div>
                             </td>
                             <td class="db-table-body-td text-xs">
-                                <span class="font-semibold">{{ d.meal_preference || d.subscription?.meal_preference }}</span> • {{ d.subscription?.health_profile?.fitness_goal }}
-                                <div v-if="d.planned_meal_name" class="mt-1 font-semibold text-heading">
+                                <div class="text-paragraph">{{ d.subscription?.health_profile?.fitness_goal || 'Healthy Meal' }}</div>
+                                <div v-if="d.planned_meal_name" class="mt-1 font-bold text-heading">
                                     Box: {{ d.planned_meal_name }}
                                     <span v-if="d.calories_kcal" class="text-primary">({{ d.calories_kcal }} kcal / {{ d.protein_g }}g P)</span>
-                                    <span v-if="d.is_customized" class="ml-1 px-1.5 py-0.5 rounded bg-purple-100 text-primary text-[10px]">SWAPPED</span>
+                                    <span v-if="d.is_customized" class="ml-1 px-1.5 py-0.5 rounded bg-purple-100 text-primary text-[10px]">CUSTOMIZED</span>
                                 </div>
-                                <div v-if="d.customization_notes" class="mt-0.5 text-[11px] text-indigo-700 font-medium">
-                                    Note: {{ d.customization_notes }}
+                                <div v-if="d.customization_notes" class="mt-0.5 text-[11px] text-indigo-700 font-semibold">
+                                    Prep Note: {{ d.customization_notes }}
                                 </div>
                                 <div v-if="d.allergy_flag" class="mt-1 px-2 py-1 rounded bg-red-100 text-red-800 font-bold">
-                                    CUSTOM DIET: {{ d.subscription?.health_profile?.allergies_avoid }} | {{ d.subscription?.health_profile?.medical_conditions }}
+                                    ALLERGY / SPECIAL DIET: {{ d.subscription?.health_profile?.allergies_avoid }} | {{ d.subscription?.health_profile?.medical_conditions }}
                                 </div>
                             </td>
                             <td class="db-table-body-td text-xs">
-                                <span class="px-2 py-0.5 rounded font-bold uppercase text-[10px]"
-                                    :class="d.status === 'delivered' ? 'bg-emerald-100 text-emerald-800' : (d.status === 'skipped' ? 'bg-red-100 text-red-700' : 'bg-sky-100 text-sky-800')">
-                                    {{ d.status }}
+                                <span class="px-2.5 py-0.5 rounded-full font-bold text-[10px]"
+                                    :class="d.status === 'delivered' ? 'bg-emerald-100 text-emerald-800' : (d.status === 'skipped' || d.status === 'paused' ? 'bg-amber-100 text-amber-800' : 'bg-sky-100 text-sky-800')">
+                                    {{ formatKitchenStatus(d.status) }}
                                 </span>
                             </td>
                             <td class="db-table-body-td text-xs">
                                 <div class="flex flex-wrap gap-1" v-if="d.status !== 'skipped' && d.status !== 'paused'">
-                                    <button @click="setDeliveryStatus(d, 'kitchen_prep')" class="px-2 py-1 rounded bg-amber-100 text-amber-900">Prep</button>
-                                    <button @click="setDeliveryStatus(d, 'packed')" class="px-2 py-1 rounded bg-indigo-100 text-indigo-900">Pack</button>
-                                    <button @click="setDeliveryStatus(d, 'out_for_delivery')" class="px-2 py-1 rounded bg-sky-100 text-sky-900">Dispatch</button>
-                                    <button @click="setDeliveryStatus(d, 'delivered')" class="px-2 py-1 rounded bg-emerald-600 text-white">Delivered</button>
+                                    <button @click="setDeliveryStatus(d, 'kitchen_prep')"
+                                        :class="d.status === 'kitchen_prep' ? 'ring-2 ring-amber-500 font-bold' : ''"
+                                        class="px-2.5 py-1 rounded bg-amber-100 text-amber-900 hover:bg-amber-200">
+                                        Start Cooking
+                                    </button>
+                                    <button @click="setDeliveryStatus(d, 'packed')"
+                                        :class="d.status === 'packed' ? 'ring-2 ring-indigo-500 font-bold' : ''"
+                                        class="px-2.5 py-1 rounded bg-indigo-100 text-indigo-900 hover:bg-indigo-200">
+                                        Mark Packed
+                                    </button>
+                                    <button @click="setDeliveryStatus(d, 'out_for_delivery')"
+                                        :class="d.status === 'out_for_delivery' ? 'ring-2 ring-sky-500 font-bold' : ''"
+                                        class="px-2.5 py-1 rounded bg-sky-100 text-sky-900 hover:bg-sky-200">
+                                        Out for Delivery
+                                    </button>
+                                    <button @click="setDeliveryStatus(d, 'delivered')"
+                                        class="px-2.5 py-1 rounded bg-emerald-600 text-white font-semibold hover:bg-emerald-700">
+                                        Mark Delivered
+                                    </button>
                                 </div>
-                                <span v-else class="text-gray-400 italic">Excluded ({{ d.status }})</span>
+                                <span v-else class="text-amber-700 font-semibold italic">Do Not Cook ({{ formatKitchenStatus(d.status) }})</span>
                             </td>
                         </tr>
                     </tbody>
@@ -592,10 +744,16 @@
                             <b>Google Form Webhook URL (Kept Active During Changeover):</b>
                             <code class="ml-2 text-slate-800 select-all">{{ googleWebhookUrl }}</code>
                         </div>
-                        <button type="button" @click="copyPublicLink(googleWebhookUrl, 'Google Form webhook URL')"
-                            class="px-3 py-1 rounded-lg bg-white border border-slate-200 text-slate-700 font-semibold hover:bg-slate-100">
-                            Copy Webhook
-                        </button>
+                        <div class="flex gap-2">
+                            <button type="button" @click="copyPublicLink(googleWebhookUrl, 'Google Form webhook URL')"
+                                class="px-3 py-1 rounded-lg bg-white border border-slate-200 text-slate-700 font-semibold hover:bg-slate-100">
+                                Copy Webhook
+                            </button>
+                            <button type="button" @click="simulateGoogleFormLead" :disabled="busy"
+                                class="px-3 py-1 rounded-lg bg-indigo-50 border border-indigo-200 text-indigo-700 font-semibold hover:bg-indigo-100">
+                                Test Sample Lead
+                            </button>
+                        </div>
                     </div>
                 </div>
                 <div>
@@ -1989,9 +2147,38 @@ import appService from "../../../services/appService";
 export default {
     name: "MealSubscriptionDashboardComponent",
     components: { ItemCreateComponent },
+    props: {
+        section: {
+            type: String,
+            default: "subscribers",
+        },
+    },
     data() {
         return {
-            activeTab: "subscribers",
+            activeTab: this.section || "subscribers",
+            leadFilterMode: "all",
+            subFilterMode: "all",
+            kitchenFilterMode: "all",
+            leadFilterPills: [
+                { key: "all", label: "All Leads" },
+                { key: "verification_pending", label: "Waiting Payment Check" },
+                { key: "pending", label: "Payment Not Yet Sent" },
+                { key: "trial", label: "Trial Only" },
+            ],
+            subscriberFilterPills: [
+                { key: "all", label: "All Subscribers" },
+                { key: "active", label: "Active" },
+                { key: "expiring", label: "Expiring Soon (≤3 Meals)" },
+                { key: "paused", label: "Paused" },
+                { key: "completed", label: "Completed" },
+            ],
+            kitchenFilterPills: [
+                { key: "all", label: "All Boxes" },
+                { key: "veg", label: "Veg Only" },
+                { key: "non_veg", label: "Non-Veg Only" },
+                { key: "allergy", label: "Allergy Only" },
+                { key: "excluded", label: "Excluded (Skipped/Paused)" },
+            ],
             tabs: [
                 {
                     key: "subscribers",
@@ -2266,8 +2453,84 @@ export default {
         googleWebhookUrl() {
             return `${this.siteOrigin}/api/webhooks/google-form-lead`;
         },
+        sectionHeader() {
+            const map = {
+                leads: {
+                    title: "New Leads & Sales CRM",
+                    subtitle: "Follow up new form inquiries, check payment proof, and start their meal plan in 1 click.",
+                    icon: "fa-solid fa-user-plus",
+                },
+                subscribers: {
+                    title: "Active Subscribers",
+                    subtitle: "Track meals left, pause or skip meals on request, and customize daily boxes.",
+                    icon: "fa-solid fa-users",
+                },
+                kitchen: {
+                    title: "Kitchen Prep & Delivery Dashboard",
+                    subtitle: "See exact Veg, Non-Veg, skipped, and allergy box counts for today or tomorrow.",
+                    icon: "fa-solid fa-fire-burner",
+                },
+                menu: {
+                    title: "Weekly Meal Planning & Recipes",
+                    subtitle: "Plan 4-week rotating menus, drag and drop recipes onto meals, and manage nutrition targets.",
+                    icon: "fa-regular fa-calendar-days",
+                },
+                settings: {
+                    title: "Subscription Plans & Settings",
+                    subtitle: "Create custom plans, set Veg/Non-Veg meal rates, cutoffs, UPI QR, and share your public form link.",
+                    icon: "fa-solid fa-sliders",
+                },
+            };
+            return map[this.activeTab] || map.subscribers;
+        },
+        isKitchenToday() {
+            return this.kitchenDate === this.localDateStr(0);
+        },
+        isKitchenTomorrow() {
+            return this.kitchenDate === this.localDateStr(1);
+        },
+        filteredLeadsList() {
+            return (this.subscriptions || []).filter((sub) => {
+                if (this.leadFilterMode === "verification_pending") return sub.payment_status === "verification_pending";
+                if (this.leadFilterMode === "pending") return sub.payment_status === "pending";
+                if (this.leadFilterMode === "trial") return Boolean(sub.is_trial);
+                return true;
+            });
+        },
+        filteredSubscribersList() {
+            return (this.subscriptions || []).filter((sub) => {
+                if (this.subFilterMode === "active") return sub.status === "active";
+                if (this.subFilterMode === "expiring") return sub.status === "active" && Number(sub.meals_remaining || 0) <= 3;
+                if (this.subFilterMode === "paused") return sub.status === "paused";
+                if (this.subFilterMode === "completed") return sub.status === "completed";
+                return true;
+            });
+        },
+        filteredKitchenDeliveries() {
+            const list = this.kitchen?.deliveries || [];
+            return list.filter((d) => {
+                const isExcluded = d.status === "skipped" || d.status === "paused";
+                const isVeg = String(d.meal_preference || d.subscription?.meal_preference || "").toLowerCase() === "veg";
+                if (this.kitchenFilterMode === "veg") return !isExcluded && isVeg;
+                if (this.kitchenFilterMode === "non_veg") return !isExcluded && !isVeg;
+                if (this.kitchenFilterMode === "allergy") return !isExcluded && Boolean(d.allergy_flag);
+                if (this.kitchenFilterMode === "excluded") return isExcluded;
+                return true;
+            });
+        },
+    },
+    watch: {
+        section(newSection) {
+            this.activeTab = newSection || "subscribers";
+            if (newSection === "leads" || newSection === "subscribers") {
+                this.loadSubscriptions();
+            } else if (newSection === "kitchen") {
+                this.loadKitchenSheet();
+            }
+        },
     },
     mounted() {
+        this.activeTab = this.section || "subscribers";
         this.refreshAll();
     },
     methods: {
@@ -2275,11 +2538,56 @@ export default {
             this.notice = msg;
             this.noticeError = isError;
         },
+        localDateStr(offsetDays = 0) {
+            const d = new Date();
+            d.setDate(d.getDate() + offsetDays);
+            const y = d.getFullYear();
+            const m = String(d.getMonth() + 1).padStart(2, "0");
+            const day = String(d.getDate()).padStart(2, "0");
+            return `${y}-${m}-${day}`;
+        },
+        setKitchenDay(mode) {
+            this.kitchenDate = this.localDateStr(mode === "tomorrow" ? 1 : 0);
+            this.loadKitchenSheet();
+        },
+        formatPlanLabel(code, days) {
+            const found = (this.plansEditor || []).find((p) => p.code === code);
+            if (found?.name) {
+                return days ? `${found.name} (${days}d)` : found.name;
+            }
+            const map = {
+                trial: "Trial Plan",
+                weekly_7d: "Weekly Plan",
+                biweekly_14d: "2-Week Plan",
+                monthly_30d: "Monthly Plan",
+            };
+            const label = map[code] || String(code || "Custom Plan").replace(/_/g, " ");
+            return days ? `${label} (${days}d)` : label;
+        },
+        formatPaymentStatus(st) {
+            if (st === "verification_pending") return "Waiting Payment Check";
+            if (st === "pending") return "Not Paid Yet";
+            if (st === "paid") return "Paid";
+            return String(st || "Pending");
+        },
+        formatKitchenStatus(st) {
+            const map = {
+                scheduled: "Pending",
+                kitchen_prep: "Cooking",
+                packed: "Packed",
+                out_for_delivery: "Out for Delivery",
+                delivered: "Delivered",
+                skipped: "Skipped",
+                paused: "Paused",
+                cancelled: "Cancelled",
+            };
+            return map[st] || String(st || "Pending");
+        },
         formatSourceLabel(src) {
             if (src === "public_form") return "Public Form";
             if (src === "google_form") return "Google Form";
             if (src === "customer_portal") return "Customer Portal";
-            return String(src || "admin").replace(/_/g, " ");
+            return "Manual Entry";
         },
         async copyPublicLink(url, label) {
             try {
@@ -2318,7 +2626,13 @@ export default {
             this.summary = res.data.data;
         },
         async loadSubscriptions() {
-            const res = await axios.get("admin/meal-subscriptions", { params: this.filters });
+            const params = { ...this.filters };
+            if (this.activeTab === "leads") {
+                params.segment = "leads";
+            } else if (this.activeTab === "subscribers") {
+                params.segment = "subscribers";
+            }
+            const res = await axios.get("admin/meal-subscriptions", { params });
             this.subscriptions = res.data.data;
         },
         async loadSettings() {

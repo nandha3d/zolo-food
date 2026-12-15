@@ -992,6 +992,7 @@ class MealSubscriptionFlowTest extends TestCase
             ->assertJsonPath('data.daily_deliveries.0.target_nutrition.protein_g', 50);
 
         // 3. MenuService hides dining-tables & subscribers and puts meal-subscriptions right after items
+        \Illuminate\Support\Facades\DB::table('menus')->delete();
         $now = now();
         \Illuminate\Support\Facades\DB::table('menus')->insert([
             ['name' => 'Dashboard', 'language' => 'dashboard', 'url' => 'dashboard', 'icon' => 'lab lab-dashboard', 'status' => 1, 'parent' => 0, 'priority' => 5, 'created_at' => $now, 'updated_at' => $now],
@@ -1227,15 +1228,111 @@ class MealSubscriptionFlowTest extends TestCase
         $this->seed(\Database\Seeders\MenuTableSeeder::class);
 
         $this->assertDatabaseHas('menus', [
-            'url'      => 'meal-subscriptions',
-            'name'     => 'Subscription Portal',
+            'language' => 'meal_subscriptions',
+            'name'     => 'Meal Subscriptions',
+            'url'      => '#',
             'priority' => 15,
             'status'   => 1,
         ]);
+
+        foreach ([
+            'meal-subscriptions/leads',
+            'meal-subscriptions/subscribers',
+            'meal-subscriptions/kitchen',
+            'meal-subscriptions/meal-planning',
+            'meal-subscriptions/plans',
+        ] as $childUrl) {
+            $this->assertDatabaseHas('menus', [
+                'url'    => $childUrl,
+                'status' => 1,
+            ]);
+        }
 
         $this->assertDatabaseHas('menus', [
             'url'    => 'dining-tables',
             'status' => 0,
         ]);
+
+        // Verify MenuService groups all 5 children right after Items
+        $adminRole = Role::where('name', 'Admin')->where('guard_name', 'sanctum')->first();
+        $menuTree = app(\App\Services\MenuService::class)->menu($adminRole);
+        $subGroup = collect($menuTree)->firstWhere('language', 'meal_subscriptions');
+        $this->assertNotNull($subGroup);
+        $childUrls = array_column($subGroup['children'] ?? [], 'url');
+        $this->assertSame([
+            'meal-subscriptions/leads',
+            'meal-subscriptions/subscribers',
+            'meal-subscriptions/kitchen',
+            'meal-subscriptions/meal-planning',
+            'meal-subscriptions/plans',
+        ], $childUrls);
+
+        // Verify Lead vs Subscriber segment split, Summary veg/non-veg counts, and Kitchen sheet dish summary
+        $leadId = (int) $res->json('data.id');
+        $activeDate = now()->addDay()->toDateString();
+
+        $activeRes = $this->withHeaders([
+            'x-api-key' => $this->apiKey,
+        ])->postJson('/api/frontend/meal-subscriptions/onboard', [
+            'lead_source'        => 'public_form',
+            'name'               => 'Arjun Karthik',
+            'phone'              => '9842299022',
+            'age'                => 29,
+            'gender'             => 'MALE',
+            'fitness_goal'       => 'Hitting my daily protein requirement',
+            'height_weight_raw'  => '176 cm / 74 kg',
+            'meal_preference'    => 'Non-Veg',
+            'medical_conditions' => 'Nothing',
+            'allergies_avoid'    => 'None',
+            'start_date'         => $activeDate,
+            'meals_per_day'      => '1 Meal/Day',
+            'duration_days'      => 7,
+            'meal_slot'          => 'Lunch',
+            'delivery_address'   => 'VOC Park, Erode 638001',
+            'payment_method'     => 'upi_qr',
+        ]);
+        $activeRes->assertCreated();
+        $activeId = (int) $activeRes->json('data.id');
+
+        $headers = ['x-api-key' => $this->apiKey];
+        $this->actingAs($this->admin, 'sanctum')
+            ->postJson("/api/admin/meal-subscriptions/{$activeId}/verify-activate", ['amount_paid' => 1540], $headers)
+            ->assertOk();
+
+        $leadsList = $this->actingAs($this->admin, 'sanctum')
+            ->getJson('/api/admin/meal-subscriptions?segment=leads', $headers)
+            ->assertOk();
+        $this->assertContains($leadId, array_column($leadsList->json('data'), 'id'));
+        $this->assertNotContains($activeId, array_column($leadsList->json('data'), 'id'));
+
+        $subsList = $this->actingAs($this->admin, 'sanctum')
+            ->getJson('/api/admin/meal-subscriptions?segment=subscribers', $headers)
+            ->assertOk();
+        $this->assertContains($activeId, array_column($subsList->json('data'), 'id'));
+        $this->assertNotContains($leadId, array_column($subsList->json('data'), 'id'));
+
+        $sumRes = $this->actingAs($this->admin, 'sanctum')
+            ->getJson("/api/admin/meal-subscriptions/summary?date={$activeDate}", $headers)
+            ->assertOk()
+            ->assertJsonStructure([
+                'data' => [
+                    'today_total', 'today_veg', 'today_non_veg', 'today_allergy',
+                    'dish_prep_summary', 'action_leads', 'expiring_subscribers', 'today_status_breakdown',
+                ],
+            ]);
+        $this->assertSame(1, (int) $sumRes->json('data.today_total'));
+        $this->assertSame(1, (int) $sumRes->json('data.today_non_veg'));
+        $this->assertSame(0, (int) $sumRes->json('data.today_veg'));
+
+        $kitchenRes = $this->actingAs($this->admin, 'sanctum')
+            ->getJson("/api/admin/meal-subscriptions/kitchen-sheet?date={$activeDate}", $headers)
+            ->assertOk()
+            ->assertJsonStructure([
+                'data' => [
+                    'counts' => ['total_scheduled', 'veg_count', 'non_veg_count', 'paused_count'],
+                    'dish_prep_summary',
+                ],
+            ]);
+        $this->assertNotEmpty($kitchenRes->json('data.dish_prep_summary'));
     }
 }

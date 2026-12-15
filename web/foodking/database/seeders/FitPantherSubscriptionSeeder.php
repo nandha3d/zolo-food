@@ -993,22 +993,44 @@ class FitPantherSubscriptionSeeder extends Seeder
             );
         }
 
-        // 4. Seed Admin sidebar menu & permissions (placed at top right after Items)
+        // 4. Seed Admin sidebar sub-menus & permissions (placed at top right after Items)
         Menu::where('url', 'dashboard')->update(['priority' => 5, 'status' => 1]);
         Menu::where('url', 'items')->update(['priority' => 10, 'status' => 1]);
-        Menu::whereIn('url', ['dining-tables', 'subscribers'])->update(['status' => 0]);
+        Menu::whereIn('url', [
+            'dining-tables',
+            'subscribers',
+            'meal-subscriptions',
+            'meal-subscriptions/leads',
+            'meal-subscriptions/subscribers',
+            'meal-subscriptions/kitchen',
+            'meal-subscriptions/meal-planning',
+            'meal-subscriptions/plans',
+        ])->update(['status' => 0, 'priority' => 999]);
+        Menu::where('language', 'meal_subscriptions')->where('url', '#')->update(['status' => 0, 'priority' => 999]);
 
-        $menu = Menu::updateOrCreate(
-            ['url' => 'meal-subscriptions'],
-            [
-                'name'     => 'Subscription Portal',
-                'language' => 'meal_subscriptions',
-                'icon'     => 'lab lab-reserve-line',
+        $parentMenu = Menu::create([
+            'name'     => 'Meal Subscriptions',
+            'language' => 'meal_subscriptions',
+            'url'      => '#',
+            'icon'     => 'lab lab-reserve-line',
+            'priority' => 15,
+            'status'   => 1,
+            'parent'   => 0,
+        ]);
+
+        foreach ([
+            ['name' => 'New Leads (CRM)', 'language' => 'meal_subscription_leads', 'url' => 'meal-subscriptions/leads', 'icon' => 'fa-solid fa-user-plus'],
+            ['name' => 'Active Subscribers', 'language' => 'meal_subscription_subscribers', 'url' => 'meal-subscriptions/subscribers', 'icon' => 'fa-solid fa-users'],
+            ['name' => 'Kitchen Dashboard', 'language' => 'meal_subscription_kitchen', 'url' => 'meal-subscriptions/kitchen', 'icon' => 'fa-solid fa-fire-burner'],
+            ['name' => 'Meal Planning', 'language' => 'meal_subscription_planning', 'url' => 'meal-subscriptions/meal-planning', 'icon' => 'fa-regular fa-calendar-days'],
+            ['name' => 'Subscription Plans', 'language' => 'meal_subscription_plans', 'url' => 'meal-subscriptions/plans', 'icon' => 'fa-solid fa-sliders'],
+        ] as $childRow) {
+            Menu::create(array_merge($childRow, [
                 'priority' => 15,
                 'status'   => 1,
-                'parent'   => 0,
-            ]
-        );
+                'parent'   => $parentMenu->id,
+            ]));
+        }
 
         $perm = Permission::firstOrCreate(
             ['name' => 'meal-subscriptions', 'guard_name' => 'sanctum'],
