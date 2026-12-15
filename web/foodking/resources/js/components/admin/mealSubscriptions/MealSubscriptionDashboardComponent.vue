@@ -196,7 +196,7 @@
                         </tr>
                         <tr v-for="sub in filteredLeadsList" :key="sub.id" @click="openCustomerDetail(sub)"
                             class="db-table-body-tr cursor-pointer hover:bg-purple-50/50 transition-colors">
-                            <td class="db-table-body-td align-top">
+                            <td class="db-table-body-td !whitespace-normal break-words align-top min-w-[230px]">
                                 <button type="button" @click.stop="openCustomerDetail(sub)"
                                     class="text-left text-base font-extrabold text-[#1A0B2E] hover:text-[#5B21B6] underline-offset-2 hover:underline">
                                     {{ sub.user?.name }}
@@ -204,15 +204,15 @@
                                 <div class="text-sm font-semibold text-[#5B21B6] mt-0.5">View Full Profile &rarr;</div>
                                 <div class="flex flex-wrap items-center gap-2 mt-2 text-sm">
                                     <a v-if="sub.user?.phone" @click.stop :href="`tel:+91${sub.user.phone}`"
-                                        class="px-2.5 py-1 rounded-lg bg-purple-50 text-[#5B21B6] font-bold hover:bg-purple-100">
+                                        class="px-2.5 py-1 rounded-lg bg-purple-50 text-[#5B21B6] font-bold hover:bg-purple-100 whitespace-nowrap">
                                         +91 {{ sub.user.phone }}
                                     </a>
                                     <a v-if="sub.user?.phone" @click.stop :href="`https://wa.me/91${sub.user.phone}`" target="_blank"
-                                        class="px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 font-bold hover:bg-emerald-100">
+                                        class="px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 font-bold hover:bg-emerald-100 whitespace-nowrap">
                                         WhatsApp
                                     </a>
                                 </div>
-                                <div v-if="sub.delivery_address" class="text-sm text-paragraph max-w-[260px] mt-1.5 line-clamp-2" :title="sub.delivery_address">
+                                <div v-if="sub.delivery_address" class="text-sm text-paragraph max-w-[260px] mt-1.5 whitespace-normal break-words" :title="sub.delivery_address">
                                     {{ sub.delivery_address }}
                                 </div>
                                 <div class="mt-1.5 flex flex-wrap gap-1.5">
@@ -231,7 +231,7 @@
                                     <span>{{ prefBadgeMeta(sub.meal_preference).label }}</span>
                                 </span>
                             </td>
-                            <td class="db-table-body-td text-sm align-top space-y-1.5 min-w-[220px]">
+                            <td class="db-table-body-td !whitespace-normal break-words text-sm align-top space-y-1.5 min-w-[220px]">
                                 <div class="text-base font-extrabold text-heading">{{ formatPlanLabel(sub.plan_code, sub.duration_days) }}</div>
                                 <div class="p-2.5 rounded-xl bg-purple-50 border border-purple-200">
                                     <div class="text-base font-extrabold text-[#5B21B6]">{{ sub.total_meals }} Meals Planned</div>
@@ -239,13 +239,13 @@
                                 </div>
                                 <div class="text-sm text-paragraph">Starts: <b class="text-heading">{{ sub.start_date }}</b></div>
                             </td>
-                            <td class="db-table-body-td text-sm align-top max-w-xs space-y-1">
+                            <td class="db-table-body-td !whitespace-normal break-words text-sm align-top min-w-[240px] max-w-[300px] space-y-1">
                                 <div><span class="font-bold">Goal:</span> {{ sub.health_profile?.fitness_goal || '-' }}</div>
                                 <div>
                                     <span class="font-bold">Body:</span>
                                     {{ sub.health_profile?.age ? sub.health_profile.age + ' yrs • ' : '' }}{{ sub.health_profile?.gender ? sub.health_profile.gender + ' • ' : '' }}{{ sub.health_profile?.height_weight_raw || '-' }}
                                 </div>
-                                <div v-if="hasAlert(sub)" class="mt-1.5 p-2 rounded-xl bg-red-50 border border-red-200 text-red-800 text-sm font-bold">
+                                <div v-if="hasAlert(sub)" class="mt-1.5 p-2.5 rounded-xl bg-red-50 border border-red-200 text-red-800 text-sm font-bold whitespace-normal break-words leading-snug">
                                     ⚠ {{ sub.health_profile?.allergies_avoid }} | {{ sub.health_profile?.medical_conditions }}
                                 </div>
                                 <div v-else class="text-emerald-700 mt-1 text-sm font-bold">No allergies</div>
@@ -366,7 +366,7 @@
                         </tr>
                         <tr v-for="sub in filteredSubscribersList" :key="sub.id" @click="openCustomerDetail(sub)"
                             class="db-table-body-tr cursor-pointer hover:bg-purple-50/50 transition-colors">
-                            <td class="db-table-body-td align-top">
+                            <td class="db-table-body-td !whitespace-normal break-words align-top min-w-[230px]">
                                 <button type="button" @click.stop="openCustomerDetail(sub)"
                                     class="text-left text-base font-extrabold text-[#1A0B2E] hover:text-[#5B21B6] underline-offset-2 hover:underline">
                                     {{ sub.user?.name }}
@@ -374,15 +374,15 @@
                                 <div class="text-sm font-semibold text-[#5B21B6] mt-0.5">Click for Full Details &rarr;</div>
                                 <div class="flex flex-wrap items-center gap-2 mt-2 text-sm">
                                     <a v-if="sub.user?.phone" @click.stop :href="`tel:+91${sub.user.phone}`"
-                                        class="px-2.5 py-1 rounded-lg bg-purple-50 text-[#5B21B6] font-bold hover:bg-purple-100">
+                                        class="px-2.5 py-1 rounded-lg bg-purple-50 text-[#5B21B6] font-bold hover:bg-purple-100 whitespace-nowrap">
                                         +91 {{ sub.user.phone }}
                                     </a>
                                     <a v-if="sub.user?.phone" @click.stop :href="`https://wa.me/91${sub.user.phone}`" target="_blank"
-                                        class="px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 font-bold hover:bg-emerald-100">
+                                        class="px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 font-bold hover:bg-emerald-100 whitespace-nowrap">
                                         WhatsApp
                                     </a>
                                 </div>
-                                <div v-if="sub.delivery_address" class="text-sm text-paragraph max-w-[240px] mt-1.5 line-clamp-2" :title="sub.delivery_address">
+                                <div v-if="sub.delivery_address" class="text-sm text-paragraph max-w-[240px] mt-1.5 whitespace-normal break-words" :title="sub.delivery_address">
                                     {{ sub.delivery_address }}
                                 </div>
                             </td>
@@ -393,7 +393,7 @@
                                     <span>{{ prefBadgeMeta(sub.meal_preference).label }}</span>
                                 </span>
                             </td>
-                            <td class="db-table-body-td text-sm align-top min-w-[250px]">
+                            <td class="db-table-body-td !whitespace-normal break-words text-sm align-top min-w-[250px]">
                                 <div class="text-base font-extrabold text-heading">{{ formatPlanLabel(sub.plan_code, sub.duration_days) }}</div>
                                 <div class="text-sm text-slate-600 mt-0.5 font-medium">{{ sub.meal_slot }} • {{ sub.start_date }} to {{ sub.end_date }}</div>
 
@@ -423,7 +423,7 @@
                                     </div>
                                 </div>
                             </td>
-                            <td class="db-table-body-td text-sm align-top max-w-xs space-y-1.5">
+                            <td class="db-table-body-td !whitespace-normal break-words text-sm align-top min-w-[260px] max-w-[320px] space-y-1.5">
                                 <div class="p-2.5 rounded-xl bg-sky-50 border border-sky-200">
                                     <div class="text-base font-extrabold text-emerald-700">
                                         ₹{{ Number(sub.amount_paid || 0).toLocaleString('en-IN') }} Paid
@@ -437,7 +437,7 @@
                                     <span class="font-bold">Body:</span>
                                     {{ sub.health_profile?.age ? sub.health_profile.age + ' yrs • ' : '' }}{{ sub.health_profile?.gender ? sub.health_profile.gender + ' • ' : '' }}{{ sub.health_profile?.height_weight_raw || '-' }}
                                 </div>
-                                <div v-if="hasAlert(sub)" class="p-2 rounded-xl bg-red-50 border border-red-200 text-red-800 text-sm font-bold">
+                                <div v-if="hasAlert(sub)" class="p-2.5 rounded-xl bg-red-50 border border-red-200 text-red-800 text-sm font-bold whitespace-normal break-words leading-snug">
                                     ⚠ {{ sub.health_profile?.allergies_avoid }} | {{ sub.health_profile?.medical_conditions }}
                                 </div>
                                 <div v-else class="text-emerald-700 text-sm font-bold">Standard diet (No allergies)</div>
@@ -589,21 +589,21 @@
                                     {{ d.meal_preference || d.subscription?.meal_preference || 'Non-Veg' }}
                                 </span>
                             </td>
-                            <td class="db-table-body-td text-xs">
+                            <td class="db-table-body-td !whitespace-normal break-words text-sm min-w-[220px]">
                                 <div class="font-bold text-heading">{{ d.user?.name }} (+91 {{ d.user?.phone }})</div>
-                                <div class="text-paragraph">{{ d.delivery_address }}</div>
+                                <div class="text-paragraph whitespace-normal break-words">{{ d.delivery_address }}</div>
                             </td>
-                            <td class="db-table-body-td text-xs">
+                            <td class="db-table-body-td !whitespace-normal break-words text-sm min-w-[260px] max-w-[340px]">
                                 <div class="text-paragraph">{{ d.subscription?.health_profile?.fitness_goal || 'Healthy Meal' }}</div>
                                 <div v-if="d.planned_meal_name" class="mt-1 font-bold text-heading">
                                     Box: {{ d.planned_meal_name }}
                                     <span v-if="d.calories_kcal" class="text-primary">({{ d.calories_kcal }} kcal / {{ d.protein_g }}g P)</span>
-                                    <span v-if="d.is_customized" class="ml-1 px-1.5 py-0.5 rounded bg-purple-100 text-primary text-[10px]">CUSTOMIZED</span>
+                                    <span v-if="d.is_customized" class="ml-1 px-1.5 py-0.5 rounded bg-purple-100 text-primary text-xs">CUSTOMIZED</span>
                                 </div>
-                                <div v-if="d.customization_notes" class="mt-0.5 text-[11px] text-indigo-700 font-semibold">
+                                <div v-if="d.customization_notes" class="mt-0.5 text-sm text-indigo-700 font-semibold whitespace-normal break-words">
                                     Prep Note: {{ d.customization_notes }}
                                 </div>
-                                <div v-if="d.allergy_flag" class="mt-1 px-2 py-1 rounded bg-red-100 text-red-800 font-bold">
+                                <div v-if="d.allergy_flag" class="mt-1 p-2 rounded-xl bg-red-100 text-red-800 font-bold whitespace-normal break-words leading-snug">
                                     ALLERGY / SPECIAL DIET: {{ d.subscription?.health_profile?.allergies_avoid }} | {{ d.subscription?.health_profile?.medical_conditions }}
                                 </div>
                             </td>
